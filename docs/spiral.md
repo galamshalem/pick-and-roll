@@ -233,6 +233,16 @@ bot always visible, and a page wider than a phone.
 
 **Still open:** the bot picking by itself on a real game day (25 December), and an NBA fan's answers to questions 2 and 3.
 
+### Step 2.7: the owner's notes after playing (decided 2026-12-24, before building)
+
+| Note | Change |
+|---|---|
+| "An arrow that takes me back to tonight" | An arrow button on every page except Tonight itself |
+| "An arrow back to the game I'm looking at" after opening players and injuries | The same kind of button, "Back to SA at NY", first in line on the team page |
+| "The Sixth Man in a lighter orange" | The bot's panel, tags and chart use a light orange with dark text; neon orange stays for my own actions |
+| "Players & injuries under each team's record" | One link under each team's record, instead of a separate section at the bottom |
+| "The number of points I accumulated in My picks" | A total over all picks, calculated by the server because the page shows 20 at a time |
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

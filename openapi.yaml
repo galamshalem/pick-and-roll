@@ -187,9 +187,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [total, games]
+                required: [total, points, games]
                 properties:
-                  total: { type: integer, minimum: 0 }
+                  total: { type: integer, minimum: 0, description: All my picks, not only this page }
+                  points: { type: integer, minimum: 0, description: 'Points from all my picks, not only this page' }
                   games:
                     type: array
                     items: { $ref: "#/components/schemas/Game" }

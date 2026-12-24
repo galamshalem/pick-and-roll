@@ -134,3 +134,8 @@ Both agents were started at the same time from the same commit.
 **Main agent's review**
 
 - Ran everything again, and broke the streak bonus in a copy of the backend: the test failed as it should.
+
+## Turn 2, step 2.7: the owner's notes after playing (2026-12-24)
+
+- **backend-dev:** the total of points in `/me/picks`.
+- **frontend-dev:** back arrows, a light orange Sixth Man, links under each team's record, the total in My picks.
