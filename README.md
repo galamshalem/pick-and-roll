@@ -30,6 +30,13 @@ cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check
 cd frontend && npm run lint && npm run typecheck && npm run api:check && npm test && npm run build
 ```
 
+The end-to-end test plays a whole round in a real browser, from registering to the points. It starts its own servers with a
+temporary database. The browser has to be installed once.
+
+```bash
+cd frontend && npx playwright install chromium && npm run test:e2e
+```
+
 ## How it was built
 
 Two AI sub-agents (Claude) split the development, with a main agent and a person directing them.

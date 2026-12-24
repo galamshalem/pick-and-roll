@@ -221,6 +221,18 @@ returns to the same box. The API's answer for a game without a pick holds no for
 - **Proof that it works.** The test must fail when the scoring or the reveal is broken on purpose.
 - The part with real games is checked by hand on the first real game day, 25 December.
 
+**2.4 From pick to points (2026-12-24): the automatic part is done.** 392 backend, 193 frontend and 3 end-to-end tests pass; the
+end-to-end run takes 13 seconds and needs no internet. Seven picks give 74 points, as worked out by hand from PLAN.md. Four
+faults were put in on purpose, in copies or for a moment, and the test failed each time: no upset bonus, no streak bonus, the
+bot always visible, and a page wider than a phone.
+
+| We learned | Change |
+|---|---|
+| Loading the sample again puts finished sample games back to scheduled | Documented; it only concerns sample data |
+| My picks shows points per game but no total | Belongs to the statistics of turn 3 |
+
+**Still open:** the bot picking by itself on a real game day (25 December), and an NBA fan's answers to questions 2 and 3.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

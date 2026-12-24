@@ -21,7 +21,7 @@ The project is done when every line can be shown to be true:
 
 | # | Statement | How it is checked | State |
 |---|---|---|---|
-| 1 | A new user can register, see the day's games and lock a pick | End-to-end test | Works; checked by hand |
+| 1 | A new user can register, see the day's games and lock a pick | End-to-end test | Done |
 | 2 | A pick can't be changed, or made after tip-off, even by calling the API directly | API test | Done |
 | 3 | The bot's pick is hidden until the user has picked or the game has started | API test | Done |
 | 4 | When a game ends, points follow the rules in PLAN.md, including upsets and streaks | API test | Done |
@@ -29,7 +29,7 @@ The project is done when every line can be shown to be true:
 | 6 | The bot's accuracy on the 2025-26 season is reported next to two simple baselines, whatever the result | Report command | Done: 68.0%, against 67.0% and 55.4% |
 | 7 | A team page shows every player's averages and availability, and never shows "available" without an injury report | API and component tests | Done |
 | 8 | Friends can join a league by code and see a table that includes the bot | End-to-end test | Not started |
-| 9 | Every page works at 320px wide without sideways scrolling | Browser check | Done for the pages built so far |
+| 9 | Every page works at 320px wide without sideways scrolling | Browser check and end-to-end test | Done for the pages built so far |
 | 10 | The app runs from a fresh copy with one documented command, using sample data and no internet | Clean-copy run | Not started |
 
 The bot does not have to beat the baselines. Measuring it honestly is the requirement.

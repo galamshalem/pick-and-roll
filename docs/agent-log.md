@@ -125,3 +125,12 @@ Both agents were started at the same time from the same commit.
 
 - **backend-dev:** a command that starts or finishes a sample game and refuses real data.
 - **frontend-dev:** an end-to-end browser test against the real backend.
+
+**Returned**
+
+- backend-dev: the `start` and `finish` commands, 392 tests passing.
+- frontend-dev: 3 end-to-end tests. Broke the upset bonus, the reveal and the page width on purpose; the tests noticed each.
+
+**Main agent's review**
+
+- Ran everything again, and broke the streak bonus in a copy of the backend: the test failed as it should.
