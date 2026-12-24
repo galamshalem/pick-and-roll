@@ -168,7 +168,7 @@ paths:
     get:
       tags: [teams]
       operationId: listTeams
-      summary: All 30 teams, ordered by name
+      summary: All 30 teams with their place in the conference, East first, then by rank and name
       responses:
         "200":
           description: The teams
@@ -176,7 +176,7 @@ paths:
             application/json:
               schema:
                 type: array
-                items: { $ref: "#/components/schemas/TeamSummary" }
+                items: { $ref: "#/components/schemas/TeamStanding" }
         "401": { $ref: "#/components/responses/Unauthorized" }
   /teams/{team_id}:
     parameters:
@@ -489,6 +489,18 @@ components:
         abbreviation: { type: string }
         name: { type: string }
         logo_url: { type: string, format: uri, description: The team logo at our data source. Show the abbreviation if it does not load }
+    TeamStanding:
+      type: object
+      required: [id, abbreviation, name, logo_url, conference, rank, wins, losses]
+      properties:
+        id: { type: string, description: The same id as in Team }
+        abbreviation: { type: string }
+        name: { type: string }
+        logo_url: { type: string, format: uri, description: The team logo at our data source. Show the abbreviation if it does not load }
+        conference: { type: string, enum: [east, west] }
+        rank: { type: integer, minimum: 1, maximum: 15, description: "Place in the conference by winning percentage. Equal percentages share a place, and the next place is skipped (1, 2, 2, 4)" }
+        wins: { type: integer, minimum: 0, description: Season wins now }
+        losses: { type: integer, minimum: 0, description: Season losses now }
     TeamPage:
       type: object
       required: [team, wins, losses, stats_updated_at, injuries_updated_at, players]

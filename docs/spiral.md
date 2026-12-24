@@ -308,6 +308,15 @@ an empty throwaway database, and it accepted a pick for Christmas Day.
 The owner chose one way back from a game: to the game's own day. "Tonight" is gone there, except for one of tonight's games, whose day
 it is. The menu still has Tonight. 260 frontend and 7 end-to-end tests pass, after one of them was updated for the new rule.
 
+### Step 2.13: East and West (decided 2026-12-24, before building)
+
+The owner wants the Teams page in two columns, East and West, each in the order of the teams' results.
+
+- Each conference is ordered by winning percentage, best first. The order follows every finished game, so it changes at least daily.
+- Teams with the same percentage share a place and stand in alphabetical order. The NBA breaks such ties with more rules (games between
+  the two teams, divisions). We don't, and the page says so, so nobody takes it for the official table.
+- Both columns stay side by side on phones, with the short team name there. Searching keeps each team's real place.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
