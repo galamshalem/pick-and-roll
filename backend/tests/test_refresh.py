@@ -10,17 +10,24 @@ from app.config import Settings
 from app.espn import EspnError
 from app.main import create_app
 from app.models import Game
-from app.refresh import Refresher
+from app.nba import TEAMS
+from app.refresh import GameRefresher, TeamRefresher
+from tests.conftest import read_teams
 from tests.test_espn import event
 
 
 class FakeEspn:
+    """Knows no team data: those requests always fail."""
+
     def __init__(self):
         self.requests = []
         self.error = None
         self.events = []
 
-    def fetch(self, dates):
+    def injuries(self):
+        raise EspnError("no injuries here")
+
+    def scoreboard(self, dates):
         self.requests.append(dates)
         if self.error:
             raise self.error
@@ -34,7 +41,7 @@ def espn():
 
 @pytest.fixture
 def refresher(app, espn, clock):
-    return Refresher(app.state.session_factory, espn, clock, seconds=0.01)
+    return GameRefresher(app.state.session_factory, espn, clock, seconds=0.01)
 
 
 def take(espn):
@@ -99,10 +106,12 @@ def test_requests_do_not_wait_for_espn(app_with_refresh):
     asked, release = threading.Event(), threading.Event()
 
     class SlowEspn:
-        def fetch(self, dates):
+        def scoreboard(self, *_args):
             asked.set()
             release.wait(10)
             return {"events": []}
+
+        injuries = averages = roster = scoreboard
 
     with TestClient(app_with_refresh(SlowEspn())) as client:
         assert asked.wait(5)
@@ -121,3 +130,132 @@ def test_refresh_is_off(app_with_refresh, espn, settings):
         assert client.get("/api/health").status_code == 200
         time.sleep(0.05)
     assert espn.requests == []
+
+
+# Team pages
+
+
+class FakeTeamEspn:
+    """Answers with the sample files, and remembers what was asked."""
+
+    def __init__(self):
+        self.requests = []
+        self.broken = set()
+
+    def _answer(self, name, payload):
+        self.requests.append(name)
+        if name in self.broken or "all" in self.broken:
+            raise EspnError("down")
+        return payload
+
+    def injuries(self):
+        return self._answer("injuries", read_teams("injuries"))
+
+    def averages(self, season):
+        assert season == 2027
+        return self._answer("averages", read_teams("averages"))
+
+    def roster(self, team_id):
+        return self._answer(team_id, read_teams("rosters")[team_id])
+
+
+@pytest.fixture
+def team_espn():
+    return FakeTeamEspn()
+
+
+@pytest.fixture
+def team_refresher(app, team_espn, clock):
+    return TeamRefresher(app.state.session_factory, team_espn, clock, 2, 30)
+
+
+def run_until_idle(refresher, espn):
+    """What was asked before there was nothing left to do now."""
+    for _ in range(100):
+        if refresher.refresh() == 30:
+            return take(espn)
+    raise AssertionError("The refresh never rests")
+
+
+ROSTERS = [team_id for team_id, _, _ in TEAMS]
+
+
+def test_team_schedule(team_refresher, team_espn, clock):
+    assert run_until_idle(team_refresher, team_espn) == ["injuries", "averages", *ROSTERS]
+    clock.time += timedelta(minutes=14)
+    assert run_until_idle(team_refresher, team_espn) == []
+    clock.time += timedelta(minutes=1)
+    assert run_until_idle(team_refresher, team_espn) == ["injuries"]
+    clock.time += timedelta(hours=6)
+    assert run_until_idle(team_refresher, team_espn) == ["injuries", "averages", *ROSTERS]
+
+
+def test_requests_are_spaced(team_refresher):
+    assert [team_refresher.refresh() for _ in range(33)] == [2] * 32 + [30]
+
+
+def test_restart_does_not_ask_again(team_refresher, team_espn, app, clock):
+    run_until_idle(team_refresher, team_espn)
+    restarted = TeamRefresher(app.state.session_factory, team_espn, clock, 2, 30)
+    assert run_until_idle(restarted, team_espn) == []
+
+
+def test_injuries_go_before_waiting_rosters(team_refresher, team_espn, clock):
+    for _ in range(5):
+        team_refresher.refresh()
+    take(team_espn)
+    clock.time += timedelta(minutes=15)
+    team_refresher.refresh()
+    assert take(team_espn) == ["injuries"]
+
+
+def test_when_espn_is_down_it_is_asked_less_and_less(team_refresher, team_espn, clock):
+    team_espn.broken = {"all"}
+    # One request for each kind of data, not one for each of the 30 teams.
+    assert len(run_until_idle(team_refresher, team_espn)) == 3
+    count = 0
+    for _ in range(4 * 60):
+        clock.time += timedelta(minutes=1)
+        count += len(run_until_idle(team_refresher, team_espn))
+    assert 20 <= count <= 40  # over four hours
+    team_espn.broken = set()
+    clock.time += timedelta(hours=1)
+    assert len(run_until_idle(team_refresher, team_espn)) == 32
+
+
+def test_one_broken_roster_does_not_stop_the_others(team_refresher, team_espn, clock):
+    team_espn.broken = {ROSTERS[0]}
+    assert run_until_idle(team_refresher, team_espn) == ["injuries", "averages", ROSTERS[0]]
+    clock.time += timedelta(minutes=1)
+    assert run_until_idle(team_refresher, team_espn) == [*ROSTERS[1:], ROSTERS[0]]
+
+
+def test_slow_team_requests_do_not_hold_up_games(app_with_refresh, db_games):
+    release = threading.Event()
+
+    class SlowTeams(FakeEspn):
+        def injuries(self):
+            release.wait(10)
+            raise EspnError("slow")
+
+    fake = SlowTeams()
+    fake.events = [event()]
+    app = app_with_refresh(fake)
+    with TestClient(app):
+        assert db_games(app) == ["401909097"]
+        assert not release.is_set()
+        release.set()
+
+
+@pytest.fixture
+def db_games():
+    def wait(app):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            with app.state.session_factory() as db:
+                if games := list(db.scalars(select(Game.id))):
+                    return games
+            time.sleep(0.02)
+        return []
+
+    return wait

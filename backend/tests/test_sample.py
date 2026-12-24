@@ -5,8 +5,9 @@ from sqlalchemy import func, select
 
 from app import sample
 from app.clock import EASTERN
-from app.espn import EspnError, import_games
-from app.models import Game
+from app.espn import EspnError
+from app.espn.scoreboard import import_games
+from app.models import Game, Injury
 from app.sample import SampleError, load_sample, read_demo
 from tests.conftest import ContractClient
 from tests.test_espn import answers
@@ -95,3 +96,56 @@ def test_setting(settings, clock):
         body = {"username": "dana", "password": "only-a-test-password"}
         client.post("/api/auth/register", json=body)
         assert len(client.get("/api/games").json()["games"]) == 5
+
+
+def test_team_pages_work_offline(client, db, clock):
+    load_sample(db, clock)
+    teams = client.get("/api/teams").json()
+    assert len(teams) == 30
+    statuses = set()
+    for team in teams:
+        page = client.get(f"/api/teams/{team['id']}").json()
+        assert len(page["players"]) >= 13
+        assert page["players"][0]["averages"]["points"] > 10
+        assert page["wins"] + page["losses"] >= 25
+        assert page["stats_updated_at"] == page["injuries_updated_at"] == "2026-12-25T15:00:00Z"
+        statuses |= {player["availability"]["status"] for player in page["players"]}
+    assert statuses == {"available", "questionable", "out"}
+
+
+def test_injuries_look_current(db, clock):
+    clock.time = datetime(2027, 1, 18, 15, 0, tzinfo=UTC)  # 24 days after Christmas
+    load_sample(db, clock)
+    wiggins = db.get(Injury, "4397183")
+    assert wiggins.expected_return == date(2027, 2, 3)  # was January 10
+    assert wiggins.updated_at == datetime(2027, 1, 12, 21, 43, tzinfo=UTC)  # was December 19
+    newest = db.scalar(select(func.max(Injury.updated_at)))
+    assert timedelta() < clock.time - newest < timedelta(days=2)
+
+
+@pytest.mark.parametrize("sample_data", [True, False])
+def test_database_from_turn_1_still_starts(settings, clock, sample_data):
+    from dataclasses import replace
+
+    from app.database import Base, make_engine, make_session_factory
+    from app.main import create_app
+    from app.models import Meta, Team, User
+
+    engine = make_engine(settings.database_path)
+    old = ("users", "login_sessions", "teams", "games", "forecasts", "picks", "meta")
+    Base.metadata.create_all(engine, tables=[Base.metadata.tables[name] for name in old])
+    with make_session_factory(engine)() as db:
+        db.add(User(username="omer", password_hash="x", created_at=clock.now()))
+        db.add(Team(id="18", abbreviation="NY", name="New York Knicks"))
+        if sample_data:
+            db.add(Meta(key="sample_data", value="true"))
+        db.commit()
+    engine.dispose()
+
+    app = create_app(replace(settings, sample_data=sample_data), clock)
+    with ContractClient(app) as client:
+        body = {"username": "omer", "password": "only-a-test-password"}
+        assert client.post("/api/auth/register", json=body).status_code == 409
+        client.post("/api/auth/register", json={**body, "username": "dana"})
+        assert len(client.get("/api/teams").json()) == 30
+        assert bool(client.get("/api/teams/18").json()["players"]) == sample_data

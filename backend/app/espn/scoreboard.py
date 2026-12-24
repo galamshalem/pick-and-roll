@@ -1,39 +1,24 @@
-"""Everything that touches ESPN: fetching the scoreboard, reading it, saving games.
+"""Games: reading ESPN's scoreboard and saving it."""
 
-This is the only module that contacts ESPN, and API requests never call it.
-
-    uv run python -m app.espn 2026-12-25      # one day (US Eastern)
-    uv run python -m app.espn 2026-10 2026-11 # whole months
-"""
-
-import argparse
 import logging
 import re
-import sys
-import time
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import datetime
 from typing import Any
 
-import httpx2 as httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.clock import eastern_date
-from app.config import load_settings
-from app.database import create_tables, make_engine, make_session_factory
-from app.models import Forecast, Game, Meta, Pick, Team
+from app.espn.client import EspnClient
+from app.espn.saving import run_import
+from app.models import Forecast, Game, Pick, Team
+from app.nba import TEAM_IDS
 from app.records import Record
 
 logger = logging.getLogger(__name__)
 
-SCOREBOARD_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
-TIMEOUT_SECONDS = 15
-MONTH_LIMIT = 300  # a full month has about 240 games
-
-# ESPN's ids for the 30 NBA teams. All-Star and foreign exhibition teams have other ids.
-NBA_TEAM_IDS = frozenset(str(number) for number in range(1, 31))
 REGULAR_SEASON = 2
 SEASON_TYPES = frozenset({REGULAR_SEASON, 3, 5})  # and playoffs, play-in; not preseason (1)
 CUP_FINAL = "CC"  # a real game, but it doesn't count in the standings
@@ -44,35 +29,6 @@ STATUS_BY_NAME = {
     "STATUS_CANCELLED": "cancelled",
 }
 STATUS_BY_STATE = {"pre": "scheduled", "in": "live"}
-
-
-class EspnError(Exception):
-    """ESPN could not be reached, or its answer made no sense."""
-
-
-class EspnClient:
-    def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
-        self._transport = transport
-
-    def fetch(self, dates: str) -> dict[str, Any]:
-        """The scoreboard of one day (YYYYMMDD) or one month (YYYYMM)."""
-        params = {"dates": dates}
-        if len(dates) == 6:
-            params["limit"] = str(MONTH_LIMIT)
-        try:
-            with httpx.Client(timeout=TIMEOUT_SECONDS, transport=self._transport) as client:
-                response = client.get(
-                    SCOREBOARD_URL, params=params, headers={"User-Agent": "nba-schedule/0.1"}
-                )
-                response.raise_for_status()
-                payload = response.json()
-        except (httpx.HTTPError, ValueError) as error:
-            raise EspnError(f"ESPN request for {dates} failed: {type(error).__name__}") from error
-        if not isinstance(payload, dict) or not isinstance(payload.get("events"), list):
-            raise EspnError(f"ESPN's answer for {dates} has no list of events")
-        if len(payload["events"]) >= MONTH_LIMIT:
-            logger.warning("ESPN's answer for %s may be cut off", dates)
-        return payload
 
 
 @dataclass(frozen=True)
@@ -162,7 +118,7 @@ def _parse_event(event: dict[str, Any]) -> GameData | None:
     sides = {team["homeAway"]: team for team in competition["competitors"]}
     home, away = sides["home"], sides["away"]
     if season_type not in SEASON_TYPES or not {home["team"]["id"], away["team"]["id"]} <= (
-        NBA_TEAM_IDS
+        TEAM_IDS
     ):
         return None
     counts = season_type == REGULAR_SEASON and competition["type"]["abbreviation"] != CUP_FINAL
@@ -298,61 +254,10 @@ def save_games(db: Session, games: Iterable[GameData]) -> int:
     return saved
 
 
-SAMPLE_KEY = "sample_data"
-
-
-def holds_sample_data(db: Session) -> bool:
-    return db.get(Meta, SAMPLE_KEY) is not None
-
-
 def import_games(db: Session, client: EspnClient, dates: str) -> int:
-    """Fetch one day (YYYYMMDD) or month (YYYYMM) and save it, all or nothing."""
-    if holds_sample_data(db):
-        raise EspnError("This database holds sample data. Use another DATABASE_PATH.")
-    db.rollback()  # hold no transaction while waiting for ESPN
-    games = parse_scoreboard(client.fetch(dates))
-    try:
-        saved = save_games(db, games)
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
-    return saved
-
-
-def _day_or_month(text: str) -> str:
-    try:
-        if re.fullmatch(r"\d{4}-\d{2}", text):
-            date.fromisoformat(f"{text}-01")
-        elif re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
-            date.fromisoformat(text)
-        else:
-            raise ValueError
-    except ValueError:
-        raise argparse.ArgumentTypeError(f"{text!r} is not YYYY-MM-DD or YYYY-MM") from None
-    return text.replace("-", "")
-
-
-def main(arguments: list[str] | None = None, client: EspnClient | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Import NBA games from ESPN.")
-    parser.add_argument("dates", nargs="+", type=_day_or_month, metavar="YYYY-MM[-DD]")
-    options = parser.parse_args(arguments)
-    engine = make_engine(load_settings().database_path)
-    create_tables(engine)
-    client = client or EspnClient()
-    failed = False
-    with make_session_factory(engine)() as db:
-        for number, dates in enumerate(options.dates):
-            if number:
-                time.sleep(1)  # be polite
-            try:
-                print(f"{dates}: saved {import_games(db, client, dates)} games")
-            except EspnError as error:
-                print(f"{dates}: {error}", file=sys.stderr)
-                failed = True
-    engine.dispose()
-    return 1 if failed else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    """Fetch one day (YYYYMMDD) or month (YYYYMM) and save it. Returns how many games."""
+    return run_import(
+        db,
+        lambda: client.scoreboard(dates),
+        lambda payload: save_games(db, parse_scoreboard(payload)),
+    )

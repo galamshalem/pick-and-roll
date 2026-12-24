@@ -1,10 +1,13 @@
-"""Sample data: real games, moved to the days around today, so the app works offline.
+"""Sample data: real games and team pages, moved to the days around today, so the app works offline.
 
     uv run python -m app.sample          # or start the app with SAMPLE_DATA=true
 
 The files in data/sample/demo/ are trimmed ESPN answers, named after the day they are moved to:
 `day-1.json` becomes yesterday, `day+0.json` today, `day+1.json` tomorrow. Loading again on
 another day moves the same games again and keeps the picks.
+
+The files in data/sample/teams/ hold every roster, the season averages and the injury list of
+Dec 24, 2026. Injury dates move as many days as the games of Christmas Day, which become today's.
 """
 
 import json
@@ -14,6 +17,7 @@ import sys
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,12 +25,23 @@ from sqlalchemy.orm import Session
 from app.clock import EASTERN, Clock, SystemClock, eastern_date
 from app.config import DATA_DIR, load_settings
 from app.database import create_tables, make_engine, make_session_factory
-from app.espn import SAMPLE_KEY, GameData, holds_sample_data, parse_scoreboard, save_games
+from app.espn.saving import SAMPLE_KEY, holds_sample_data
+from app.espn.scoreboard import GameData, parse_scoreboard, save_games
+from app.espn.teams import (
+    parse_averages,
+    parse_injuries,
+    parse_roster,
+    save_averages,
+    save_injuries,
+    save_roster,
+)
 from app.models import Game, Meta
 
 logger = logging.getLogger(__name__)
 
 DEMO_DIR = DATA_DIR / "sample" / "demo"
+TEAMS_DIR = DATA_DIR / "sample" / "teams"
+DAY_ZERO = date(2026, 12, 25)  # the real date of the games in day+0.json
 
 
 class SampleError(Exception):
@@ -50,14 +65,36 @@ def read_demo(today: date, folder: Path = DEMO_DIR) -> list[GameData]:
     return games
 
 
+def _load_teams(db: Session, now: datetime) -> None:
+    def read(name: str) -> Any:
+        return json.loads((TEAMS_DIR / f"{name}.json").read_text())
+
+    for team_id, payload in read("rosters").items():
+        save_roster(db, team_id, parse_roster(payload, team_id), now)
+    averages = read("averages")
+    season = averages["requestedSeason"]["year"]
+    save_averages(db, season, parse_averages(averages, season), now)
+    shift = eastern_date(now) - DAY_ZERO
+    injuries = []
+    for injury in parse_injuries(read("injuries")):
+        updated_at, expected_return = injury.updated_at, injury.expected_return
+        if updated_at is not None:
+            updated_at = _move(updated_at, eastern_date(updated_at) + shift)
+        if expected_return is not None:
+            expected_return += shift
+        injuries.append(replace(injury, updated_at=updated_at, expected_return=expected_return))
+    save_injuries(db, injuries, now)
+
+
 def load_sample(db: Session, clock: Clock) -> int:
     if not holds_sample_data(db):
         if db.scalar(select(Game.id).limit(1)):
             raise SampleError("This database has real games. Use another DATABASE_PATH.")
         db.add(Meta(key=SAMPLE_KEY, value="true"))
     saved = save_games(db, read_demo(eastern_date(clock.now())))
+    _load_teams(db, clock.now())
     db.commit()
-    logger.info("Loaded %s sample games", saved)
+    logger.info("Loaded %s sample games and the team pages", saved)
     return saved
 
 

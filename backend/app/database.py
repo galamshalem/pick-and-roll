@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import Request
 from sqlalchemy import DateTime, Engine, create_engine, event
+from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.types import TypeDecorator
 
@@ -47,11 +48,16 @@ def make_engine(path: Path) -> Engine:
 
 
 def create_tables(engine: Engine) -> None:
-    from app import models  # noqa: F401  (registers the tables)
+    """Add the tables an older database doesn't have yet, and the 30 teams."""
+    from app.models import Team  # also registers the tables
+    from app.nba import TEAMS
 
     if engine.url.database:
         Path(engine.url.database).parent.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(engine)
+    rows = [{"id": id_, "abbreviation": short, "name": name} for id_, short, name in TEAMS]
+    with engine.begin() as connection:
+        connection.execute(insert(Team).on_conflict_do_nothing(), rows)
 
 
 def make_session_factory(engine: Engine) -> sessionmaker[Session]:

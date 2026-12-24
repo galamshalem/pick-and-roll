@@ -6,13 +6,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app import auth, games
+from app import auth, games, teams
 from app.clock import Clock, SystemClock
 from app.config import Settings, load_settings
 from app.database import create_tables, make_engine, make_session_factory
 from app.errors import add_error_handlers
-from app.espn import EspnClient, holds_sample_data
-from app.refresh import Refresher
+from app.espn import EspnClient
+from app.espn.saving import holds_sample_data
+from app.refresh import GameRefresher, TeamRefresher
 from app.sample import load_sample
 from app.schemas import Health
 
@@ -27,16 +28,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if settings.sample_data:
             load_sample(db, app.state.clock)
         is_sample = holds_sample_data(db)
-    refresher = None
+    refreshers = []
     if settings.refresh_enabled and not is_sample:
-        refresher = Refresher(
-            app.state.session_factory, EspnClient(), app.state.clock, settings.refresh_seconds
-        )
-        refresher.start()
+        source = (app.state.session_factory, EspnClient(), app.state.clock)
+        refreshers = [GameRefresher(*source, settings.refresh_seconds), TeamRefresher(*source)]
     elif is_sample:
         logger.warning("This database holds sample data, so ESPN is not contacted")
+    for refresher in refreshers:
+        refresher.start()
     yield
-    if refresher is not None:
+    for refresher in refreshers:
         refresher.stop()
     app.state.engine.dispose()
 
@@ -64,6 +65,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
 
     api.include_router(auth.router)
     api.include_router(games.router)
+    api.include_router(teams.router)
     app.include_router(api)
     return app
 

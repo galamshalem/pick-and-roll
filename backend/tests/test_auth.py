@@ -113,6 +113,9 @@ def test_session_expires(client, clock):
         ("GET", "/api/games/1"),
         ("POST", "/api/games/1/pick"),
         ("GET", "/api/me/picks"),
+        ("GET", "/api/teams"),
+        ("GET", "/api/teams/18"),
+        ("GET", "/api/teams/nope"),
     ],
 )
 def test_login_is_required(anonymous, method, path):

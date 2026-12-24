@@ -34,14 +34,24 @@ uv run ruff format --check .
 
 The tests don't use the network, and check every API answer against `openapi.yaml`.
 
-## Import games
+## Import games and team pages
 
-The running app loads the months around today and then keeps today's games up to date. To import
-other dates (US Eastern):
+The running app keeps everything up to date:
+
+| Data | How often |
+|---|---|
+| Today's games | every `REFRESH_SECONDS` |
+| The months around today | every 6 hours |
+| Injuries | every 15 minutes |
+| Season averages, and the 30 rosters | every 6 hours, 2 seconds between requests |
+
+Restarting doesn't ask for team data again before it is due. After a failure the app waits 1 minute,
+then 2, 4 and so on, up to an hour (15 minutes for injuries). To import once (dates are US Eastern):
 
 ```bash
 uv run python -m app.espn 2026-12-25          # a day
 uv run python -m app.espn 2026-10 2026-11     # months
+uv run python -m app.espn teams               # injuries, averages and rosters; about a minute
 ```
 
 Importing again is safe. Preseason and All-Star games are left out.
@@ -51,6 +61,7 @@ Importing again is safe. Preseason and All-Star games are left out.
 `SAMPLE_DATA=true` loads 53 real games and moves them to the days around today: results for the
 last three days, and games to pick today, tomorrow and the day after. Today's games close at their
 tip-off times (from noon in New York), but tomorrow's are always open. Sample games never finish.
+All 30 team pages are included, as they were on Dec 24, 2026, with injury dates moved like the games.
 To load them without starting the app:
 
 ```bash
@@ -61,13 +72,20 @@ A database holds either sample or real games, never both. To start over, stop th
 the database file.
 
 - `data/sample/demo/`: the demo games. `day-1.json` is yesterday, `day+1.json` tomorrow.
+- `data/sample/teams/`: rosters, season averages and the injury list, without ESPN's comments.
 - `data/sample/cases/`: special cases for the tests, such as postponed and neutral-site games.
-- `scripts/make_sample.py`: made both from saved ESPN answers, keeping only the fields we use.
+- `scripts/make_sample.py` and `scripts/make_team_sample.py`: made these from saved ESPN answers,
+  keeping only the fields we use.
 
 ## How it works
 
-- `app/espn.py` is the only module that contacts ESPN. `app/refresh.py` calls it from its own
-  thread, so requests never wait, and saved games stay available when ESPN fails.
+- `app/espn/` is the only package that contacts ESPN. `app/refresh.py` calls it from two threads, one
+  for games and one for team pages, so requests never wait and slow rosters don't delay scores.
+  Saved data stays available when ESPN fails.
+- **Availability:** a player who is not on the injury list is `available` only once a list has loaded;
+  before that everyone is `unknown`. An empty list, or one with a player we can't identify, is refused
+  and the old list stays, with its old `injuries_updated_at`.
+- **Players** are matched by ESPN id. A player has one team, so a trade moves them.
 - **Points are not stored.** `app/scoring.py` works them out from picks, results and forecasts, so a
   corrected result fixes everything that depended on it.
 - **Records before a game** (`app/records.py`) are counted from earlier regular-season games. Where

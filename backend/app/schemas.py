@@ -87,3 +87,53 @@ class PickPage(BaseModel):
 
 class PickCreate(BaseModel):
     side: Side
+
+
+class TeamSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    abbreviation: str
+    name: str
+
+
+class PlayerAverages(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    games: int
+    minutes: float
+    points: float
+    rebounds: float
+    assists: float
+    steals: float
+    blocks: float
+    field_goal_pct: float | None
+    three_point_pct: float | None
+    free_throw_pct: float | None
+
+
+class Availability(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    status: Literal["available", "questionable", "out", "unknown"]
+    reason: str | None = None
+    expected_return: date | None = None
+    updated_at: datetime | None = None
+
+
+class PlayerRead(BaseModel):
+    id: str
+    name: str
+    jersey: str | None
+    position: str | None
+    averages: PlayerAverages | None
+    availability: Availability
+
+
+class TeamPage(BaseModel):
+    team: TeamSummary
+    wins: int
+    losses: int
+    stats_updated_at: datetime | None
+    injuries_updated_at: datetime | None
+    players: list[PlayerRead]

@@ -16,6 +16,8 @@ IMPLEMENTED = {
     ("get", "/games/{game_id}"),
     ("post", "/games/{game_id}/pick"),
     ("get", "/me/picks"),
+    ("get", "/teams"),
+    ("get", "/teams/{team_id}"),
 }
 
 OURS = create_app().openapi()

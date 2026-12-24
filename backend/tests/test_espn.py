@@ -7,9 +7,9 @@ import httpx2 as httpx
 import pytest
 from sqlalchemy import func, select
 
-from app import espn
-from app.espn import EspnClient, EspnError, import_games, parse_scoreboard, save_games
-from app.models import Game, Pick, Team
+from app.espn import EspnClient, EspnError, __main__, scoreboard
+from app.espn.scoreboard import import_games, parse_scoreboard, save_games
+from app.models import Game, Pick
 from app.records import Record, records_before
 from tests.conftest import NOW, read_case
 
@@ -163,7 +163,7 @@ def test_other_games_are_left_out(db, case):
     payload = read_case(case)
     assert payload["events"]
     assert save_games(db, parse_scoreboard(payload)) == 0
-    assert db.scalar(select(Team)) is None
+    assert db.scalar(select(Game)) is None
 
 
 def test_broken_event_does_not_stop_the_others(db, caplog):
@@ -378,7 +378,7 @@ def test_import_is_all_or_nothing(db, monkeypatch):
         if len(calls) > 2:
             raise RuntimeError("disk full")
 
-    monkeypatch.setattr(espn, "_save_record", fail_second)
+    monkeypatch.setattr(scoreboard, "_save_record", fail_second)
     with pytest.raises(RuntimeError):
         import_games(db, client, "20261225")
     assert db.scalar(select(Game)) is None
@@ -389,11 +389,11 @@ def test_import_is_all_or_nothing(db, monkeypatch):
 
 def test_command(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "new" / "games.db"))
-    monkeypatch.setattr(espn.time, "sleep", lambda _: None)
+    monkeypatch.setattr(__main__.time, "sleep", lambda _: None)
     client, requests = answers(httpx.Response(200, json={"events": [event()]}), httpx.Response(503))
-    assert espn.main(["2026-12-25", "2026-11"], client) == 1
+    assert __main__.main(["2026-12-25", "2026-11"], client) == 1
     output = capsys.readouterr()
-    assert "20261225: saved 1 games" in output.out
+    assert "Saved 20261225: 1 games" in output.out
     assert "202611" in output.err
     assert len(requests) == 2
 
@@ -401,7 +401,7 @@ def test_command(tmp_path, monkeypatch, capsys):
 @pytest.mark.parametrize("text", ["2026", "2026-13", "2026-02-30", "today", "20261225"])
 def test_command_checks_dates(text):
     with pytest.raises(SystemExit):
-        espn.main([text], answers()[0])
+        __main__.main([text], answers()[0])
 
 
 def test_live_then_final_updates_the_same_game(db):

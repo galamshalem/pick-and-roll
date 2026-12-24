@@ -3,7 +3,7 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Game
@@ -20,7 +20,22 @@ class Record:
 
 
 def records_before(db: Session, seasons: Iterable[int]) -> dict[tuple[str, str], Record]:
-    """The record before every game of these seasons, by (game id, team id).
+    """The record before every game of these seasons, by (game id, team id)."""
+    return _walk(db, seasons)[0]
+
+
+def current_record(db: Session, team_id: str) -> Record:
+    """The team's record now, in the newest season we have games of."""
+    season = db.scalar(select(func.max(Game.season)))
+    if season is None:
+        return Record()
+    return _walk(db, [season])[1].get((season, team_id), Record())
+
+
+def _walk(
+    db: Session, seasons: Iterable[int]
+) -> tuple[dict[tuple[str, str], Record], dict[tuple[int, str], Record]]:
+    """Records before each game, and at the end, by (season, team id).
 
     We walk through each season in order and count results. ESPN's record (stored without the
     game itself) replaces our count only when it covers more games, which means that part of the
@@ -60,4 +75,4 @@ def records_before(db: Session, seasons: Iterable[int]) -> dict[tuple[str, str],
                 won = row.winner == side
                 record = Record(record.wins + won, record.losses + (not won))
             running[key] = record
-    return before
+    return before, running

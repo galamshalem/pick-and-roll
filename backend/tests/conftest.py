@@ -22,16 +22,21 @@ from sqlalchemy.orm import Session  # noqa: E402
 from app.clock import eastern_date  # noqa: E402
 from app.config import DATA_DIR, Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
-from app.models import Forecast, Game, Team  # noqa: E402
+from app.models import Forecast, Game  # noqa: E402
 from tests.contract import check_response  # noqa: E402
 
 NOW = datetime(2026, 12, 25, 15, 0, tzinfo=UTC)  # 10:00 in New York, on Christmas Day
 PASSWORD = "only-a-test-password"
 CASES_DIR = DATA_DIR / "sample" / "cases"
+TEAMS_DIR = DATA_DIR / "sample" / "teams"
 
 
 def read_case(name: str) -> dict[str, Any]:
     return json.loads((CASES_DIR / f"{name}.json").read_text())
+
+
+def read_teams(name: str) -> dict[str, Any]:
+    return json.loads((TEAMS_DIR / f"{name}.json").read_text())
 
 
 class FakeClock:
@@ -110,13 +115,6 @@ def client(make_client: Callable[[str], ContractClient]) -> ContractClient:
 def add_game(db: Session) -> Callable[..., Game]:
     """Save a game; by default one that tips off two hours from now."""
     numbers = itertools.count(1)
-    for team_id, abbreviation, name in (
-        ("18", "NY", "New York Knicks"),
-        ("24", "SA", "San Antonio Spurs"),
-        ("2", "BOS", "Boston Celtics"),
-    ):
-        db.add(Team(id=team_id, abbreviation=abbreviation, name=name))
-    db.commit()
 
     def add(hours: float = 2, forecast: float | None = None, **fields: Any) -> Game:
         game_id = fields.pop("id", f"g{next(numbers):03}")

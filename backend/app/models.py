@@ -117,3 +117,61 @@ class Meta(Base):
 
     key: Mapped[str] = mapped_column(primary_key=True)
     value: Mapped[str]
+
+
+class RosterPlayer(Base):
+    """A player on a current roster. Averages and injuries are matched by id."""
+
+    __tablename__ = "roster_players"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    team_id: Mapped[str] = mapped_column(ForeignKey("teams.id"), index=True)
+    name: Mapped[str]
+    jersey: Mapped[str | None]
+    position: Mapped[str | None]
+
+
+class SeasonAverages(Base):
+    """One player's averages this season. Percentages are null without attempts."""
+
+    __tablename__ = "season_averages"
+    __table_args__ = (CheckConstraint("games >= 1", name="has_played"),)
+
+    # Not a foreign key: ESPN also lists players who are on no roster now.
+    player_id: Mapped[str] = mapped_column(primary_key=True)
+    season: Mapped[int]
+    games: Mapped[int]
+    minutes: Mapped[float]
+    points: Mapped[float]
+    rebounds: Mapped[float]
+    assists: Mapped[float]
+    steals: Mapped[float]
+    blocks: Mapped[float]
+    field_goal_pct: Mapped[float | None]
+    three_point_pct: Mapped[float | None]
+    free_throw_pct: Mapped[float | None]
+
+
+class Injury(Base):
+    """A player on ESPN's injury list."""
+
+    __tablename__ = "injuries"
+    __table_args__ = (
+        CheckConstraint("status IN ('questionable', 'out', 'unknown')", name="status"),
+    )
+
+    player_id: Mapped[str] = mapped_column(primary_key=True)
+    status: Mapped[str]
+    reason: Mapped[str | None]
+    expected_return: Mapped[Date | None]
+    updated_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+
+class ImportRun(Base):
+    """When each kind of team data was last imported successfully."""
+
+    __tablename__ = "import_runs"
+
+    # "injuries", "averages", or "roster:<team id>"
+    name: Mapped[str] = mapped_column(primary_key=True)
+    succeeded_at: Mapped[datetime] = mapped_column(UtcDateTime)
