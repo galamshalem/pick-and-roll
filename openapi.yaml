@@ -193,6 +193,24 @@ paths:
               schema: { $ref: "#/components/schemas/TeamPage" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /players/{player_id}:
+    parameters:
+      - name: player_id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [teams]
+      operationId: getPlayer
+      summary: One player on a current roster, with his career, teams, titles and awards
+      responses:
+        "200":
+          description: The player. The first visit may take a few seconds, because his career is fetched then
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlayerPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /me/picks:
     get:
       tags: [me]
@@ -534,6 +552,132 @@ components:
             - $ref: "#/components/schemas/PlayerAverages"
             - type: "null"
         availability: { $ref: "#/components/schemas/Availability" }
+    PlayerPage:
+      type: object
+      required: [id, name, photo_url, jersey, position, team, availability, career, career_updated_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        photo_url: { type: string, format: uri, description: As in Player, but larger }
+        jersey: { type: [string, "null"] }
+        position: { type: [string, "null"], examples: [G] }
+        team: { $ref: "#/components/schemas/TeamSummary" }
+        availability: { $ref: "#/components/schemas/Availability" }
+        career:
+          description: Null if our data source did not answer and we have no saved copy. Trying again later may work
+          oneOf:
+            - $ref: "#/components/schemas/Career"
+            - type: "null"
+        career_updated_at:
+          type: [string, "null"]
+          format: date-time
+          description: When the career was fetched; null if career is null
+    Career:
+      type: object
+      required: [age, height_inches, weight_pounds, birthplace, draft, joined, seasons_played, teams, titles, awards, regular_season, playoffs]
+      properties:
+        age: { type: [integer, "null"] }
+        height_inches: { type: [integer, "null"] }
+        weight_pounds: { type: [integer, "null"] }
+        birthplace: { type: [string, "null"], examples: ["Akron, OH"] }
+        draft:
+          description: Null if he was not drafted, or the source does not say
+          oneOf:
+            - $ref: "#/components/schemas/Draft"
+            - type: "null"
+        joined: { type: [integer, "null"], description: The year his first NBA season began. Null if he has not played an NBA game }
+        seasons_played: { type: integer, minimum: 0, description: Seasons with at least one regular-season game, this one included }
+        teams:
+          type: array
+          description: Newest first. A team he left and came back to is listed once, with several periods
+          items: { $ref: "#/components/schemas/CareerTeam" }
+        titles:
+          type: array
+          description: Championships, newest first. Counted when he played for the champion in that season's playoffs
+          items: { $ref: "#/components/schemas/Title" }
+        awards:
+          type: array
+          description: The source's list, the most important first. All-Star selections are not in it
+          items: { $ref: "#/components/schemas/Award" }
+        regular_season: { $ref: "#/components/schemas/CareerStats" }
+        playoffs: { $ref: "#/components/schemas/CareerStats" }
+    Draft:
+      type: object
+      required: [year, round, pick, team]
+      properties:
+        year: { type: integer }
+        round: { type: integer }
+        pick: { type: integer }
+        team: { type: [string, "null"], description: "The drafting team's abbreviation then", examples: [CLE] }
+    CareerTeam:
+      type: object
+      required: [name, logo_url, periods]
+      properties:
+        name: { type: string, description: "The name then, for example Seattle SuperSonics" }
+        logo_url: { type: [string, "null"], format: uri, description: Null for a team that is not in the league today }
+        periods:
+          type: array
+          description: Newest first
+          items:
+            type: object
+            required: [from, to]
+            properties:
+              from: { type: integer }
+              to: { type: [integer, "null"], description: Null if he is there now }
+    Title:
+      type: object
+      required: [season, team]
+      properties:
+        season: { $ref: "#/components/schemas/Season" }
+        team: { type: string, examples: [Miami Heat] }
+    Award:
+      type: object
+      required: [name, seasons]
+      properties:
+        name: { type: string, examples: [MVP] }
+        seasons:
+          type: array
+          minItems: 1
+          description: Newest first
+          items: { $ref: "#/components/schemas/Season" }
+    Season: { type: string, examples: ["2003-04"] }
+    CareerStats:
+      type: object
+      required: [averages, totals, seasons]
+      properties:
+        averages:
+          description: Per game over the whole career; null if he has not played
+          oneOf:
+            - $ref: "#/components/schemas/PlayerAverages"
+            - type: "null"
+        totals:
+          description: Null if he has not played
+          oneOf:
+            - $ref: "#/components/schemas/CareerTotals"
+            - type: "null"
+        seasons:
+          type: array
+          description: Newest first. A season with several teams has a whole-season row, followed by one row for each team
+          items: { $ref: "#/components/schemas/SeasonLine" }
+    CareerTotals:
+      type: object
+      required: [games, points, rebounds, assists, steals, blocks, double_doubles, triple_doubles]
+      properties:
+        games: { type: integer }
+        points: { type: integer }
+        rebounds: { type: integer }
+        assists: { type: integer }
+        steals: { type: integer }
+        blocks: { type: integer }
+        double_doubles: { type: [integer, "null"] }
+        triple_doubles: { type: [integer, "null"] }
+    SeasonLine:
+      type: object
+      required: [season, team, averages]
+      properties:
+        season: { $ref: "#/components/schemas/Season" }
+        team: { type: [string, "null"], description: "The team's abbreviation; null in a whole-season row for several teams", examples: [CLE] }
+        averages: { $ref: "#/components/schemas/PlayerAverages" }
     PlayerAverages:
       type: object
       required: [games, minutes, points, rebounds, assists, steals, blocks, field_goal_pct, three_point_pct, free_throw_pct]

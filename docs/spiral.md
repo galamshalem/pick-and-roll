@@ -344,6 +344,21 @@ are no dividers, because everybody shares first place.
 standings, on a copy of the database. The rule for ties matters today: Golden State and Phoenix share 10th in the West, so its
 play-in shows five teams.
 
+### Step 2.17: player pages (decided 2026-12-24, before building)
+
+The owner wants to press a player's name or picture and see everything about him: all his stats, the year he joined the league, his
+seasons, his teams with years, titles and big awards.
+
+- **Source:** ESPN has all of it except championships. Its award list also leaves out All-Star selections, and the page says so.
+- **Titles** are worked out: a player has one when he played for that season's champion in the playoffs. Tried on 15 players, this gave
+  the right titles for LeBron James (4), Stephen Curry (4), Kevin Durant (2), Jrue Holiday (2) and Kentavious Caldwell-Pope (2).
+  A player who was on the champion's roster but didn't play in its playoffs doesn't get one here. The page states the rule.
+- **Champions 2004 to 2026** are a fixed list in the repository, read from the last Finals game of each year. The oldest current player
+  joined in 2003, so nothing earlier is needed.
+- **Seasons played** counts seasons with at least one game. ESPN's "10th season" also counts years a player missed.
+- **When it is fetched:** on the first visit to a player, then kept for 12 hours. 530 players in the background would be too many
+  requests. If ESPN doesn't answer, the saved copy is shown; without one, the page still shows what we know and says the rest is missing.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
