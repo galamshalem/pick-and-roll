@@ -1,4 +1,4 @@
-# Pick and Roll: frontend
+# Pick & Roll: frontend
 
 React, strict TypeScript and Vite. Needs Node 22.12 or newer. The API contract is
 [`../openapi.yaml`](../openapi.yaml).

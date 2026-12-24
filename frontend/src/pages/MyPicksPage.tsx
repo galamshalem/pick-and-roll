@@ -23,7 +23,7 @@ export function MyPicksPage() {
 
   return (
     <>
-      <title>My picks | Pick and Roll</title>
+      <title>My picks | Pick & Roll</title>
       <div className="hero hero-small">
         <CourtLines />
         <h1>My picks</h1>

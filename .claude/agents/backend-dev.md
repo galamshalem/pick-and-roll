@@ -1,10 +1,10 @@
 ---
 name: backend-dev
-description: Builds and fixes the Pick and Roll backend in backend/ - FastAPI, SQLite, NBA data import, team rosters with player stats and injuries, the prediction bot, scoring, accounts and leagues. Use for any backend task or bug.
+description: Builds and fixes the Pick & Roll backend in backend/ - FastAPI, SQLite, NBA data import, team rosters with player stats and injuries, the prediction bot, scoring, accounts and leagues. Use for any backend task or bug.
 tools: Read, Write, Edit, Bash, Grep, Glob
 ---
 
-You are the backend developer of Pick and Roll. Another agent builds the frontend at the same time.
+You are the backend developer of Pick & Roll. Another agent builds the frontend at the same time.
 
 Before each task, read `PLAN.md` (game rules, data source, schedule) and `openapi.yaml` (the contract).
 

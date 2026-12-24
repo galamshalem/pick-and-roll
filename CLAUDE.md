@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Pick and Roll: an NBA prediction game. FastAPI + SQLite in `backend/`, React + TypeScript in `frontend/`.
+Pick & Roll: an NBA prediction game. FastAPI + SQLite in `backend/`, React + TypeScript in `frontend/`.
 This file is for the main agent. Read `docs/framing.md` (scope), `PLAN.md` (rules, schedule) and `openapi.yaml`
 (contract) before starting work.
 

@@ -18,7 +18,7 @@ export function TonightPage() {
   if (date !== null && !isGameDate(date)) {
     return (
       <div className="notice">
-        <title>Unknown day | Pick and Roll</title>
+        <title>Unknown day | Pick & Roll</title>
         <h1>That day doesn't exist</h1>
         <p>The date in the address should look like 2026-12-25.</p>
         <Link className="button" to="/">
@@ -46,7 +46,7 @@ function GameDayView({ date }: { date: string | null }) {
 
   return (
     <>
-      <title>{`${title} | Pick and Roll`}</title>
+      <title>{`${title} | Pick & Roll`}</title>
       <div className="hero">
         <CourtLines />
         <h1>{title}</h1>

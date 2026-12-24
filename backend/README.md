@@ -1,4 +1,4 @@
-# Pick and Roll: backend
+# Pick & Roll: backend
 
 FastAPI and SQLite, managed with uv (Python 3.12). The API is described in
 [`../openapi.yaml`](../openapi.yaml), and the game rules in [`../PLAN.md`](../PLAN.md).

@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Pick and Roll API
+  title: Pick & Roll API
   version: 0.1.0
   description: |
     The contract between the backend and the frontend. Only the main agent edits this file.

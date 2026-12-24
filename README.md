@@ -1,4 +1,4 @@
-# Pick and Roll
+# Pick & Roll
 
 Predict tonight's NBA games, compete with friends, and try to beat the bot. Points only, no money.
 

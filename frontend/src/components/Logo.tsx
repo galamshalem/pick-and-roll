@@ -6,7 +6,7 @@ export function Logo() {
         <path className="logo-screen" d="M17 5v12M11 5h12" />
         <path className="logo-run" d="M6 26c1-9 18 3 19-8M21 21l4-3.5 3.5 3.5" />
       </svg>
-      Pick and Roll
+      Pick & Roll
     </span>
   );
 }

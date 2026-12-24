@@ -68,7 +68,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
   return (
     <main className="auth">
-      <title>{`${text.title} | Pick and Roll`}</title>
+      <title>{`${text.title} | Pick & Roll`}</title>
       <div className="auth-intro">
         <CourtLines />
         <Logo />

@@ -43,7 +43,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
     app = FastAPI(
-        title="Pick and Roll API",
+        title="Pick & Roll API",
         version="0.1.0",
         lifespan=lifespan,
         docs_url="/api/docs",

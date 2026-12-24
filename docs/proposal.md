@@ -1,4 +1,4 @@
-# Project proposal: Pick and Roll
+# Project proposal: Pick & Roll
 
 **The problem.** NBA fans predict winners every night, but nobody keeps score, so there is no fair way to know
 who really understands the game. Most apps that do keep score are about betting.
