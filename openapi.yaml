@@ -70,6 +70,30 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/password:
+    post:
+      tags: [auth]
+      operationId: changePassword
+      description: Changes my password. This session stays logged in; all my other sessions end
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: { type: string, minLength: 1, maxLength: 128 }
+                new_password: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        "204": { description: Password changed }
+        "400":
+          description: Code is `wrong_password`, the current password is not right
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /games:
     get:
       tags: [games]
@@ -440,11 +464,12 @@ components:
     User:
       type: object
       description: My own account. No other answer contains an email address
-      required: [id, username, email]
+      required: [id, username, email, created_at]
       properties:
         id: { type: integer }
         username: { type: string }
         email: { type: [string, "null"], description: Null for an account made before email login }
+        created_at: { type: string, format: date-time, description: When the account was made }
     Team:
       type: object
       required: [id, abbreviation, name, logo_url, wins, losses]

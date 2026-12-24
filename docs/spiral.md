@@ -274,6 +274,16 @@ The owner asked for email and password instead of username and password.
 upgraded a copy of the sample database: its account, picks and games all stayed, and registering and logging in by email worked.
 How each password manager saves a new account was not tested.
 
+### Step 2.10: account page (decided 2026-12-24, before building)
+
+The owner couldn't find their account information: only the username was shown, and not on phones.
+
+- A new page, `/account`, opens from the username in the header, also on phones. It shows the username, email address, the day the
+  account was made, total points, number of picks, and Log out. Nothing there can be edited except the password.
+- Changing the password asks for the current one. It keeps this browser logged in and logs out every other one. A wrong current
+  password is a 400, not a 401, because a 401 would end the session.
+- It isn't a password reset: whoever forgets the current password still can't get in.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

@@ -170,3 +170,8 @@ Both agents were started at the same time from the same commit.
 **Changed by the main agent**
 
 - The email field on registration is now marked as the login name for password managers. The main agent had asked for the wrong value.
+
+## Turn 2, step 2.10: account page (2026-12-24)
+
+- **backend-dev:** changing the password, and the day the account was made.
+- **frontend-dev:** the account page, its link in the header, and the password form.
