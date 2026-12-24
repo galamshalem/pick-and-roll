@@ -41,12 +41,15 @@ The running app keeps everything up to date:
 | Data | How often |
 |---|---|
 | Today's games | every `REFRESH_SECONDS` |
-| The months around today | every 6 hours |
+| The months around today | every 6 hours, and at midnight in New York |
+| This season's earlier months | once, then every week for corrected results |
 | Injuries | every 15 minutes |
 | Season averages, and the 30 rosters | every 6 hours, 2 seconds between requests |
 
-Restarting doesn't ask for team data again before it is due. After a failure the app waits 1 minute,
-then 2, 4 and so on, up to an hour (15 minutes for injuries). To import once (dates are US Eastern):
+Months are imported one at a time, 2 seconds apart. Restarting doesn't ask for months or team data
+again before they are due. After a failure the app waits 1 minute,
+then 2, 4 and so on, up to an hour (15 minutes for months and
+injuries). To import once (dates are US Eastern):
 
 ```bash
 uv run python -m app.espn 2026-12-25          # a day
@@ -72,6 +75,9 @@ A database holds either sample or real games, never both. To start over, stop th
 the database file.
 
 - `data/sample/demo/`: the demo games. `day-1.json` is yesterday, `day+1.json` tomorrow.
+- `data/sample/forecasts.json`: the bot's forecasts for all 53 games, calculated from the real games on
+  their real dates (`scripts/make_sample_forecasts.py`). The sample moves games closer together, so a
+  team can look as if it played yesterday when it really had a day off.
 - `data/sample/teams/`: rosters, season averages and the injury list, without ESPN's comments.
 - `data/sample/cases/`: special cases for the tests, such as postponed and neutral-site games.
 - `scripts/make_sample.py` and `scripts/make_team_sample.py`: made these from saved ESPN answers,
@@ -92,10 +98,35 @@ The test was run once, on 2026-12-24, with the settings already committed. The b
 1,230 games correctly, against 66.99% for the better record: a slight lead that could be luck.
 `data/bot-report.json` holds the result, and `GET /api/bot/report` serves it (404 `not_measured`
 without the file). Running the last command again checks for the same result. It refuses to replace
-the report when the settings differ, and nothing else may open that season.
+the report when the settings differ. That season may not be used for tuning; it only serves as past
+results for this season's forecasts.
 
 - Forecasts for a US Eastern date use only results from earlier dates.
 - "Better record" means the higher win percentage. A team that hasn't played counts as 50%.
+
+### Forecasts for real games
+
+The running app makes them (`app/bot/forecaster.py`), in a thread of its own:
+
+- **When:** on the game's own US Eastern date, once every earlier game is finished, postponed or
+  cancelled. If one still isn't an hour before tip-off, the forecast is made without its result; the
+  game still counts for rest.
+- **Once:** saved before tip-off, never changed and never added later. A postponed game keeps its own.
+- **Only with the whole season:** every month since October must be imported completely, the current one
+  on the same day or later, and every past season must be in `data/history/`.
+- The ratings are worked out again each time from the history files and this season's games, by the
+  code that was tested. `app/bot/reasons.py` turns the parts into short sentences.
+
+To see why a game of today has no forecast, look for `No forecasts:` in the server's log, or run this
+with the same `DATABASE_PATH`. It changes nothing:
+
+```bash
+uv run python -m app.bot.forecaster
+```
+
+If it says that months are missing, the app keeps trying, or import them yourself, for example
+`uv run python -m app.espn 2026-10 2026-11`. With `REFRESH_ENABLED=false` no forecasts are made.
+After this season, its results must be added to `data/history/` before the bot can forecast the next one.
 
 ## How it works
 
@@ -114,5 +145,3 @@ the report when the settings differ, and nothing else may open that season.
 - **Postponed games:** ESPN gives the makeup game a new id. We keep the original game and its id, so
   picks stay on it, and update it from the new one. It is found by ESPN's note "Makeup from Jan 8".
   A postponed game takes no new picks until it is scheduled again.
-- The bot doesn't forecast upcoming games yet. The `forecasts` table is ready, and `bot` is null
-  without a forecast.

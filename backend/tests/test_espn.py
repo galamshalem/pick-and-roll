@@ -8,8 +8,8 @@ import pytest
 from sqlalchemy import func, select
 
 from app.espn import EspnClient, EspnError, __main__, scoreboard
-from app.espn.scoreboard import import_games, parse_scoreboard, save_games
-from app.models import Game, Pick
+from app.espn.scoreboard import import_games, import_month, month_name, parse_scoreboard, save_games
+from app.models import Game, ImportRun, Pick
 from app.records import Record, records_before
 from tests.conftest import NOW, read_case
 
@@ -410,3 +410,43 @@ def test_live_then_final_updates_the_same_game(db):
     save(db, final(), final())
     assert only_game(db).status == "final"
     assert only_game(db).tipoff_at - NOW == timedelta(hours=2)
+
+
+# Whole months, which the bot must be able to trust
+
+
+def broken_event(state="post", season_type=2):
+    broken = event(id="broken", season={"year": 2027, "type": season_type})
+    broken["status"]["type"]["state"] = state
+    del broken["competitions"]
+    return broken
+
+
+@pytest.mark.parametrize(
+    "harmless", [broken_event("pre"), broken_event(season_type=1), final(id="ok")]
+)
+def test_complete_month(db, harmless):
+    client, _ = answers(httpx.Response(200, json={"events": [event(), harmless]}))
+    import_month(db, client, "202612", NOW)
+    assert db.get(ImportRun, month_name("202612")).succeeded_at == NOW
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [broken_event(), None, event("STATUS_ABANDONED", "post", id="strange")],
+)
+def test_incomplete_month_is_saved_but_not_marked(db, problem):
+    client, _ = answers(httpx.Response(200, json={"events": [event(), problem]}))
+    with pytest.raises(EspnError, match="not complete"):
+        import_month(db, client, "202612", NOW)
+    assert only_game(db).id == "401909097"
+    assert db.get(ImportRun, month_name("202612")) is None
+
+
+def test_empty_or_cut_off_month_is_not_marked(db):
+    many = [event(id=str(number)) for number in range(300)]
+    client, _ = answers(*(httpx.Response(200, json={"events": e}) for e in ([], many, [])))
+    for _ in range(2):
+        with pytest.raises(EspnError):
+            import_month(db, client, "202612", NOW)
+    assert import_month(db, client, "202608", NOW) == 0  # there are no games in the summer

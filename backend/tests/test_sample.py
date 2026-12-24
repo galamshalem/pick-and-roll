@@ -7,7 +7,7 @@ from app import sample
 from app.clock import EASTERN
 from app.espn import EspnError
 from app.espn.scoreboard import import_games
-from app.models import Game, Injury
+from app.models import Forecast, Game, Injury
 from app.sample import SampleError, load_sample, read_demo
 from tests.conftest import ContractClient
 from tests.test_espn import answers
@@ -149,3 +149,32 @@ def test_database_from_turn_1_still_starts(settings, clock, sample_data):
         client.post("/api/auth/register", json={**body, "username": "dana"})
         assert len(client.get("/api/teams").json()) == 30
         assert bool(client.get("/api/teams/18").json()["players"]) == sample_data
+
+
+def test_every_sample_game_has_a_forecast(db, clock):
+    load_sample(db, clock)
+    games = list(db.scalars(select(Game)))
+    assert len(games) == 53
+    for game in games:
+        assert 0 < game.forecast.home_win_probability < 1
+        assert 2 <= len(game.forecast.reasons) <= 3
+        assert game.forecast.created_at < game.tipoff_at
+
+
+def test_sample_forecast_is_hidden_until_the_pick(client, db, clock):
+    load_sample(db, clock)
+    game_id = client.get("/api/games").json()["games"][0]["id"]
+    assert client.get(f"/api/games/{game_id}").json()["bot"] is None
+    picked = client.post(f"/api/games/{game_id}/pick", json={"side": "home"}).json()
+    assert picked["bot"]["side"] == "away"
+
+
+def test_forecasts_are_added_to_an_old_sample_but_never_changed(db, clock):
+    load_sample(db, clock)
+    ids = sorted(db.scalars(select(Forecast.game_id)))
+    db.delete(db.get(Forecast, ids[0]))
+    db.get(Forecast, ids[1]).home_win_probability = 0.123
+    db.commit()
+    load_sample(db, clock)
+    assert sorted(db.scalars(select(Forecast.game_id))) == ids
+    assert db.get(Forecast, ids[1]).home_win_probability == 0.123

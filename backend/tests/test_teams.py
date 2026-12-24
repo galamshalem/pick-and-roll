@@ -493,7 +493,7 @@ def test_database_failure_keeps_the_old_list(client, load, db, monkeypatch):
     def fail(*_args):
         raise RuntimeError("disk full")
 
-    monkeypatch.setattr("app.espn.teams._mark_done", fail)
+    monkeypatch.setattr("app.espn.teams.mark_done", fail)
     with pytest.raises(RuntimeError):
         import_injuries(db, espn, NOW)
     assert players(client)["1"]["availability"]["status"] == "out"

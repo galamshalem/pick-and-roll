@@ -11,17 +11,20 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.clock import eastern_date
-from app.espn.client import EspnClient
-from app.espn.saving import run_import
+from app.espn.client import MONTH_LIMIT, EspnClient, EspnError
+from app.espn.saving import mark_done, run_import
 from app.models import Forecast, Game, Pick, Team
 from app.nba import TEAM_IDS
 from app.records import Record
 
 logger = logging.getLogger(__name__)
 
+PRESEASON = 1
 REGULAR_SEASON = 2
-SEASON_TYPES = frozenset({REGULAR_SEASON, 3, 5})  # and playoffs, play-in; not preseason (1)
+SEASON_TYPES = frozenset({REGULAR_SEASON, 3, 5})  # and playoffs, play-in; not preseason
 CUP_FINAL = "CC"  # a real game, but it doesn't count in the standings
+
+UNREADABLE = (AttributeError, IndexError, KeyError, TypeError, ValueError)
 
 STATUS_BY_NAME = {
     "STATUS_POSTPONED": "postponed",
@@ -156,19 +159,34 @@ def _parse_event(event: dict[str, Any]) -> GameData | None:
     )
 
 
-def parse_scoreboard(payload: dict[str, Any]) -> list[GameData]:
-    """The games in an answer. One broken event never stops the others."""
-    games = []
+def read_scoreboard(payload: dict[str, Any]) -> tuple[list[GameData], list[str]]:
+    """The games in an answer, and what is missing from them. One broken event never stops the
+    others."""
+    games, problems = [], []
     for event in payload["events"]:
         try:
             game = _parse_event(event)
-        except (AttributeError, IndexError, KeyError, TypeError, ValueError) as error:
+        except UNREADABLE as error:
             event_id = event.get("id") if isinstance(event, dict) else None
             logger.warning("Skipped ESPN event %s: %r", event_id, error)
+            if not _surely_no_result(event):
+                problems.append(f"game {event_id} can't be read")
             continue
         if game is not None:
             games.append(game)
-    return games
+    return games, problems
+
+
+def _surely_no_result(event: Any) -> bool:
+    """A broken event that no record or rating needs: preseason, or not started."""
+    try:
+        return event["season"]["type"] == PRESEASON or event["status"]["type"]["state"] == "pre"
+    except UNREADABLE:
+        return False
+
+
+def parse_scoreboard(payload: dict[str, Any]) -> list[GameData]:
+    return read_scoreboard(payload)[0]
 
 
 def _find_original(db: Session, data: GameData) -> Game | None:
@@ -263,3 +281,33 @@ def import_games(db: Session, client: EspnClient, dates: str) -> int:
         lambda: client.scoreboard(dates),
         lambda payload: save_games(db, parse_scoreboard(payload)),
     )
+
+
+def month_name(month: str) -> str:
+    return f"games:{month}"
+
+
+def import_month(db: Session, client: EspnClient, month: str, now: datetime) -> int:
+    """Fetch a month (YYYYMM), save it, and remember that it is complete.
+
+    If something is missing, the rest is saved, but the month is not marked and this raises.
+    """
+
+    def save(payload: dict[str, Any]) -> tuple[int, list[str]]:
+        games, problems = read_scoreboard(payload)
+        saved = save_games(db, games)
+        if not payload["events"] and month[4:] not in ("07", "08", "09"):
+            problems.append("ESPN sent no games")
+        if len(payload["events"]) >= MONTH_LIMIT:
+            problems.append("the answer may be cut off")
+        for game in games:
+            if game.status is None and _find_row(db, game) is None:
+                problems.append(f"game {game.espn_id} has an unknown status")
+        if not problems:
+            mark_done(db, month_name(month), now)
+        return saved, problems
+
+    saved, problems = run_import(db, lambda: client.scoreboard(month), save)
+    if problems:
+        raise EspnError(f"{month} is not complete: {'; '.join(problems[:3])}")
+    return saved

@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session
 
 from app.clock import eastern_date
 from app.espn.client import EspnClient, EspnError
-from app.espn.saving import run_import
-from app.models import Game, ImportRun, Injury, RosterPlayer, SeasonAverages
+from app.espn.saving import mark_done, run_import
+from app.models import Game, Injury, RosterPlayer, SeasonAverages
 from app.nba import season_of
 
 INJURIES = "injuries"
@@ -27,11 +27,6 @@ UNREADABLE = (AttributeError, IndexError, KeyError, TypeError, ValueError)
 
 def roster_name(team_id: str) -> str:
     return f"roster:{team_id}"
-
-
-def _mark_done(db: Session, name: str, now: datetime) -> None:
-    db.merge(ImportRun(name=name, succeeded_at=now))
-    db.flush()
 
 
 # Rosters
@@ -78,7 +73,7 @@ def save_roster(db: Session, team_id: str, players: list[PlayerData], now: datet
         delete(RosterPlayer).where((RosterPlayer.team_id == team_id) | RosterPlayer.id.in_(ids))
     )
     db.execute(insert(RosterPlayer), [{"team_id": team_id, **asdict(p)} for p in players])
-    _mark_done(db, roster_name(team_id), now)
+    mark_done(db, roster_name(team_id), now)
     return len(players)
 
 
@@ -158,7 +153,7 @@ def save_averages(db: Session, season: int, players: list[AveragesData], now: da
     db.execute(delete(SeasonAverages))
     if players:
         db.execute(insert(SeasonAverages), [{"season": season, **asdict(p)} for p in players])
-    _mark_done(db, AVERAGES, now)
+    mark_done(db, AVERAGES, now)
     return len(players)
 
 
@@ -269,7 +264,7 @@ def _age_key(injury: InjuryData) -> float:
 def save_injuries(db: Session, injuries: list[InjuryData], now: datetime) -> int:
     db.execute(delete(Injury))
     db.execute(insert(Injury), [asdict(injury) for injury in injuries])
-    _mark_done(db, INJURIES, now)
+    mark_done(db, INJURIES, now)
     return len(injuries)
 
 

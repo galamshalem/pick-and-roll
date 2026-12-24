@@ -1,18 +1,24 @@
 """How an import is saved: all of it or nothing."""
 
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from app.espn.client import EspnError
-from app.models import Meta
+from app.models import ImportRun, Meta
 
 SAMPLE_KEY = "sample_data"
 
 
 def holds_sample_data(db: Session) -> bool:
     return db.get(Meta, SAMPLE_KEY) is not None
+
+
+def mark_done(db: Session, name: str, now: datetime) -> None:
+    db.merge(ImportRun(name=name, succeeded_at=now))
+    db.flush()
 
 
 def run_import[Result](

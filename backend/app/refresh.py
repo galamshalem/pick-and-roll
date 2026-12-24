@@ -1,21 +1,24 @@
-"""Keeps our data up to date in the background.
+"""Keeps our data up to date in the background, and makes the bot's forecasts.
 
-Games and team pages each have their own thread, so slow roster imports never hold up live scores.
+Games, team pages and forecasts each have their own thread, so none of them holds up live scores.
 """
 
 import logging
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from functools import partial
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.bot.forecaster import NoForecasts, is_complete_until, make_forecasts
+from app.bot.history import HISTORY_DIR
 from app.clock import Clock, eastern_date
 from app.espn.client import EspnClient
-from app.espn.scoreboard import import_games
+from app.espn.scoreboard import import_games, import_month, month_name
 from app.espn.teams import (
     AVERAGES,
     INJURIES,
@@ -25,12 +28,15 @@ from app.espn.teams import (
     roster_name,
 )
 from app.models import Game, ImportRun
-from app.nba import TEAMS
+from app.nba import TEAMS, season_months
 
 logger = logging.getLogger(__name__)
 
 NEARBY = timedelta(days=7)
 NEARBY_EVERY = timedelta(hours=6)
+HISTORY_EVERY = timedelta(days=7)
+MONTH_PAUSE_SECONDS = 2
+RETRY_MONTH_MOST = timedelta(minutes=15)  # short, because the bot waits for a complete season
 
 INJURIES_EVERY = timedelta(minutes=15)
 STATS_EVERY = timedelta(hours=6)  # averages and rosters
@@ -38,16 +44,13 @@ RETRY_FIRST = timedelta(minutes=1)
 RETRY_MOST = timedelta(hours=1)
 
 
-class Refresher:
+class Background:
     """A thread that calls `refresh` again and again."""
 
-    name = "refresh"
+    name = "background"
 
-    def __init__(
-        self, session_factory: sessionmaker[Session], client: EspnClient, clock: Clock
-    ) -> None:
+    def __init__(self, session_factory: sessionmaker[Session], clock: Clock) -> None:
         self._session_factory = session_factory
-        self._client = client
         self._clock = clock
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name=self.name, daemon=True)
@@ -67,6 +70,16 @@ class Refresher:
         """One round. Never raises. Returns how many seconds to wait before the next."""
         raise NotImplementedError
 
+
+class Refresher(Background):
+    """Background work that asks ESPN."""
+
+    def __init__(
+        self, session_factory: sessionmaker[Session], client: EspnClient, clock: Clock
+    ) -> None:
+        super().__init__(session_factory, clock)
+        self._client = client
+
     def _import(self, what: str, job: Callable[[Session, EspnClient], int]) -> bool:
         if self._stop.is_set():
             return False
@@ -77,55 +90,6 @@ class Refresher:
             logger.warning("Refreshing %s failed: %s", what, error)
             return False
         return True
-
-
-class GameRefresher(Refresher):
-    """Today's games every `seconds`, and the weeks around today every few hours."""
-
-    name = "refresh-games"
-
-    def __init__(
-        self,
-        session_factory: sessionmaker[Session],
-        client: EspnClient,
-        clock: Clock,
-        seconds: float,
-    ) -> None:
-        super().__init__(session_factory, client, clock)
-        self._seconds = seconds
-        self._nearby_done_at: datetime | None = None
-
-    def refresh(self) -> float:
-        now = self._clock.now()
-        if self._nearby_done_at is None or now - self._nearby_done_at >= NEARBY_EVERY:
-            # Whole months take one request each, and also catch up after the app was off.
-            days = (eastern_date(now) + offset for offset in (-NEARBY, timedelta(), NEARBY))
-            months = sorted({f"{day:%Y%m}" for day in days})
-            if all([self._import_games(month) for month in months]):
-                self._nearby_done_at = now
-        else:
-            for day in self._current_days(now):
-                self._import_games(day)
-        return self._seconds
-
-    def _import_games(self, dates: str) -> bool:
-        return self._import(dates, partial(import_games, dates=dates))
-
-    def _current_days(self, now: datetime) -> list[str]:
-        """Today, and yesterday while one of its games is still being played."""
-        today = eastern_date(now)
-        yesterday = today - timedelta(days=1)
-        days = [f"{today:%Y%m%d}"]
-        try:
-            with self._session_factory() as db:
-                unfinished = select(Game.id).where(
-                    Game.date == yesterday, Game.status.in_(("scheduled", "live"))
-                )
-                if db.scalar(unfinished.limit(1)):
-                    days.insert(0, f"{yesterday:%Y%m%d}")
-        except Exception:
-            logger.exception("Could not look for unfinished games")
-        return days
 
 
 @dataclass
@@ -145,6 +109,93 @@ class _Retry:
 
     def may_run(self, now: datetime) -> bool:
         return self.not_before is None or now >= self.not_before
+
+
+class GameRefresher(Refresher):
+    """Today's games every `seconds`. In between, one month at a time: the months around today
+    every few hours, and this season's earlier ones every week, for corrected results.
+
+    The times of the month imports are read from the database, so restarting doesn't repeat them.
+    """
+
+    name = "refresh-games"
+
+    def __init__(
+        self,
+        session_factory: sessionmaker[Session],
+        client: EspnClient,
+        clock: Clock,
+        seconds: float,
+    ) -> None:
+        super().__init__(session_factory, client, clock)
+        self._seconds = seconds
+        self._days_done_at: datetime | None = None
+        self._retry = _Retry(RETRY_MONTH_MOST)
+        self._failures: dict[str, datetime] = {}
+
+    def refresh(self) -> float:
+        now = self._clock.now()
+        last = self._days_done_at
+        if last is None or not timedelta() <= now - last < timedelta(seconds=self._seconds):
+            for day in self._current_days(now):
+                self._import(day, partial(import_games, dates=day))
+            self._days_done_at = now
+        month = self._next_month(now)
+        if month is not None:
+            if self._import(month, partial(import_month, month=month, now=now)):
+                self._retry.succeeded()
+                self._failures.pop(month, None)
+            else:
+                self._retry.failed(now)
+                self._failures[month] = now
+            if self._next_month(now) is not None:
+                return min(MONTH_PAUSE_SECONDS, self._seconds)
+        return self._seconds
+
+    def _next_month(self, now: datetime) -> str | None:
+        if not self._retry.may_run(now):
+            return None
+        today = eastern_date(now)
+        season = season_months(today)
+        nearby = [f"{today + offset:%Y%m}" for offset in (timedelta(), -NEARBY, NEARBY)]
+        try:
+            with self._session_factory() as db:
+                done = {run.name: run.succeeded_at for run in db.scalars(select(ImportRun))}
+        except Exception:
+            logger.exception("Could not read the last import times")
+            return None
+
+        def is_due(month: str) -> bool:
+            last = done.get(month_name(month))
+            if last is None:
+                return True
+            if month in season and not is_complete_until(month, last, today):
+                return True
+            every = NEARBY_EVERY if month in nearby else HISTORY_EVERY
+            return not timedelta() <= now - last < every
+
+        # Without repeats: this month first, then the others from new to old.
+        months = dict.fromkeys([*nearby, *reversed(season)])
+        due = [month for month in months if is_due(month)]
+        # A month that failed goes behind the others.
+        never = datetime.min.replace(tzinfo=UTC)
+        return min(due, key=lambda month: self._failures.get(month, never), default=None)
+
+    def _current_days(self, now: datetime) -> list[str]:
+        """Today, and yesterday while one of its games is still being played."""
+        today = eastern_date(now)
+        yesterday = today - timedelta(days=1)
+        days = [f"{today:%Y%m%d}"]
+        try:
+            with self._session_factory() as db:
+                unfinished = select(Game.id).where(
+                    Game.date == yesterday, Game.status.in_(("scheduled", "live"))
+                )
+                if db.scalar(unfinished.limit(1)):
+                    days.insert(0, f"{yesterday:%Y%m%d}")
+        except Exception:
+            logger.exception("Could not look for unfinished games")
+        return days
 
 
 @dataclass(frozen=True)
@@ -221,3 +272,41 @@ class TeamRefresher(Refresher):
         # Injuries first, as the most urgent; the others in the order of the list.
         ready = [job for job in self._jobs if job.retry.may_run(now) and is_due(job)]
         return min(ready, key=lambda job: job.name != INJURIES, default=None)
+
+
+class ForecastMaker(Background):
+    """Makes the bot's forecasts as soon as the rules allow. It never asks ESPN anything."""
+
+    name = "forecasts"
+
+    def __init__(
+        self,
+        session_factory: sessionmaker[Session],
+        clock: Clock,
+        folder: Path = HISTORY_DIR,
+        seconds: float = 30,
+    ) -> None:
+        super().__init__(session_factory, clock)
+        self._folder = folder
+        self._seconds = seconds
+        self._last_message = ""
+
+    def refresh(self) -> float:
+        try:
+            with self._session_factory() as db:
+                made = make_forecasts(db, self._clock, self._folder)
+        except NoForecasts as reason:
+            self._say_once(f"No forecasts: {reason}")
+        except Exception as error:  # a broken bot must not stop the app
+            self._say_once(f"Making forecasts failed: {error!r}")
+        else:
+            self._last_message = ""
+            if made:
+                logger.info("The bot made %s forecasts", made)
+        return self._seconds
+
+    def _say_once(self, message: str) -> None:
+        """Not again every round, only when it changes."""
+        if message != self._last_message:
+            logger.warning(message)
+        self._last_message = message

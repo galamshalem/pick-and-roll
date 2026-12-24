@@ -19,7 +19,7 @@ from app.clock import Clock, SystemClock
 from app.config import load_settings
 from app.database import create_tables, make_engine, make_session_factory
 from app.espn.client import EspnClient, EspnError
-from app.espn.scoreboard import import_games
+from app.espn.scoreboard import import_games, import_month
 from app.espn.teams import import_averages, import_injuries, import_roster
 from app.nba import TEAMS
 
@@ -45,9 +45,11 @@ def _what(text: str) -> str:
 
 
 def _jobs(what: str, clock: Clock) -> list[Job]:
-    if what != "teams":
-        return [(f"{what}: %s games", partial(import_games, dates=what))]
     now = clock.now()
+    if what != "teams":
+        a_month = partial(import_month, month=what, now=now)
+        a_day = partial(import_games, dates=what)
+        return [(f"{what}: %s games", a_month if len(what) == 6 else a_day)]
     return [
         ("injuries: %s players", partial(import_injuries, now=now)),
         ("averages: %s players", partial(import_averages, now=now)),

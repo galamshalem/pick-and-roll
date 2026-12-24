@@ -44,6 +44,16 @@ def season_of(day: date) -> int:
     return day.year + (day.month >= 10)
 
 
+def season_months(day: date) -> list[str]:
+    """The months (YYYYMM) of the season, from October up to and including this day's month.
+    Empty in the summer, when there are no games."""
+    if 7 <= day.month <= 9:
+        return []
+    season = season_of(day)
+    months = [(season - 1, month) for month in (10, 11, 12)] + [(season, m) for m in range(1, 7)]
+    return [f"{year}{month:02}" for year, month in months if (year, month) <= (day.year, day.month)]
+
+
 def season_label(season: int) -> str:
     """2025 -> "2024-25"."""
     return f"{season - 1}-{season % 100:02}"

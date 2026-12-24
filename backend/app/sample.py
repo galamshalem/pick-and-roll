@@ -8,6 +8,10 @@ another day moves the same games again and keeps the picks.
 
 The files in data/sample/teams/ hold every roster, the season averages and the injury list of
 Dec 24, 2026. Injury dates move as many days as the games of Christmas Day, which become today's.
+
+data/sample/forecasts.json holds the bot's forecasts for all the sample games. They were calculated
+from the real games on their real dates (scripts/make_sample_forecasts.py), so a team can look as if
+it played yesterday in the sample when it really had a day off.
 """
 
 import json
@@ -35,12 +39,13 @@ from app.espn.teams import (
     save_injuries,
     save_roster,
 )
-from app.models import Game, Meta
+from app.models import Forecast, Game, Meta
 
 logger = logging.getLogger(__name__)
 
 DEMO_DIR = DATA_DIR / "sample" / "demo"
 TEAMS_DIR = DATA_DIR / "sample" / "teams"
+FORECASTS_PATH = DATA_DIR / "sample" / "forecasts.json"
 DAY_ZERO = date(2026, 12, 25)  # the real date of the games in day+0.json
 
 
@@ -86,15 +91,25 @@ def _load_teams(db: Session, now: datetime) -> None:
     save_injuries(db, injuries, now)
 
 
+def _load_forecasts(db: Session) -> None:
+    """Add the forecasts that are not there yet. Existing ones are never changed."""
+    saved = set(db.scalars(select(Forecast.game_id)))
+    for game_id, forecast in json.loads(FORECASTS_PATH.read_text()).items():
+        if game_id not in saved:
+            tipoff_at = db.get_one(Game, game_id).tipoff_at
+            db.add(Forecast(game_id=game_id, created_at=tipoff_at - timedelta(hours=1), **forecast))
+
+
 def load_sample(db: Session, clock: Clock) -> int:
     if not holds_sample_data(db):
         if db.scalar(select(Game.id).limit(1)):
             raise SampleError("This database has real games. Use another DATABASE_PATH.")
         db.add(Meta(key=SAMPLE_KEY, value="true"))
     saved = save_games(db, read_demo(eastern_date(clock.now())))
+    _load_forecasts(db)
     _load_teams(db, clock.now())
     db.commit()
-    logger.info("Loaded %s sample games and the team pages", saved)
+    logger.info("Loaded %s sample games, their forecasts and the team pages", saved)
     return saved
 
 

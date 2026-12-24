@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from app.clock import SystemClock
 from app.config import Settings
 from app.espn import EspnError
 from app.main import create_app
@@ -22,7 +23,7 @@ class FakeEspn:
     def __init__(self):
         self.requests = []
         self.error = None
-        self.events = []
+        self.events = [event()]
 
     def injuries(self):
         raise EspnError("no injuries here")
@@ -41,7 +42,7 @@ def espn():
 
 @pytest.fixture
 def refresher(app, espn, clock):
-    return GameRefresher(app.state.session_factory, espn, clock, seconds=0.01)
+    return GameRefresher(app.state.session_factory, espn, clock, seconds=60)
 
 
 def take(espn):
@@ -49,41 +50,99 @@ def take(espn):
     return requests
 
 
+def rounds(refresher, espn, wait=60):
+    """What was asked until there was nothing left to do now."""
+    for _ in range(20):
+        if refresher.refresh() == wait:
+            return take(espn)
+    raise AssertionError("The refresh never rests")
+
+
 def test_schedule(refresher, espn, clock):
-    refresher.refresh()
-    assert take(espn) == ["202612", "202701"]  # the weeks around Dec 25
-    refresher.refresh()
-    assert take(espn) == ["20261225"]
+    # Today first, then this month, the months nearby, and the rest of the season.
+    assert rounds(refresher, espn) == ["20261225", "202612", "202701", "202611", "202610"]
+    assert rounds(refresher, espn) == []
+    clock.time += timedelta(seconds=60)
+    assert rounds(refresher, espn) == ["20261225"]
     clock.time += timedelta(hours=6)
-    refresher.refresh()
-    assert take(espn) == ["202612", "202701"]
+    assert rounds(refresher, espn) == ["20261225", "202612", "202701"]
+
+
+def test_months_are_spaced(refresher):
+    assert [refresher.refresh() for _ in range(5)] == [2, 2, 2, 60, 60]
+
+
+def test_restart_does_not_import_the_season_again(app, refresher, espn, clock):
+    rounds(refresher, espn)
+    restarted = GameRefresher(app.state.session_factory, espn, clock, 60)
+    assert rounds(restarted, espn) == ["20261225"]
+
+
+def test_this_month_is_imported_on_every_new_day(refresher, espn, clock):
+    espn.events = [event(date="2026-12-28T17:00Z")]
+    clock.time = datetime(2026, 12, 26, 4, 0, tzinfo=UTC)  # 23:00 in New York
+    rounds(refresher, espn)
+    clock.time += timedelta(hours=1)
+    assert rounds(refresher, espn) == ["20261226", "202612"]
+
+
+def test_older_months_are_checked_weekly_for_corrections(refresher, espn, clock):
+    rounds(refresher, espn)
+    clock.time += timedelta(days=6)
+    assert "202610" not in rounds(refresher, espn)
+    clock.time += timedelta(days=1)
+    asked = rounds(refresher, espn)
+    assert {"202610", "202611"} <= set(asked)
+
+
+def test_no_old_months_in_the_summer(refresher, espn, clock):
+    clock.time = datetime(2027, 8, 15, 15, 0, tzinfo=UTC)
+    assert rounds(refresher, espn) == ["20270815", "202708"]
 
 
 def test_games_that_end_after_midnight(refresher, espn, clock, add_game, finish):
     game = add_game(tipoff_at=datetime(2026, 12, 26, 3, 30, tzinfo=UTC), status="live")
     clock.time = datetime(2026, 12, 26, 5, 30, tzinfo=UTC)
-    refresher.refresh()
-    take(espn)
-    refresher.refresh()
-    assert take(espn) == ["20261225", "20261226"]
+    espn.events = [event(date="2026-12-28T17:00Z")]
+    rounds(refresher, espn)
+    clock.time += timedelta(seconds=60)
+    assert rounds(refresher, espn) == ["20261225", "20261226"]
     finish(game, "home")
-    refresher.refresh()
-    assert take(espn) == ["20261226"]
+    clock.time += timedelta(seconds=60)
+    assert rounds(refresher, espn) == ["20261226"]
 
 
 @pytest.mark.parametrize("error", [EspnError("down"), RuntimeError("bug")])
-def test_failures_are_survived_and_retried(refresher, espn, error, db):
+def test_failures_are_survived_and_retried(refresher, espn, clock, error, db):
     espn.error = error
-    refresher.refresh()
-    refresher.refresh()
-    assert take(espn) == ["202612", "202701"] * 2
-    espn.error, espn.events = None, [event()]
-    refresher.refresh()
+    assert rounds(refresher, espn) == ["20261225", "202612"]
+    clock.time += timedelta(seconds=60)
+    # Today is asked again every time; the months take turns, and wait longer each time.
+    assert rounds(refresher, espn) == ["20261225", "202701"]
+    clock.time += timedelta(seconds=60)
+    assert rounds(refresher, espn) == ["20261225"]
+    espn.error = None
+    clock.time += timedelta(seconds=60)
+    assert len(rounds(refresher, espn)) == 5
     assert db.scalar(select(Game.id)) == "401909097"
 
 
-def test_thread_keeps_running_and_stops(refresher, espn):
+def test_one_broken_month_does_not_stop_the_others(app, clock):
+    class OneBroken(FakeEspn):
+        def scoreboard(self, dates):
+            answer = super().scoreboard(dates)
+            return {"events": []} if dates == "202612" else answer
+
+    espn = OneBroken()
+    refresher = GameRefresher(app.state.session_factory, espn, clock, 60)
+    assert rounds(refresher, espn) == ["20261225", "202612"]
+    clock.time += timedelta(seconds=60)
+    assert rounds(refresher, espn) == ["20261225", "202701", "202611", "202610", "202612"]
+
+
+def test_thread_keeps_running_and_stops(app, espn):
     espn.error = RuntimeError("bug")
+    refresher = GameRefresher(app.state.session_factory, espn, SystemClock(), 0.01)
     refresher.start()
     deadline = time.monotonic() + 5
     while len(espn.requests) < 6 and time.monotonic() < deadline:

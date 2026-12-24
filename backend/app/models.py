@@ -168,10 +168,10 @@ class Injury(Base):
 
 
 class ImportRun(Base):
-    """When each kind of team data was last imported successfully."""
+    """When each kind of data was last imported successfully."""
 
     __tablename__ = "import_runs"
 
-    # "injuries", "averages", or "roster:<team id>"
+    # "injuries", "averages", "roster:<team id>", or "games:<YYYYMM>" for a complete month
     name: Mapped[str] = mapped_column(primary_key=True)
     succeeded_at: Mapped[datetime] = mapped_column(UtcDateTime)
