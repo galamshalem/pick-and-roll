@@ -177,6 +177,9 @@ After this season, its results must be added to `data/history/` before the bot c
 - **Records before a game** (`app/records.py`) are counted from earlier regular-season games. Where
   our history is incomplete, ESPN's record without the game's own result is used. The NBA Cup final
   doesn't count.
+- **Places in East and West** (`GET /api/teams`) use the same count as the team pages, up to now, and are worked
+  out on every request, so a new or corrected result shows at once. Teams are ranked by winning percentage,
+  and equal teams share a place. The NBA's extra rules for ties are left out. The conferences are in `app/nba.py`.
 - **Postponed games:** ESPN gives the makeup game a new id. We keep the original game and its id, so
   picks stay on it, and update it from the new one. It is found by ESPN's note "Makeup from Jan 8".
   A postponed game takes no new picks until it is scheduled again.

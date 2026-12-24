@@ -1,7 +1,8 @@
-"""Each team's season record from BEFORE a game."""
+"""Each team's season record: from BEFORE a game, and now."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from fractions import Fraction
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -18,18 +19,24 @@ class Record:
     def games(self) -> int:
         return self.wins + self.losses
 
+    @property
+    def win_share(self) -> Fraction:
+        """Exact, so that 10-5 and 12-6 are equal. 0 before the first game."""
+        return Fraction(self.wins, self.games) if self.games else Fraction(0)
+
 
 def records_before(db: Session, seasons: Iterable[int]) -> dict[tuple[str, str], Record]:
     """The record before every game of these seasons, by (game id, team id)."""
     return _walk(db, seasons)[0]
 
 
-def current_record(db: Session, team_id: str) -> Record:
-    """The team's record now, in the newest season we have games of."""
+def current_records(db: Session) -> dict[str, Record]:
+    """Every team's record now, by team id, in the newest season we have games of. A team
+    without games is missing."""
     season = db.scalar(select(func.max(Game.season)))
     if season is None:
-        return Record()
-    return _walk(db, [season])[1].get((season, team_id), Record())
+        return {}
+    return {team_id: record for (_, team_id), record in _walk(db, [season])[1].items()}
 
 
 def _walk(

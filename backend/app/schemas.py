@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, computed_field
 
 from app import images
+from app.nba import Conference
 
 Side = Literal["home", "away"]
 GameStatus = Literal["scheduled", "live", "final", "postponed", "cancelled"]
@@ -75,6 +76,11 @@ class TeamSummary(BaseModel):
 class TeamRead(TeamSummary):
     wins: Annotated[int, Field(ge=0)]
     losses: Annotated[int, Field(ge=0)]
+
+
+class TeamStanding(TeamRead):
+    conference: Conference
+    rank: Annotated[int, Field(ge=1, le=15)]
 
 
 class PointsRead(BaseModel):

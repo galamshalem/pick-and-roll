@@ -3,7 +3,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import httpx2 as httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from app.espn import EspnClient, EspnError, __main__
 from app.espn.teams import (
@@ -19,6 +19,7 @@ from app.espn.teams import (
 )
 from app.models import Injury, RosterPlayer, SeasonAverages
 from app.nba import season_of
+from app.sample import load_sample
 from tests.conftest import NOW, read_teams
 from tests.test_games import logo
 
@@ -128,20 +129,136 @@ def players(client, team_id=KNICKS):
 # The list
 
 
+# Written out by hand, in alphabetical order of the full names.
+EAST = [
+    *("ATL", "BOS", "BKN", "CHA", "CHI", "CLE", "DET", "IND"),
+    *("MIA", "MIL", "NY", "ORL", "PHI", "TOR", "WSH"),
+]
+WEST = [
+    *("DAL", "DEN", "GS", "HOU", "LAC", "LAL", "MEM", "MIN"),
+    *("NO", "OKC", "PHX", "POR", "SAC", "SA", "UTAH"),
+]
+
+
+def standings(client, conference):
+    """(place, team, wins, losses) of the teams that have played, in the order of the answer."""
+    return [
+        (team["rank"], team["abbreviation"], team["wins"], team["losses"])
+        for team in client.get("/api/teams").json()
+        if team["conference"] == conference and team["wins"] + team["losses"]
+    ]
+
+
+@pytest.fixture
+def play(add_game):
+    """Finished games that give a team this record, against a team of the other conference."""
+
+    def add(team_id, wins, losses, opponent):
+        for number in range(wins + losses):
+            add_game(
+                hours=-100 - number,
+                home_team_id=team_id,
+                away_team_id=opponent,
+                status="final",
+                winner="home" if number < wins else "away",
+            )
+
+    return add
+
+
 def test_all_teams_without_any_import(client):
+    """At the start of a season everyone shares the first place, in alphabetical order."""
     teams = client.get("/api/teams").json()
-    assert len(teams) == 30
-    assert [team["name"] for team in teams] == sorted(team["name"] for team in teams)
+    assert [(team["conference"], team["abbreviation"]) for team in teams] == [
+        *(("east", team) for team in EAST),
+        *(("west", team) for team in WEST),
+    ]
+    assert {(team["rank"], team["wins"], team["losses"]) for team in teams} == {(1, 0, 0)}
     assert teams[0] == {
         "id": "1",
         "abbreviation": "ATL",
         "name": "Atlanta Hawks",
         "logo_url": logo("atl"),
+        "conference": "east",
+        "rank": 1,
+        "wins": 0,
+        "losses": 0,
     }
     assert [team["logo_url"] for team in teams] == [
         logo(team["abbreviation"].lower()) for team in teams
     ]
     assert len({team["logo_url"] for team in teams}) == 30
+
+
+def test_scheduled_games_and_last_season_do_not_rank(client, add_game):
+    add_game(hours=-9000, season=2026, status="final", winner="home")
+    add_game(hours=20)
+    teams = client.get("/api/teams").json()
+    assert {(team["rank"], team["wins"], team["losses"]) for team in teams} == {(1, 0, 0)}
+
+
+def test_equal_percentages_share_a_place(client, play):
+    """10-5 and 12-6 are equal, although the teams played a different number of games."""
+    play("18", 12, 6, opponent="24")  # New York
+    play("2", 10, 5, opponent="24")  # Boston
+    play("17", 3, 1, opponent="24")  # Brooklyn
+    play("1", 1, 1, opponent="24")  # Atlanta
+    play("30", 0, 2, opponent="24")  # Charlotte
+    assert standings(client, "east") == [
+        (1, "BKN", 3, 1),
+        (2, "BOS", 10, 5),
+        (2, "NY", 12, 6),
+        (4, "ATL", 1, 1),
+        (5, "CHA", 0, 2),
+    ]
+    # Not having played counts as 0, like having lost every game.
+    teams = client.get("/api/teams").json()
+    assert [team["rank"] for team in teams[:15]] == [1, 2, 2, 4] + [5] * 11
+    # The places of the West don't depend on the East.
+    assert standings(client, "west") == [(1, "SA", 15, 26)]
+    assert [team["rank"] for team in teams[15:]] == [1] + [2] * 14
+
+
+def test_a_new_result_changes_the_order(client, play, add_game, finish):
+    play("18", 2, 1, opponent="24")
+    play("2", 1, 1, opponent="24")
+    game = add_game(hours=-1, status="live", home_team_id="2", away_team_id="18")
+    assert standings(client, "east") == [(1, "NY", 2, 1), (2, "BOS", 1, 1)]
+    finish(game, "home")
+    assert standings(client, "east") == [(1, "BOS", 2, 1), (2, "NY", 2, 2)]
+    finish(game, "away")  # a corrected result
+    assert standings(client, "east") == [(1, "NY", 3, 1), (2, "BOS", 1, 2)]
+
+
+def test_same_records_as_the_team_pages(client, db, clock, add_game):
+    """Also where ESPN's record replaces ours, and for games that don't count."""
+    load_sample(db, clock)
+    add_game(hours=-5, status="final", winner="home", espn_home_wins=40, espn_home_losses=20)
+    add_game(hours=-4, status="final", winner="away", counts_for_record=False)
+    teams = client.get("/api/teams").json()
+    assert len({(team["wins"], team["losses"]) for team in teams}) > 10
+    for team in teams:
+        team_page = page(client, team["id"])
+        assert (team["wins"], team["losses"]) == (team_page["wins"], team_page["losses"])
+        # The page itself has no place or conference.
+        assert set(team_page["team"]) == {"id", "abbreviation", "name", "logo_url"}
+
+
+def test_the_games_are_read_once(client, db, clock):
+    load_sample(db, clock)
+    statements = []
+
+    def record(_connection, _cursor, statement, *_):
+        statements.append(statement)
+
+    engine = db.get_bind()
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        client.get("/api/teams")
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+    # One finds the newest season, the other reads its games.
+    assert sum("FROM games" in " ".join(text.split()) for text in statements) == 2
 
 
 # One team

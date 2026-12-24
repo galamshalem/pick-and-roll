@@ -1,6 +1,9 @@
 """Facts about the league that don't come from an import."""
 
 from datetime import date
+from typing import Literal
+
+Conference = Literal["east", "west"]
 
 # ESPN's id, abbreviation and name of all 30 teams.
 TEAMS = (
@@ -37,6 +40,15 @@ TEAMS = (
 )
 # All-Star and foreign exhibition teams have other ids.
 TEAM_IDS = frozenset(team_id for team_id, _, _ in TEAMS)
+
+_EAST = {
+    *("ATL", "BKN", "BOS", "CHA", "CHI", "CLE", "DET", "IND"),
+    *("MIA", "MIL", "NY", "ORL", "PHI", "TOR", "WSH"),
+}
+# By team id.
+CONFERENCES: dict[str, Conference] = {
+    team_id: "east" if abbreviation in _EAST else "west" for team_id, abbreviation, _ in TEAMS
+}
 
 
 def season_of(day: date) -> int:
