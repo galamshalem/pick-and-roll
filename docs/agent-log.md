@@ -199,3 +199,11 @@ Both agents were started at the same time from the same commit.
 
 - **backend-dev:** each team's conference, record and place.
 - **frontend-dev:** the Teams page in two columns.
+
+Both were new agents, because the earlier ones could not be continued. They started from their role files, the contract and this spec.
+
+**Returned**
+
+- backend-dev: conferences and places from the same records as the team pages, 466 tests passing.
+- frontend-dev: the two columns, 265 tests passing. It added a refresh every five minutes and a notice when a refresh fails. Nothing was
+  sent back.

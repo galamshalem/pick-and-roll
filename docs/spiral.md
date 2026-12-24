@@ -317,6 +317,10 @@ The owner wants the Teams page in two columns, East and West, each in the order 
   the two teams, divisions). We don't, and the page says so, so nobody takes it for the official table.
 - Both columns stay side by side on phones, with the short team name there. Searching keeps each team's real place.
 
+**2.13 East and West (2026-12-24): done.** 466 backend, 265 frontend and 9 end-to-end tests pass. The main agent checked the page at 1280
+and 320px with the real standings, on a copy of the database. The rule for ties already matters: Chicago and Indiana share 9th place
+in the East (13-17), and Golden State and Phoenix share 10th in the West (15-15).
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
