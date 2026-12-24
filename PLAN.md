@@ -20,7 +20,7 @@ Points only: no money, no betting odds.
 
 - Streaks follow tip-off time, then game id. A wrong pick ends a streak; a skipped game does not.
 - Cancelled games are void: no points and no effect on streaks. A postponed game keeps its
-  picks and is scored when it is played.
+  picks and is scored when it is played, but takes no new picks until it has a new date.
 - **You vs. the bot** compares only games you picked, so skipping games is fair.
 - League tables count games that tip off after the league was created. The bot has its own row.
 

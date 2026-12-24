@@ -134,7 +134,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: Code is `already_picked` or `game_locked` (started, finished or cancelled)
+          description: Code is `already_picked` or `game_locked` (started, finished, cancelled or postponed)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
