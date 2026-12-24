@@ -201,6 +201,15 @@ Asked for by the owner after using the new look; the versions were drawn first.
 Finished when: a user can see which games still need a pick without opening any, picking works on the game page, the back button
 returns to the same box, and nothing scrolls sideways at 320px.
 
+**2.6 Small game boxes and player search (2026-12-24): done.** 193 frontend tests pass; the backend didn't change. Checked in the
+browser at 1280, 375 and 320px. A game that still needs a pick has a border and a "Not picked" label, and going back from a game
+returns to the same box. The API's answer for a game without a pick holds no forecast.
+
+| We learned | Change |
+|---|---|
+| Two boxes side by side at 320px would make team names unreadable | One per row there, two from 360px |
+| The game page looked unfinished on a wide screen, with the card on the left | One centered column |
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

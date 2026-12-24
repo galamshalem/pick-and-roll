@@ -112,3 +112,11 @@ Both agents were started at the same time from the same commit.
 ## Turn 2, step 2.6: small game boxes and player search (2026-12-24)
 
 - **frontend-dev:** a clearer "&", a small box per game that opens a game page, and a player search on team pages.
+
+**Returned**
+
+- frontend-dev: all three parts, 193 tests passing. Broke three behaviours on purpose to prove that the tests notice.
+
+**Sent back after the main agent's browser check**
+
+- frontend-dev: the game page's card sat left of a large empty area; now centered.
