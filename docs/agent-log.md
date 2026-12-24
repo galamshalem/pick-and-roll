@@ -54,3 +54,21 @@ Both agents were started at the same time from the same commit.
   fetch or look at 2025-26.
 - **frontend-dev:** the bot report page, using mock data from the contract.
 - **Main agent:** commit the settings, then run the test once.
+
+**Returned**
+
+- backend-dev: three past seasons, the ratings, the tuning and the test command, 291 tests passing. Reported that it had seen some
+  2025-26 results in turn 1, before the rule against it.
+- frontend-dev: the bot page, with wording for winning, losing and ties, 99 tests passing. Pointed out that the limit for a "slight"
+  gap should be fixed before the test.
+
+**Main agent's review**
+
+- Recalculated the tuning results with separately written code: identical.
+- Committed and pushed the settings, then ran the test once and recalculated it: identical.
+- Checked the page in the browser with invented winning and losing results, then with the real one.
+
+**Sent back**
+
+- backend-dev: use the error code `not_measured`; document the result.
+- frontend-dev: describe only back-to-back games, because the tuning dropped other days of rest.

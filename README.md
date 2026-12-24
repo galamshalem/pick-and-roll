@@ -2,7 +2,9 @@
 
 Predict tonight's NBA games, compete with friends, and try to beat the bot. Points only, no money.
 
-**Status:** accounts, tonight's games, picks, scoring and team pages work. The bot and leagues are planned; see [docs/framing.md](docs/framing.md).
+**Status:** accounts, tonight's games, picks, scoring and team pages work. The bot is built and
+measured (68.0% of 2025-26 games right, against 67.0% for always picking the better record) but does not pick upcoming
+games yet. Leagues are planned; see [docs/framing.md](docs/framing.md).
 
 ## Run it
 

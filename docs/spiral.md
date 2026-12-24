@@ -104,6 +104,27 @@ of that season to check the import, and saw some results. It also chose which id
 themselves came from an automatic search on the older seasons, and that data was not used. So the test season was unused
 for tuning, but not completely unseen.
 
+**2.2 The bot, measured (2026-12-24): finished.** The test was run once, after the settings were committed and pushed.
+
+| 2025-26, 1,230 games | Correct | Accuracy |
+|---|---|---|
+| The bot | 837 | 68.0% |
+| Always the better record | 824 | 67.0% |
+| Always the home team | 682 | 55.4% |
+
+Brier score: 0.2065 for the bot, 0.2472 for always giving the home team its usual win rate. A separately written calculation
+gave the same numbers.
+
+**Answer to question 1.** The bot is better than always picking the home team. It is only slightly ahead of the better
+record: 13 more correct picks, below our limit of about 38, so this could be luck.
+
+| We learned | Change |
+|---|---|
+| "Always the better record" is hard to beat | The page shows it next to the bot, and says when a gap could be luck |
+| How to call a small gap has to be decided before the result is known | The limits were committed before the test |
+| A rule against looking at the test data must exist before the first download | The exposure in turn 1 is written down above; any later version is tested only on new games |
+| Playing two days in a row helped the forecasts in both seasons, more days of rest did not | The bot and its description use back-to-back games only |
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
