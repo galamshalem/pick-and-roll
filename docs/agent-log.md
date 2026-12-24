@@ -236,3 +236,7 @@ Both were new agents, because the earlier ones could not be continued. They star
 - frontend-dev: the page and the links; 290 tests.
 - **Sent back once, by the main agent:** college awards looked like NBA awards. The contract got a `college` field, and both agents
   added it.
+
+## Turn 2, step 2.18: from a team back to all teams (2026-12-24)
+
+- **main agent:** made this small change itself. No agent was used.

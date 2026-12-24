@@ -365,6 +365,11 @@ its list, so the contract marks them and the page shows them apart.
 
 **Every June** the new champion must be added to `backend/app/champions.py`.
 
+### Step 2.18: from a team back to all teams (2026-12-24): done
+
+The owner wanted one arrow on a team page opened from Teams, and it should lead to all teams, not to Tonight. A team opened from a game
+keeps its arrow back to the game.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
