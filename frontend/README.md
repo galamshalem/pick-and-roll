@@ -97,6 +97,17 @@ All 30 teams have a page. The players are invented, with drawn portraits. The lo
 | Utah Jazz              | `/teams/26`  | A logo that doesn't load, so UTAH stands in the circle                                                                                                                                                                               |
 | Any other id           | `/teams/999` | An unknown team                                                                                                                                                                                                                      |
 
+A press on a player opens `/players/` and his id. The careers are made up too, in `mock/careers.ts`, and add up from
+their seasons. The first visit to each takes a few seconds, as with the real source. These Warriors show the special cases:
+
+| Player             | Address          | Shows                                                                         |
+| ------------------ | ---------------- | ----------------------------------------------------------------------------- |
+| Marcus Vale        | `/players/GS-1`  | Titles and awards, two periods at one team, a team of the past without a logo |
+| Jalen Okafor-Reyes | `/players/GS-4`  | A trade in the middle of a season, and a college award                        |
+| R.J. D'Arville     | `/players/GS-8`  | Facts that the source doesn't know                                            |
+| Pavel Zima         | `/players/GS-10` | A career that can't be fetched                                                |
+| Desmond Bright     | `/players/GS-11` | A rookie without a game                                                       |
+
 The page about the bot (`/bot`) starts with a report where the bot wins. To see another one, open one of
 these addresses in the browser and go back to the page. Every number is made up.
 
@@ -119,6 +130,8 @@ these addresses in the browser and go back to the page. Every number is made up.
 - `src/lib/gameLine.ts` is the line on a game box. It never uses the bot's pick
 - `src/pages/TeamsPage.tsx` shows the places and the order of `GET /teams` as they come, and loads them again when
   the tab is shown again. For an older backend without `conference` it falls back to one plain list
+- `src/pages/PlayerPage.tsx` shows a player's career, and `src/components/CareerStats.tsx` the numbers.
+  `src/lib/career.ts` turns heights, drafts and periods into words. Titles and numbers are never worked out here
 - `src/lib/playerSearch.ts` finds players by name, whatever the accents and punctuation
 - `src/lib/roster.ts` has the stat columns, sorting and the injury summary. Phones show one group of
   columns at a time, chosen in a select; from 1024px every column is visible

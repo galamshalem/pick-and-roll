@@ -1,0 +1,283 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { PlayerPage } from '../api/types';
+import {
+  backLinks,
+  findCard,
+  goBack,
+  location,
+  openApp,
+  startServer,
+  type TestServer,
+} from '../test/harness';
+
+let server: TestServer;
+beforeEach(() => {
+  server = startServer();
+  server.logIn();
+});
+afterEach(() => vi.useRealTimers());
+
+const STAR = '/players/GS-1';
+const TRADED = '/players/GS-4';
+const UNSAID = '/players/GS-8';
+const NO_CAREER = '/players/GS-10';
+const ROOKIE = '/players/GS-11';
+
+const title = (name: string) => screen.findByRole('heading', { level: 1, name });
+const region = (name: string) => within(screen.getByRole('region', { name }));
+const fact = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
+const seasonTable = () => within(region('Season by season').getByRole('table'));
+const rowTexts = () =>
+  seasonTable()
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => [...row.children].slice(0, 3).map((cell) => cell.textContent));
+
+describe('the page', () => {
+  it('shows who it is, the facts, titles, awards and teams', async () => {
+    openApp(STAR);
+    await title('Marcus Vale');
+    expect(screen.getByText('#0 G')).toBeInTheDocument();
+    expect(screen.getByText('Available')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Golden State Warriors' })).toHaveAttribute(
+      'href',
+      '/teams/9',
+    );
+    expect(fact('Joined the NBA')).toBe('2006');
+    expect(fact('Seasons played')).toBe('21');
+    expect(fact('Draft')).toBe('2006, round 1, pick 2 (SEA)');
+    expect(fact('Age')).toBe('39');
+    expect(fact('Height')).toBe(`6'9" (206 cm)`);
+    expect(fact('Weight')).toBe('250 lb (113 kg)');
+    expect(fact('Born in')).toBe('Akron, OH');
+
+    const honours = region('Titles and awards');
+    expect(honours.getByRole('heading', { name: '4x NBA champion' })).toBeInTheDocument();
+    const [titles, awards] = honours.getAllByRole('list');
+    const items = (list: HTMLElement) =>
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent);
+    expect(items(titles!)).toEqual([
+      '2017-18 Golden State Warriors',
+      '2016-17 Golden State Warriors',
+      '2014-15 Golden State Warriors',
+      '2011-12 Miami Heat',
+    ]);
+    expect(items(awards!)).toContain('4x MVP 2015-16, 2012-13, 2011-12, 2009-10');
+    expect(items(awards!)).toContain('Rookie of the Year 2006-07');
+    expect(honours.getByText(/played for the champion in the playoffs/)).toHaveTextContent(
+      "All-Star selections aren't included.",
+    );
+
+    expect(honours.queryByText('College awards')).not.toBeInTheDocument();
+
+    const teams = region('Teams').getAllByRole('listitem');
+    expect(teams[0]).toHaveTextContent('Golden State Warriors 2022-now, 2014-2018');
+    // It has no logo, so its initials stand in.
+    expect(teams.at(-1)).toHaveTextContent('SSSeattle SuperSonics 2006-2008');
+    expect(teams.at(-1)!.querySelector('img')).toBeNull();
+  });
+
+  it('shows the initials when the photo does not load', async () => {
+    openApp('/players/GS-3');
+    await title('Theo Lindqvist');
+    fireEvent.error(document.querySelector('.player-title img')!);
+    expect(document.querySelector('.player-title .round')).toHaveTextContent('TL');
+  });
+
+  it('switches the whole career and the seasons between regular season and playoffs', async () => {
+    const { user } = openApp(STAR);
+    await title('Marcus Vale');
+    expect(screen.getByRole('radio', { name: 'Regular season' })).toBeChecked();
+    const career = () => within(screen.getByRole('table', { name: /^Career/ }));
+    const player = server.send({ method: 'GET', url: STAR }).body as PlayerPage;
+    const { regular_season, playoffs } = player.career!;
+    expect(career().getByRole('row', { name: /^Points/ })).toHaveTextContent(
+      `Points${regular_season.averages!.points.toFixed(1)}${regular_season.totals!.points.toLocaleString('en-US')}`,
+    );
+    expect(rowTexts()).toHaveLength(21);
+
+    await user.click(screen.getByRole('radio', { name: 'Playoffs' }));
+    expect(screen.getByRole('table', { name: 'Career, playoffs' })).toBeInTheDocument();
+    expect(career().getByRole('row', { name: /^Points/ })).toHaveTextContent(
+      `Points${playoffs.averages!.points.toFixed(1)}`,
+    );
+    expect(rowTexts()).toHaveLength(8);
+    expect(rowTexts()[0]).toEqual(['2023-24', 'GS', '29.7']);
+  });
+
+  it('shows a season with two teams as a whole, with a row for each team under it', async () => {
+    openApp(TRADED);
+    await title('Jalen Okafor-Reyes');
+    expect(rowTexts().slice(0, 5)).toEqual([
+      ['2026-27', 'GS', '12.2'],
+      ['2025-26', '2 teams', '12.0'],
+      ['2025-26', 'GS', '13.8'],
+      ['2025-26', 'SAC', '10.6'],
+      ['2024-25', 'SAC', '9.9'],
+    ]);
+    expect(screen.getByText('No NBA titles yet.')).toBeInTheDocument();
+    expect(seasonTable().getByRole('columnheader', { name: 'points' })).toBeInTheDocument();
+    expect(seasonTable().getAllByRole('rowheader')).toHaveLength(6);
+    // The keyboard can reach the box that scrolls.
+    expect(screen.getByRole('region', { name: 'Season by season' })).toHaveAttribute(
+      'tabindex',
+      '0',
+    );
+  });
+
+  it('keeps college awards apart from the NBA ones', async () => {
+    const both = openApp(TRADED);
+    await title('Jalen Okafor-Reyes');
+    const lists = () =>
+      region('Titles and awards')
+        .getAllByRole('list')
+        .map((list) => list.textContent);
+    expect(lists()).toEqual(['All-Rookie 2nd Team 2023-24', 'Wooden Award 2022-23']);
+    expect(screen.getByRole('heading', { name: 'College awards' })).toBeInTheDocument();
+    both.unmount();
+
+    // Only college awards: he still has nothing from the NBA.
+    const page = server.send({ method: 'GET', url: TRADED }).body as PlayerPage;
+    page.career!.awards = page.career!.awards.filter(({ college }) => college);
+    server.intercept = (name) =>
+      name === `GET ${TRADED}` ? { status: 200, body: page } : undefined;
+    openApp(TRADED);
+    await title('Jalen Okafor-Reyes');
+    expect(screen.getByText('No NBA titles or awards yet.')).toBeInTheDocument();
+    expect(lists()).toEqual(['Wooden Award 2022-23']);
+  });
+
+  it('shows a team without years when they are not known', async () => {
+    const page = server.send({ method: 'GET', url: TRADED }).body as PlayerPage;
+    page.career!.teams[1]!.periods = [];
+    server.intercept = (name) =>
+      name === `GET ${TRADED}` ? { status: 200, body: page } : undefined;
+    openApp(TRADED);
+    await title('Jalen Okafor-Reyes');
+    const teams = region('Teams').getAllByRole('listitem');
+    expect(teams.map((team) => team.textContent)).toEqual([
+      'Golden State Warriors 2025-now',
+      'Sacramento Kings',
+    ]);
+  });
+
+  it('is honest about what is not known', async () => {
+    openApp(UNSAID);
+    await title("R.J. D'Arville");
+    for (const label of ['Age', 'Height', 'Weight', 'Born in']) {
+      expect(fact(label)).toBe('Not known');
+    }
+    expect(fact('Draft')).toBe('None listed');
+    expect(document.body).not.toHaveTextContent(/null|NaN|undefined/);
+  });
+
+  it('shows a rookie without games in words, not zeros', async () => {
+    const { user } = openApp(ROOKIE);
+    await title('Desmond Bright');
+    expect(fact('Joined the NBA')).toBe('No NBA game yet');
+    expect(fact('Seasons played')).toBe('0');
+    expect(screen.getByText('No NBA titles or awards yet.')).toBeInTheDocument();
+    expect(screen.getByText('No NBA games for a team yet.')).toBeInTheDocument();
+    expect(screen.getByText('No regular-season games yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Playoffs' }));
+    expect(screen.getByText('No playoff games yet.')).toBeInTheDocument();
+  });
+});
+
+describe('waiting and failing', () => {
+  it('says that a first visit can take a while, and does not start it again', async () => {
+    let answer: (response: { status: number; body: unknown }) => void = () => {};
+    const body = server.send({ method: 'GET', url: STAR }).body;
+    server.intercept = (name) =>
+      name === `GET ${STAR}` ? new Promise((resolve) => (answer = resolve)) : undefined;
+    openApp(STAR);
+    expect(await screen.findByText(/first visit can take a few seconds/)).toBeInTheDocument();
+    await waitFor(() => expect(server.count(`GET ${STAR}`)).toBe(1));
+    fireEvent(document, new Event('visibilitychange'));
+    expect(server.count(`GET ${STAR}`)).toBe(1);
+    answer({ status: 200, body });
+    await title('Marcus Vale');
+  });
+
+  it('shows what it knows without a career, and can try again', async () => {
+    const { user } = openApp(NO_CAREER);
+    await title('Pavel Zima');
+    expect(screen.getByText('Illness')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Stats' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(server.count(`GET ${NO_CAREER}`)).toBe(2));
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+
+    const known = server.send({ method: 'GET', url: NO_CAREER }).body as PlayerPage;
+    const { career } = server.send({ method: 'GET', url: ROOKIE }).body as PlayerPage;
+    server.intercept = (name) =>
+      name === `GET ${NO_CAREER}` ? { status: 200, body: { ...known, career } } : undefined;
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('region', { name: 'Stats' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    // The button is gone, so the focus moved to what replaced it.
+    await waitFor(() => expect(document.querySelector('.player-page')).toHaveFocus());
+  });
+
+  it('knows no such player, and can retry a failure', async () => {
+    const unknown = openApp('/players/999');
+    await title("We don't know that player");
+    expect(backLinks()).toEqual(['Tonight']);
+    unknown.unmount();
+
+    server.intercept = (name) => (name === `GET ${STAR}` ? 'offline' : undefined);
+    const { user } = openApp(STAR);
+    await screen.findByRole('alert');
+    server.intercept = null;
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await title('Marcus Vale');
+  });
+});
+
+describe('the way there and back', () => {
+  const playerLink = (name: string) => screen.findByRole('link', { name: new RegExp(`^${name}`) });
+
+  it('has one link for the photo and the name of each player', async () => {
+    openApp('/teams/9');
+    const link = await playerLink('Marcus Vale');
+    expect(link).toHaveAttribute('href', STAR);
+    expect(link.querySelector('img')).not.toBeNull();
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(rows.map((row) => within(row).getAllByRole('link').length)).toEqual(Array(11).fill(1));
+  });
+
+  it('goes from a game to a team to a player and back, to the same row and search', async () => {
+    const { user } = openApp('/games/t-scheduled');
+    const card = await findCard('Los Angeles Lakers at Golden State Warriors');
+    await user.click(card.getByRole('link', { name: 'Players & injuries, Golden State Warriors' }));
+    await user.type(await screen.findByRole('searchbox', { name: 'Find a player' }), 'vale');
+    await user.click(await playerLink('Marcus Vale'));
+    await title('Marcus Vale');
+    expect(backLinks()).toEqual(['Back to Golden State Warriors']);
+
+    await user.click(screen.getByRole('link', { name: 'Back to Golden State Warriors' }));
+    await waitFor(async () => expect(await playerLink('Marcus Vale')).toHaveFocus());
+    expect(location()).toBe('/teams/9?q=vale');
+    expect(screen.getByRole('searchbox', { name: 'Find a player' })).toHaveValue('vale');
+    expect(backLinks()[0]).toBe('Back to LAL at GS');
+  });
+
+  it("returns to the player with the browser's Back button too", async () => {
+    const { user } = openApp('/teams/9');
+    await user.click(await playerLink('Sam Idowu'));
+    await title('Sam Idowu');
+    goBack();
+    await waitFor(async () => expect(await playerLink('Sam Idowu')).toHaveFocus());
+  });
+
+  it('leads to the team when it was opened directly', async () => {
+    const { user } = openApp(STAR);
+    await title('Marcus Vale');
+    expect(backLinks()).toEqual(['Back to Golden State Warriors']);
+    await user.click(screen.getByRole('link', { name: 'Back to Golden State Warriors' }));
+    await waitFor(async () => expect(await playerLink('Marcus Vale')).toHaveFocus());
+  });
+});

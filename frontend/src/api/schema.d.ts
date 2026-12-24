@@ -191,6 +191,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players/{player_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_id: string;
+            };
+            cookie?: never;
+        };
+        /** One player on a current roster, with his career, teams, titles and awards */
+        get: operations["getPlayer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/picks": {
         parameters: {
             query?: never;
@@ -423,6 +442,115 @@ export interface components {
             /** @description This season's per-game averages, or null if the player has not played */
             averages: components["schemas"]["PlayerAverages"] | null;
             availability: components["schemas"]["Availability"];
+        };
+        PlayerPage: {
+            id: string;
+            name: string;
+            /**
+             * Format: uri
+             * @description As in Player
+             */
+            photo_url: string;
+            jersey: string | null;
+            /** @example G */
+            position: string | null;
+            team: components["schemas"]["TeamSummary"];
+            availability: components["schemas"]["Availability"];
+            /** @description Null if our data source did not answer and we have no saved copy. Trying again later may work */
+            career: components["schemas"]["Career"] | null;
+            /**
+             * Format: date-time
+             * @description When the career was fetched; null if career is null
+             */
+            career_updated_at: string | null;
+        };
+        Career: {
+            age: number | null;
+            height_inches: number | null;
+            weight_pounds: number | null;
+            /** @example Akron, OH */
+            birthplace: string | null;
+            /** @description Null if he was not drafted, or the source does not say */
+            draft: components["schemas"]["Draft"] | null;
+            /** @description The year his first NBA season began. Null if he has not played an NBA game */
+            joined: number | null;
+            /** @description Seasons with at least one regular-season game */
+            seasons_played: number;
+            /** @description Newest first. A team he left and came back to is listed once, with several periods */
+            teams: components["schemas"]["CareerTeam"][];
+            /** @description Championships, newest first. Counted when he played for the champion in that season's playoffs */
+            titles: components["schemas"]["Title"][];
+            /** @description The source's list, the most important first. All-Star selections are not in it */
+            awards: components["schemas"]["Award"][];
+            regular_season: components["schemas"]["CareerStats"];
+            playoffs: components["schemas"]["CareerStats"];
+        };
+        Draft: {
+            year: number;
+            round: number;
+            pick: number;
+            /**
+             * @description The drafting team's abbreviation then
+             * @example CLE
+             */
+            team: string | null;
+        };
+        CareerTeam: {
+            /** @description The name then, for example Seattle SuperSonics */
+            name: string;
+            /**
+             * Format: uri
+             * @description Null for a team that is not in the league today
+             */
+            logo_url: string | null;
+            /** @description Newest first */
+            periods: {
+                from: number;
+                /** @description Null if he is there now */
+                to: number | null;
+            }[];
+        };
+        Title: {
+            season: components["schemas"]["Season"];
+            /** @example Miami Heat */
+            team: string;
+        };
+        Award: {
+            /** @example MVP */
+            name: string;
+            /** @description True for an award from before the NBA, for example the Wooden Award. These come last */
+            college: boolean;
+            /** @description Newest first */
+            seasons: components["schemas"]["Season"][];
+        };
+        /** @example 2003-04 */
+        Season: string;
+        CareerStats: {
+            /** @description Per game over the whole career; null if he has not played */
+            averages: components["schemas"]["PlayerAverages"] | null;
+            /** @description Null if he has not played */
+            totals: components["schemas"]["CareerTotals"] | null;
+            /** @description Newest first. A season with several teams has a whole-season row, followed by one row for each team */
+            seasons: components["schemas"]["SeasonLine"][];
+        };
+        CareerTotals: {
+            games: number;
+            points: number;
+            rebounds: number;
+            assists: number;
+            steals: number;
+            blocks: number;
+            double_doubles: number | null;
+            triple_doubles: number | null;
+        };
+        SeasonLine: {
+            season: components["schemas"]["Season"];
+            /**
+             * @description The team's abbreviation; null in a whole-season row for several teams
+             * @example CLE
+             */
+            team: string | null;
+            averages: components["schemas"]["PlayerAverages"];
         };
         PlayerAverages: {
             games: number;
@@ -892,6 +1020,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getPlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The player. The first visit may take a few seconds, because his career is fetched then */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerPage"];
                 };
             };
             401: components["responses"]["Unauthorized"];

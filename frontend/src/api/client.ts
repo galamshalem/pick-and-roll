@@ -8,6 +8,7 @@ import type {
   Health,
   PasswordChange,
   PicksPage,
+  PlayerPage,
   Registration,
   Side,
   TeamPage,
@@ -118,6 +119,11 @@ export function listTeams(signal?: AbortSignal): Promise<TeamStanding[] | TeamSu
 
 export function getTeam(teamId: string, signal?: AbortSignal): Promise<TeamPage> {
   return request(`/teams/${encodeURIComponent(teamId)}`, { signal });
+}
+
+/** The first visit to a player can take several seconds. */
+export function getPlayer(playerId: string, signal?: AbortSignal): Promise<PlayerPage> {
+  return request(`/players/${encodeURIComponent(playerId)}`, { signal });
 }
 
 export function getBotReport(signal?: AbortSignal): Promise<BotReport> {

@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { describeError } from '../api/errors';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { DayNotes } from '../components/DayNotes';
@@ -10,7 +10,7 @@ import { WayBack } from '../components/WayBack';
 import { formatGameDate, isGameDate, shiftGameDate } from '../lib/dates';
 import { useGameDay } from '../lib/useGameDay';
 import { useNow } from '../lib/useNow';
-import { dayPath } from '../lib/wayBack';
+import { dayPath, useReturnToPlace } from '../lib/wayBack';
 
 export function TonightPage() {
   const [params] = useSearchParams();
@@ -39,16 +39,8 @@ function GameDayView({ date }: { date: string | null }) {
     if (serverToday) setToday(serverToday);
   }, [serverToday, setToday]);
 
-  // Coming back from a game: return to the box the user left, once.
-  const { hash, key } = useLocation();
-  const handledKey = useRef<string | null>(null);
-  useEffect(() => {
-    if (!day || !hash || handledKey.current === key) return;
-    handledKey.current = key;
-    const box = document.getElementById(hash.slice(1));
-    box?.focus({ preventScroll: true });
-    box?.scrollIntoView({ block: 'center' });
-  }, [day, hash, key]);
+  // Coming back from a game: return to the box the user left.
+  useReturnToPlace(day !== undefined);
 
   const shown = date ?? day?.date ?? null;
   const title = date === null ? 'Tonight' : formatGameDate(date);

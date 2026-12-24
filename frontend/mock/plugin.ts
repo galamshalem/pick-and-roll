@@ -5,6 +5,7 @@ import { createMockApi } from './api.ts';
 // Not the backend's name: ports of localhost share cookies, so the mock would end a real login.
 const COOKIE = 'pr_mock_session';
 const DELAY_MS = 250; // Long enough to see the loading states.
+const CAREER_MS = 2500; // The first visit to a player, whose career is fetched then.
 
 /** Answers /api inside the Vite dev server. `apply: 'serve'` keeps it out of builds. */
 export function mockApi(): Plugin {
@@ -13,15 +14,19 @@ export function mockApi(): Plugin {
     apply: 'serve',
     configureServer(server) {
       const api = createMockApi();
+      const visited = new Set<string>();
       server.config.logger.info('\n  Using the MOCK API: data is made up and kept in memory.\n');
 
       server.middlewares.use('/api', (req, res, next) => {
         readJson(req)
           .then(async (body) => {
-            await new Promise((resolve) => setTimeout(resolve, DELAY_MS));
+            const url = req.url ?? '/';
+            const isFirst = url.startsWith('/players/') && !visited.has(url);
+            visited.add(url);
+            await new Promise((resolve) => setTimeout(resolve, isFirst ? CAREER_MS : DELAY_MS));
             const answer = api.handle({
               method: req.method ?? 'GET',
-              url: req.url ?? '/',
+              url,
               body,
               session: new RegExp(`(?:^|; )${COOKIE}=([^;]+)`).exec(req.headers.cookie ?? '')?.[1],
             });

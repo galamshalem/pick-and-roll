@@ -1,7 +1,10 @@
-import type { Availability, Player } from '../api/types';
-import { formatDateTime, formatGameDate } from '../lib/dates';
-import { STATS, STATUS_LABEL, type Direction, type Stat, type StatGroup } from '../lib/roster';
+import { Link } from 'react-router';
+import type { Player } from '../api/types';
+import { STATS, type Direction, type Stat, type StatGroup } from '../lib/roster';
+import { useMarkPlace, playerAnchor, playerPath, type WayBackState } from '../lib/wayBack';
+import { AvailabilityLabel } from './AvailabilityLabel';
 import { PlayerPhoto } from './RoundImage';
+import { StatValue } from './StatValue';
 
 interface Props {
   players: Player[];
@@ -12,12 +15,15 @@ interface Props {
   direction: Direction;
   onSort: (stat: Stat) => void;
   statsLoaded: boolean;
+  /** The way back from a player's page to this one. */
+  wayBackTo: (anchor: string) => WayBackState;
 }
 
 // The roles look redundant, but phones lay the rows out with CSS grid, and some browsers then
 // stop treating the elements as a table.
 export function RosterTable(props: Props) {
-  const { players, caption, group, stat, direction, onSort, statsLoaded } = props;
+  const { players, caption, group, stat, direction, onSort, statsLoaded, wayBackTo } = props;
+  const markPlace = useMarkPlace();
   return (
     <table className="roster" role="table" data-group={group}>
       <caption className="visually-hidden">{caption}</caption>
@@ -57,13 +63,20 @@ export function RosterTable(props: Props) {
         {players.map((player, index) => (
           <tr key={player.id} role="row">
             <th role="rowheader" scope="row">
-              <span className="player">
+              {/* The photo and the name are one link, so the keyboard stops once per player. */}
+              <Link
+                className="player"
+                id={playerAnchor(player.id)}
+                to={playerPath(player.id)}
+                state={wayBackTo(playerAnchor(player.id))}
+                onClick={markPlace(playerAnchor(player.id))}
+              >
                 <PlayerPhoto player={player} lazy={index >= 5} />
                 <span>
                   <span className="player-name">{player.name}</span>
                   <PlayerDetails player={player} />
                 </span>
-              </span>
+              </Link>
             </th>
             {player.averages ? (
               STATS.map(({ key, group: own, slot }) => (
@@ -94,34 +107,4 @@ export function RosterTable(props: Props) {
 function PlayerDetails({ player: { jersey, position } }: { player: Player }) {
   const details = [jersey !== null && `#${jersey}`, position].filter(Boolean);
   return details.length > 0 && <span className="player-details">{details.join(' ')}</span>;
-}
-
-function StatValue({ stat, value }: { stat: Stat; value: number | null }) {
-  if (value === null) {
-    return (
-      <>
-        <span aria-hidden="true">–</span>
-        <span className="visually-hidden">No attempts</span>
-      </>
-    );
-  }
-  return stat === 'games' ? value : value.toFixed(1);
-}
-
-function AvailabilityLabel({ availability }: { availability: Availability }) {
-  const { status, reason, expected_return, updated_at } = availability;
-  return (
-    <>
-      <span className={`availability availability-${status}`}>{STATUS_LABEL[status]}</span>
-      {reason && <span className="availability-reason">{reason}</span>}
-      {expected_return && (
-        <span>Expected back {formatGameDate(expected_return, 'date')} (estimate)</span>
-      )}
-      {updated_at && (
-        <span className="availability-changed">
-          Status changed {formatDateTime(updated_at, { weekday: false })}
-        </span>
-      )}
-    </>
-  );
 }

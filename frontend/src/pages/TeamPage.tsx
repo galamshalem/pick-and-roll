@@ -23,7 +23,7 @@ import {
 import { useLoad } from '../lib/useLoad';
 import { useNow } from '../lib/useNow';
 import { useVisibleRefresh } from '../lib/useVisibleRefresh';
-import { readWayBack, type WayBackState } from '../lib/wayBack';
+import { readWayBack, useReturnToPlace, type WayBackState } from '../lib/wayBack';
 
 export const TEAM_REFRESH_MS = 5 * 60_000;
 const DAY_MS = 24 * 60 * 60_000;
@@ -33,6 +33,8 @@ export function TeamPage() {
   const load = useCallback((signal: AbortSignal) => getTeam(teamId, signal), [teamId]);
   const { data, error, refresh } = useLoad(load);
   useVisibleRefresh(refresh, TEAM_REFRESH_MS);
+  // Coming back from a player: return to that row.
+  useReturnToPlace(data !== undefined);
   const isUnknownTeam = error instanceof ApiError && error.status === 404;
 
   return (
@@ -111,10 +113,13 @@ function Roster({ data }: { data: TeamPageData }) {
   const isFiltered = onlyInjured || words.length > 0;
   const order = `by ${column.name}, ${direction === 'desc' ? 'highest' : 'lowest'} first`;
 
-  const toBot: WayBackState = {
+  const wayBackTo = (anchor?: string): WayBackState => ({
     fromGame: readWayBack(location.state).fromGame,
-    fromTeam: { path: location.pathname + location.search, label: data.team.name },
-  };
+    fromTeam: {
+      path: location.pathname + location.search + (anchor ? `#${anchor}` : ''),
+      label: data.team.name,
+    },
+  });
 
   function change(changes: Record<string, string | null>) {
     const next = new URLSearchParams(params);
@@ -209,11 +214,12 @@ function Roster({ data }: { data: TeamPageData }) {
             direction={direction}
             onSort={sortBy}
             statsLoaded={stats_updated_at !== null}
+            wayBackTo={wayBackTo}
           />
         )}
         <p className="roster-edge">
           The{' '}
-          <Link to="/bot" state={toBot}>
+          <Link to="/bot" state={wayBackTo()}>
             Sixth Man
           </Link>{' '}
           doesn't look at injuries, so this is your edge.

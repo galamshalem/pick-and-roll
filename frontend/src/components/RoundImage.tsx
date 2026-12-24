@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Player, TeamSummary } from '../api/types';
+import type { Career, Player, TeamSummary } from '../api/types';
 
 interface Props {
   kind: 'logo' | 'photo';
@@ -49,7 +49,27 @@ export function TeamLogo({ team, lazy = true }: { team: TeamSummary; lazy?: bool
   );
 }
 
-export function PlayerPhoto({ player, lazy = true }: { player: Player; lazy?: boolean }) {
+/** A team of a player's past. Initials for one that isn't in the league today. */
+export function CareerTeamLogo({ team }: { team: Career['teams'][number] }) {
+  return (
+    <RoundImage
+      kind="logo"
+      url={team.logo_url ?? ''}
+      fallback={initials(team.name)}
+      width={96}
+      height={96}
+      lazy
+    />
+  );
+}
+
+export function PlayerPhoto({
+  player,
+  lazy = true,
+}: {
+  player: Pick<Player, 'name' | 'photo_url'>;
+  lazy?: boolean;
+}) {
   return (
     <RoundImage
       kind="photo"
@@ -62,7 +82,7 @@ export function PlayerPhoto({ player, lazy = true }: { player: Player; lazy?: bo
   );
 }
 
-/** First and last name: "Karl-Anthony Towns" is KT. */
+/** The first and the last word: "Karl-Anthony Towns" is KT. */
 function initials(name: string): string {
   const words = name.split(/\s+/).filter(Boolean);
   const first = words[0]?.[0] ?? '';

@@ -195,6 +195,39 @@ for (const width of [320, 1280]) {
   });
 }
 
+test("shows a player's career, and the way back to the same row", async ({ page }) => {
+  await signUp(page, 'player_pages');
+  await page.goto('/teams/20');
+  await page.getByRole('searchbox', { name: 'Find a player' }).fill('lebron');
+  const link = page.getByRole('link', { name: /^LeBron James/ });
+  // The photo is part of the same link.
+  await link.click({ position: { x: 10, y: 10 } });
+  await expect(page.getByRole('heading', { level: 1, name: 'LeBron James' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '4x NBA champion' })).toBeVisible();
+  await expect(page.getByText('4x MVP', { exact: true })).toBeVisible();
+  await expect(page.getByText('2014-2018, 2003-2010')).toBeVisible();
+  const seasons = page.getByRole('region', { name: 'Season by season' }).getByRole('table');
+  await expect(seasons.getByRole('row', { name: /^2003-04 CLE/ })).toBeVisible();
+  await page.getByRole('radio', { name: 'Playoffs' }).check();
+  await expect(seasons.getByRole('row', { name: /^2003-04/ })).toHaveCount(0);
+  await expect(seasons.getByRole('row', { name: /^2011-12 MIA/ })).toBeVisible();
+
+  await expect(page.getByRole('navigation', { name: 'Back' }).getByRole('link')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Back to Philadelphia 76ers' }).click();
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport();
+  await expect(page.getByRole('searchbox', { name: 'Find a player' })).toHaveValue('lebron');
+
+  // Somebody whose career is not in the sample: ESPN is never asked there.
+  await page.getByRole('searchbox', { name: 'Find a player' }).fill('embiid');
+  await page.getByRole('link', { name: /^Joel Embiid/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Joel Embiid' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+
+  await page.goto('/players/1');
+  await expect(page.getByRole('heading', { name: "We don't know that player" })).toBeVisible();
+});
+
 test('no page is wider than a 320px phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   // As long as a username can be.
@@ -233,6 +266,22 @@ test('no page is wider than a 320px phone', async ({ page }) => {
 
   await page.goto('/teams/16');
   await expectNoOverflow(page.getByRole('table'));
+
+  await page.goto('/players/1966');
+  const seasons = page.getByRole('region', { name: 'Season by season' });
+  await expectNoOverflow(seasons);
+  // The table scrolls in its own box, with the arrow keys too, and the season stays in view.
+  await seasons.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => seasons.evaluate((box) => box.scrollLeft)).toBeGreaterThan(0);
+  await seasons.evaluate((box) => box.scrollTo({ left: box.scrollWidth, behavior: 'instant' }));
+  const heading = seasons.getByRole('columnheader', { name: 'Season' });
+  await heading.scrollIntoViewIfNeeded();
+  expect(await seasons.evaluate((box) => box.scrollLeft)).toBeGreaterThan(100);
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expectNoOverflow(seasons);
+
+  await page.goto('/teams/16');
   await page.getByRole('link', { name: 'Sixth Man' }).click();
   await expectNoOverflow(page.getByRole('heading', { level: 1, name: 'The Sixth Man' }));
   // The report itself, and not a message that it failed to load.
@@ -250,7 +299,7 @@ test('no page is wider than a 320px phone', async ({ page }) => {
             '.sample-sign, .sample-sign *, header *, main, main *, footer',
           ),
         ]
-          .filter((element) => !element.closest('.visually-hidden, svg'))
+          .filter((element) => !element.closest('.visually-hidden, svg, .seasons'))
           .filter((element) => {
             const { left, right } = element.getBoundingClientRect();
             return right > width + 0.5 || left < -0.5;

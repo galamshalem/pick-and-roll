@@ -14,6 +14,7 @@ import type {
   User,
 } from '../src/api/types';
 import { BOT_REPORTS, isBotCase, type BotCase } from './botReports.ts';
+import { careerOf } from './careers.ts';
 import { rosterOf } from './rosters.ts';
 
 export interface MockRequest {
@@ -331,6 +332,25 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       if (!found) return failure(404, 'not_found', 'That team does not exist.');
       const { wins, losses } = team(found);
       const body = { team: teamSummary(found), wins, losses, ...rosterOf(found, now()) };
+      return { status: 200, body };
+    }
+
+    const playerId = /^\/players\/([^/]+)$/.exec(pathname)?.[1];
+    if (playerId !== undefined && method === 'GET') {
+      const id = decodeURIComponent(playerId);
+      const abbreviation = id.split('-')[0]!;
+      const player =
+        abbreviation in TEAMS
+          ? rosterOf(abbreviation, now()).players.find((one) => one.id === id)
+          : undefined;
+      if (!player) return failure(404, 'not_found', 'That player does not exist.');
+      const { averages, ...rest } = player;
+      const career = careerOf({ ...player, averages }, abbreviation, (key) => {
+        const { name, logo_url } = teamSummary(key);
+        return { name, logo_url };
+      });
+      const career_updated_at = career && new Date(now() - 2 * HOUR).toISOString();
+      const body = { ...rest, team: teamSummary(abbreviation), career, career_updated_at };
       return { status: 200, body };
     }
 

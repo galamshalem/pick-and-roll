@@ -1,6 +1,6 @@
 // Pages opened from a game or a team page remember where, so they can offer the way back.
 // The place travels in the router's state, which the browser keeps across reloads.
-import type { MouseEvent } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { Game } from '../api/types';
 
@@ -50,21 +50,45 @@ export function fromGame(game: Game): { state: WayBackState } {
   return { state: { fromGame: { path: gamePath(game), label } } };
 }
 
+export function playerAnchor(playerId: string): string {
+  return `player-${playerId}`;
+}
+
+export function playerPath(playerId: string): string {
+  return `/players/${encodeURIComponent(playerId)}`;
+}
+
+/**
+ * Click handlers for links that are also the place to come back to. They mark the link in the
+ * page's own history entry, so the browser's Back button finds it too.
+ */
+export function useMarkPlace() {
+  const { pathname, search, state } = useLocation();
+  const navigate = useNavigate();
+  return (id: string) => (event: MouseEvent) => {
+    const opensElsewhere = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    if (event.button === 0 && !opensElsewhere) {
+      void navigate(`${pathname}${search}#${id}`, { replace: true, state: state as unknown });
+    }
+  };
+}
+
+/** Coming back to a page with a #place: goes to that link once, when the page `isReady`. */
+export function useReturnToPlace(isReady: boolean) {
+  const { hash, key } = useLocation();
+  const handledKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isReady || !hash || handledKey.current === key) return;
+    handledKey.current = key;
+    const place = document.getElementById(hash.slice(1));
+    place?.focus({ preventScroll: true });
+    place?.scrollIntoView({ block: 'center' });
+  }, [isReady, hash, key]);
+}
+
 /** Props for the box of a game, which is also the place to come back to. */
 export function useLinkToGame(game: Game) {
-  const { pathname, search } = useLocation();
-  const navigate = useNavigate();
+  const markPlace = useMarkPlace();
   const id = gameAnchor(game.id);
-
-  return {
-    id,
-    to: gamePath(game),
-    // Mark this box in the page's own history entry, so the browser's Back button finds it too.
-    onClick: (event: MouseEvent) => {
-      const opensElsewhere = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-      if (event.button === 0 && !opensElsewhere) {
-        void navigate(`${pathname}${search}#${id}`, { replace: true });
-      }
-    },
-  };
+  return { id, to: gamePath(game), onClick: markPlace(id) };
 }
