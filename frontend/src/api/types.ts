@@ -1,0 +1,18 @@
+// Short names for the types generated from ../openapi.yaml (npm run api:types).
+import type { components, operations } from './schema';
+
+type Schemas = components['schemas'];
+
+export type Side = Schemas['Side'];
+export type User = Schemas['User'];
+export type Team = Schemas['Team'];
+export type Game = Schemas['Game'];
+export type Pick = Schemas['Pick'];
+export type Points = Schemas['Points'];
+export type BotForecast = Schemas['BotForecast'];
+export type ErrorBody = Schemas['Error'];
+export type ValidationErrorBody = Schemas['ValidationError'];
+
+export type Credentials = operations['register']['requestBody']['content']['application/json'];
+export type GameDay = operations['listGames']['responses'][200]['content']['application/json'];
+export type PicksPage = operations['listMyPicks']['responses'][200]['content']['application/json'];

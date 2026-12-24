@@ -1,0 +1,22 @@
+import { createContext, use } from 'react';
+import type { Credentials, User } from '../api/types';
+
+export interface Auth {
+  status: 'loading' | 'error' | 'ready';
+  user: User | null;
+  /** The session ended by itself, not by logging out. */
+  expired: boolean;
+  error: unknown;
+  retry: () => void;
+  login: (credentials: Credentials) => Promise<void>;
+  register: (credentials: Credentials) => Promise<void>;
+  logout: () => Promise<void>;
+}
+
+export const AuthContext = createContext<Auth | null>(null);
+
+export function useAuth(): Auth {
+  const auth = use(AuthContext);
+  if (!auth) throw new Error('useAuth needs an AuthProvider');
+  return auth;
+}

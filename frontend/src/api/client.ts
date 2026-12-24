@@ -1,0 +1,97 @@
+// The only module that makes requests. Same origin, so the browser sends the session cookie.
+import { errorFromBody, NetworkError, ServerError, SessionExpiredError } from './errors';
+import type { Credentials, Game, GameDay, PicksPage, Side, User } from './types';
+
+let onSessionExpired: () => void = () => {};
+
+/** Called when a request that needs a session gets a 401. */
+export function setSessionExpiredHandler(handler: () => void): () => void {
+  onSessionExpired = handler;
+  return () => {
+    onSessionExpired = () => {};
+  };
+}
+
+interface Options {
+  method?: 'GET' | 'POST';
+  body?: unknown;
+  signal?: AbortSignal;
+  /** Login and register: a 401 means wrong details, not an ended session. */
+  isPublic?: boolean;
+}
+
+async function request<T>(path: string, options: Options = {}): Promise<T> {
+  const { method = 'GET', body, signal, isPublic = false } = options;
+
+  let response: Response;
+  let text: string;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      signal,
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    text = await response.text();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new NetworkError();
+  }
+
+  if (response.status === 401 && !isPublic) {
+    onSessionExpired();
+    throw new SessionExpiredError();
+  }
+  if (response.status === 204) return undefined as T;
+
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new ServerError(response.status);
+  }
+  if (!response.ok) throw errorFromBody(response.status, data);
+  return data as T;
+}
+
+export function register(credentials: Credentials): Promise<User> {
+  return request('/auth/register', { method: 'POST', body: credentials, isPublic: true });
+}
+
+export function login(credentials: Credentials): Promise<User> {
+  return request('/auth/login', { method: 'POST', body: credentials, isPublic: true });
+}
+
+export function logout(): Promise<void> {
+  return request('/auth/logout', { method: 'POST' });
+}
+
+export function getMe(signal?: AbortSignal): Promise<User> {
+  return request('/auth/me', { signal });
+}
+
+/** Without a date the server answers with today's games, by its own US Eastern clock. */
+export function listGames(date: string | null, signal?: AbortSignal): Promise<GameDay> {
+  const query = date === null ? '' : `?${new URLSearchParams({ date })}`;
+  return request(`/games${query}`, { signal });
+}
+
+export function getGame(gameId: string): Promise<Game> {
+  return request(`/games/${encodeURIComponent(gameId)}`);
+}
+
+export function lockPick(gameId: string, side: Side): Promise<Game> {
+  return request(`/games/${encodeURIComponent(gameId)}/pick`, { method: 'POST', body: { side } });
+}
+
+export function listMyPicks(
+  page: { limit: number; offset: number },
+  signal?: AbortSignal,
+): Promise<PicksPage> {
+  const query = new URLSearchParams({ limit: String(page.limit), offset: String(page.offset) });
+  return request(`/me/picks?${query}`, { signal });
+}

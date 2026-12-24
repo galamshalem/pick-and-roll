@@ -1,0 +1,28 @@
+import { Route, Routes } from 'react-router';
+import { AuthProvider } from './auth/AuthProvider';
+import { PublicOnly, RequireAuth } from './auth/guards';
+import { Layout } from './components/Layout';
+import { AuthPage } from './pages/AuthPage';
+import { MyPicksPage } from './pages/MyPicksPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { TonightPage } from './pages/TonightPage';
+
+export function App() {
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route element={<PublicOnly />}>
+          <Route path="/login" element={<AuthPage key="login" mode="login" />} />
+          <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+        </Route>
+        <Route element={<RequireAuth />}>
+          <Route element={<Layout />}>
+            <Route path="/" element={<TonightPage />} />
+            <Route path="/picks" element={<MyPicksPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Route>
+      </Routes>
+    </AuthProvider>
+  );
+}

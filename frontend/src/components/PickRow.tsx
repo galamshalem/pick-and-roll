@@ -1,0 +1,70 @@
+import { Link } from 'react-router';
+import type { Game, Pick } from '../api/types';
+import { formatGameDate } from '../lib/dates';
+import { formatPoints, sidesOf } from '../lib/game';
+import { ResultIcon } from './MyResult';
+import { PickRing } from './TeamMark';
+
+const RESULT_LABEL: Record<Pick['result'], string> = {
+  pending: 'Waiting',
+  correct: 'Correct',
+  wrong: 'Wrong',
+  void: 'Void',
+};
+
+const STATUS_NOTE: Record<Game['status'], string> = {
+  scheduled: 'Not started',
+  live: 'Live',
+  final: 'Final',
+  postponed: 'Postponed',
+  cancelled: 'Cancelled',
+};
+
+/** One line of pick history. */
+export function PickRow({ game }: { game: Game }) {
+  const { pick, bot } = game;
+  if (!pick) return null;
+  const { points } = pick;
+  const bonuses = [
+    points && points.upset > 0 && `upset +${points.upset}`,
+    points && points.heat_check > 0 && `Heat Check +${points.heat_check}`,
+  ].filter(Boolean);
+
+  return (
+    <li className="pick-row">
+      <p className="pick-when">
+        <Link to={`/?date=${game.date}`}>{formatGameDate(game.date, 'short')}</Link>
+        <span>{STATUS_NOTE[game.status]}</span>
+      </p>
+      <p className="pick-teams">
+        {sidesOf(game).map(([side, team]) => {
+          const score = side === 'home' ? game.home_score : game.away_score;
+          return (
+            <span key={side} className="pick-team">
+              <span className="team-code" aria-hidden="true">
+                {team.abbreviation}
+                {pick.side === side && <PickRing />}
+              </span>
+              <span className="visually-hidden">{team.name}</span>
+              {score !== null && <span className="pick-score">{score}</span>}
+            </span>
+          );
+        })}
+      </p>
+      <div className="pick-detail">
+        <p>
+          You picked <b>{game[pick.side].name}</b>
+        </p>
+        <p>{bot ? `Sixth Man picked ${game[bot.side].name}` : 'No Sixth Man forecast'}</p>
+      </div>
+      <p className={`pick-result result-${pick.result}`}>
+        {(pick.result === 'correct' || pick.result === 'wrong') && (
+          <ResultIcon correct={pick.result === 'correct'} />
+        )}
+        <b>{RESULT_LABEL[pick.result]}</b>
+        {points && pick.result !== 'void' && <span>{formatPoints(points.total)}</span>}
+        {bonuses.length > 0 && <small>{bonuses.join(', ')}</small>}
+      </p>
+    </li>
+  );
+}

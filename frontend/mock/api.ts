@@ -1,0 +1,424 @@
+// An in-memory stand-in for the backend, following ../openapi.yaml. It is a plain function
+// from request to response, used by the dev server (mock/plugin.ts) and by the tests.
+// Never import it from the app: ESLint blocks that.
+import type { BotForecast, Game, Pick, Points, Side, Team, User } from '../src/api/types';
+
+export interface MockRequest {
+  method: string;
+  /** Path after /api, with its query string. */
+  url: string;
+  body?: unknown;
+  session?: string;
+}
+
+export interface MockResponse {
+  status: number;
+  body?: unknown;
+  /** A new session id to put in the cookie, or null to clear it. */
+  session?: string | null;
+}
+
+export interface MockApi {
+  handle(request: MockRequest): MockResponse;
+  /** Ends every session, as if the cookies had expired. */
+  expireSessions(): void;
+}
+
+/** An account with a season of picks behind it. New accounts start empty. */
+export const DEMO_USER = { username: 'demo', password: 'demo-player' };
+
+interface MockGame {
+  id: string;
+  date: string;
+  tipoff: number;
+  /** When a played game becomes final. */
+  end: number;
+  offCourt?: 'postponed' | 'cancelled';
+  neutral?: boolean;
+  home: string;
+  away: string;
+  finalScore: [home: number, away: number];
+  forecast: BotForecast | null;
+  demoPick?: Side;
+}
+
+interface StoredPick {
+  side: Side;
+  lockedAt: number;
+}
+
+interface Account {
+  user: User;
+  password: string;
+  picks: Map<string, StoredPick>;
+}
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+// abbreviation: [id, name, wins, losses]
+const TEAMS: Record<string, [string, string, number, number]> = {
+  BOS: ['2', 'Boston Celtics', 21, 8],
+  NY: ['18', 'New York Knicks', 19, 10],
+  LAL: ['13', 'Los Angeles Lakers', 17, 12],
+  GS: ['9', 'Golden State Warriors', 15, 15],
+  DEN: ['7', 'Denver Nuggets', 20, 8],
+  OKC: ['25', 'Oklahoma City Thunder', 24, 5],
+  MIL: ['15', 'Milwaukee Bucks', 14, 14],
+  PHI: ['20', 'Philadelphia 76ers', 12, 16],
+  MIN: ['16', 'Minnesota Timberwolves', 18, 11],
+  DAL: ['6', 'Dallas Mavericks', 11, 18],
+  MIA: ['14', 'Miami Heat', 15, 13],
+  CHI: ['4', 'Chicago Bulls', 13, 16],
+  SA: ['24', 'San Antonio Spurs', 20, 9],
+  PHX: ['21', 'Phoenix Suns', 16, 13],
+  POR: ['22', 'Portland Trail Blazers', 10, 19],
+  UTAH: ['26', 'Utah Jazz', 6, 23],
+};
+
+export function createMockApi(now: () => number = Date.now): MockApi {
+  const games = buildSchedule(now());
+  const accounts = new Map<string, Account>();
+  const sessions = new Map<string, Account>();
+
+  const demo = addAccount(DEMO_USER.username, DEMO_USER.password);
+  for (const game of games) {
+    if (game.demoPick) {
+      demo.picks.set(game.id, { side: game.demoPick, lockedAt: game.tipoff - 2 * HOUR });
+    }
+  }
+
+  function addAccount(username: string, password: string): Account {
+    const account = { user: { id: accounts.size + 1, username }, password, picks: new Map() };
+    accounts.set(username, account);
+    return account;
+  }
+
+  function startSession(account: Account, status: number): MockResponse {
+    const session = crypto.randomUUID();
+    sessions.set(session, account);
+    return { status, body: account.user, session };
+  }
+
+  function view(game: MockGame, account: Account): Game {
+    const status = statusAt(game, now());
+    const started = status === 'live' || status === 'final';
+    const picked = account.picks.get(game.id);
+    const [homeScore, awayScore] = scoreAt(game, now());
+    return {
+      id: game.id,
+      date: game.date,
+      tipoff_at: new Date(game.tipoff).toISOString(),
+      status,
+      neutral_site: game.neutral ?? false,
+      home: team(game.home),
+      away: team(game.away),
+      home_score: started ? homeScore : null,
+      away_score: started ? awayScore : null,
+      winner: status === 'final' ? winnerOf(game) : null,
+      pick: picked ? pickView(game, picked, account) : null,
+      bot: picked || started ? game.forecast : null,
+    };
+  }
+
+  function pickView(game: MockGame, picked: StoredPick, account: Account): Pick {
+    const status = statusAt(game, now());
+    const base = { side: picked.side, locked_at: new Date(picked.lockedAt).toISOString() };
+    if (status === 'cancelled') return { ...base, result: 'void', points: points(0, 0, 0) };
+    if (status !== 'final') return { ...base, result: 'pending', points: null };
+    if (picked.side !== winnerOf(game)) {
+      return { ...base, result: 'wrong', points: points(0, 0, 0) };
+    }
+    const homeChance = game.forecast?.home_win_probability;
+    const chance =
+      homeChance === undefined ? 1 : picked.side === 'home' ? homeChance : 1 - homeChance;
+    const upset = chance < 0.4 ? 5 : 0;
+    return { ...base, result: 'correct', points: points(10, upset, isHeatCheck(game, account)) };
+  }
+
+  function isHeatCheck(game: MockGame, account: Account): 0 | 2 {
+    let streak = 0;
+    for (const other of games) {
+      const picked = account.picks.get(other.id);
+      if (!picked || statusAt(other, now()) !== 'final') continue;
+      streak = picked.side === winnerOf(other) ? streak + 1 : 0;
+      if (other === game) break;
+    }
+    return streak >= 3 ? 2 : 0;
+  }
+
+  function credentials(body: unknown): { username: string; password: string } | MockResponse {
+    const { username, password } = (body ?? {}) as Record<string, unknown>;
+    const detail = [];
+    if (typeof username !== 'string' || !/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+      detail.push(issue('username', "String should match pattern '^[A-Za-z0-9_]{3,20}$'"));
+    }
+    if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
+      detail.push(issue('password', 'String should have between 8 and 128 characters'));
+    }
+    if (detail.length > 0) return { status: 422, body: { detail } };
+    return { username: username as string, password: password as string };
+  }
+
+  function handle({ method, url, body, session }: MockRequest): MockResponse {
+    const { pathname, searchParams } = new URL(url, 'http://mock.test');
+    const route = `${method} ${pathname}`;
+
+    if (route === 'GET /health') return { status: 200, body: { status: 'ok' } };
+
+    if (route === 'POST /auth/register') {
+      const input = credentials(body);
+      if ('status' in input) return input;
+      if (accounts.has(input.username)) {
+        return failure(409, 'username_taken', 'That username is taken.');
+      }
+      return startSession(addAccount(input.username, input.password), 201);
+    }
+
+    if (route === 'POST /auth/login') {
+      const input = credentials(body);
+      if ('status' in input) return input;
+      const account = accounts.get(input.username);
+      if (!account || account.password !== input.password) {
+        return failure(401, 'invalid_credentials', 'Wrong username or password.');
+      }
+      return startSession(account, 200);
+    }
+
+    const account = session === undefined ? undefined : sessions.get(session);
+    if (!account) return failure(401, 'not_authenticated', 'Log in to continue.');
+
+    if (route === 'POST /auth/logout') {
+      sessions.delete(session!);
+      return { status: 204, session: null };
+    }
+
+    if (route === 'GET /auth/me') return { status: 200, body: account.user };
+
+    if (route === 'GET /games') {
+      const date = searchParams.get('date') ?? easternDate(now());
+      if (!isDate(date)) {
+        return { status: 422, body: { detail: [issue('date', 'Input should be a valid date')] } };
+      }
+      const day = games.filter((game) => game.date === date).map((game) => view(game, account));
+      return { status: 200, body: { date, games: day } };
+    }
+
+    if (route === 'GET /me/picks') {
+      const limit = Number(searchParams.get('limit') ?? 20);
+      const offset = Number(searchParams.get('offset') ?? 0);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+        return { status: 422, body: { detail: [issue('limit', 'Input should be 1 to 100')] } };
+      }
+      if (!Number.isInteger(offset) || offset < 0) {
+        return { status: 422, body: { detail: [issue('offset', 'Input should be 0 or more')] } };
+      }
+      const picked = games.filter((game) => account.picks.has(game.id)).reverse();
+      const page = picked.slice(offset, offset + limit).map((game) => view(game, account));
+      return { status: 200, body: { total: picked.length, games: page } };
+    }
+
+    const match = /^\/games\/([^/]+)(\/pick)?$/.exec(pathname);
+    const isPick = match?.[2] !== undefined;
+    if (match && method === (isPick ? 'POST' : 'GET')) {
+      const game = games.find(({ id }) => id === decodeURIComponent(match[1]!));
+      if (!game) return failure(404, 'not_found', 'That game does not exist.');
+      if (!isPick) return { status: 200, body: view(game, account) };
+
+      const side = ((body ?? {}) as Record<string, unknown>).side;
+      if (side !== 'home' && side !== 'away') {
+        return {
+          status: 422,
+          body: { detail: [issue('side', "Input should be 'home' or 'away'")] },
+        };
+      }
+      if (account.picks.has(game.id)) {
+        return failure(409, 'already_picked', 'You already picked this game.');
+      }
+      if (statusAt(game, now()) !== 'scheduled') {
+        return failure(409, 'game_locked', 'This game is locked.');
+      }
+      account.picks.set(game.id, { side, lockedAt: now() });
+      return { status: 201, body: view(game, account) };
+    }
+
+    return failure(404, 'not_found', 'The mock has no such page.');
+  }
+
+  return { handle, expireSessions: () => sessions.clear() };
+}
+
+// --- The schedule: every state the app has to show, placed around "now" ---
+
+function buildSchedule(now: number): MockGame[] {
+  const today = easternDate(now);
+  const lastMinute = easternTime(today, 23, 59);
+  const games: MockGame[] = [];
+
+  function add(
+    id: string,
+    offset: number,
+    tipoff: number,
+    [away, home]: [string, string],
+    finalScore: [home: number, away: number],
+    homeChance: number | null,
+    extra: Partial<MockGame> = {},
+  ) {
+    games.push({
+      id,
+      date: shift(today, offset),
+      tipoff,
+      end: tipoff + 2.5 * HOUR,
+      home,
+      away,
+      finalScore,
+      forecast: homeChance === null ? null : forecast(home, away, homeChance),
+      ...extra,
+    });
+  }
+  const at = (offset: number, hour: number, minute = 0) =>
+    easternTime(shift(today, offset), hour, minute);
+  const soon = (minutes: number) => Math.min(now + minutes * MINUTE, lastMinute);
+
+  // Older days: enough picks for more than one page.
+  const names = Object.keys(TEAMS);
+  for (let day = 20; day >= 2; day -= 1) {
+    for (const slot of [0, 1]) {
+      const n = day * 2 + slot;
+      const pair: [string, string] = [names[n % 16]!, names[(n + 5) % 16]!];
+      const homeWon = n % 3 !== 0;
+      add(
+        `old-${day}-${slot}`,
+        -day,
+        at(-day, 19 + slot * 2),
+        pair,
+        homeWon ? [112 + (n % 9), 101 + (n % 7)] : [98 + (n % 8), 109 + (n % 6)],
+        0.45 + (n % 5) * 0.08,
+        // The newest one is wrong, so yesterday starts a new streak.
+        { demoPick: n === 5 ? 'away' : n % 4 === 0 ? 'away' : 'home' },
+      );
+    }
+  }
+
+  // Yesterday: every kind of result.
+  add('y-correct', -1, at(-1, 19), ['CHI', 'BOS'], [118, 104], 0.71, { demoPick: 'home' });
+  add('y-upset', -1, at(-1, 19, 30), ['DAL', 'MIN'], [103, 109], 0.72, { demoPick: 'away' });
+  add('y-heat', -1, at(-1, 20), ['PHI', 'NY'], [121, 110], 0.66, { demoPick: 'home' });
+  add('y-wrong', -1, at(-1, 20, 30), ['OKC', 'SA'], [117, 113], 0.44, { demoPick: 'away' });
+  add('y-skipped', -1, at(-1, 21), ['UTAH', 'DEN'], [126, 99], 0.88);
+  add('y-no-forecast', -1, at(-1, 21, 30), ['POR', 'PHX'], [108, 101], null, {
+    demoPick: 'home',
+  });
+  add('y-postponed', -1, at(-1, 22), ['MIA', 'MIL'], [0, 0], 0.52, {
+    offCourt: 'postponed',
+    demoPick: 'home',
+  });
+  add('y-cancelled', -1, at(-1, 22, 30), ['GS', 'LAL'], [0, 0], 0.57, {
+    offCourt: 'cancelled',
+    demoPick: 'home',
+  });
+
+  // Today.
+  add('t-final', 0, now - 4 * HOUR, ['MIA', 'PHI'], [97, 105], 0.48);
+  add('t-live-picked', 0, now - 80 * MINUTE, ['NY', 'BOS'], [114, 109], 0.64, {
+    end: now + 8 * HOUR,
+    demoPick: 'away',
+  });
+  add('t-live', 0, now - 60 * MINUTE, ['CHI', 'MIL'], [102, 111], 0.58, { end: now + 8 * HOUR });
+  // Tips off two minutes after the start and is final three minutes later.
+  add('t-soon', 0, soon(2), ['DAL', 'OKC'], [104, 108], 0.83, { end: soon(2) + 3 * MINUTE });
+  add('t-scheduled', 0, soon(90), ['LAL', 'GS'], [112, 115], 0.53);
+  add('t-no-forecast', 0, soon(120), ['POR', 'DEN'], [119, 102], null);
+  add('t-postponed', 0, soon(150), ['UTAH', 'MIN'], [0, 0], 0.86, { offCourt: 'postponed' });
+  add('t-neutral', 0, soon(180), ['SA', 'PHX'], [107, 116], 0.41, { neutral: true });
+
+  // Tomorrow has games, the day after is empty, and then the schedule goes on.
+  add('n-1', 1, at(1, 19), ['BOS', 'PHI'], [101, 113], 0.31);
+  add('n-2', 1, at(1, 20), ['MIL', 'CHI'], [108, 111], 0.47);
+  add('n-3', 1, at(1, 22, 30), ['DEN', 'LAL'], [110, 119], 0.42);
+  add('n-4', 3, at(3, 19, 30), ['OKC', 'NY'], [106, 112], 0.45);
+
+  return games.sort((a, b) => a.tipoff - b.tipoff || a.id.localeCompare(b.id));
+}
+
+function forecast(home: string, away: string, homeChance: number): BotForecast {
+  const side = homeChance >= 0.5 ? 'home' : 'away';
+  const favourite = side === 'home' ? home : away;
+  const other = side === 'home' ? away : home;
+  const nameOf = (abbreviation: string) => TEAMS[abbreviation]![1];
+  return {
+    side,
+    home_win_probability: homeChance,
+    reasons: [
+      `${nameOf(favourite)} have the higher rating going in.`,
+      side === 'home'
+        ? `${nameOf(home)} are at home.`
+        : `Home court does not make up the gap for ${nameOf(home)}.`,
+      `${nameOf(other)} played last night.`,
+    ],
+  };
+}
+
+function statusAt(game: MockGame, now: number): Game['status'] {
+  if (game.offCourt) return game.offCourt;
+  if (now < game.tipoff) return 'scheduled';
+  return now < game.end ? 'live' : 'final';
+}
+
+function scoreAt(game: MockGame, now: number): [number, number] {
+  const played = Math.min(1, Math.max(0, (now - game.tipoff) / (game.end - game.tipoff)));
+  return [Math.round(game.finalScore[0] * played), Math.round(game.finalScore[1] * played)];
+}
+
+function winnerOf(game: MockGame): Side {
+  return game.finalScore[0] > game.finalScore[1] ? 'home' : 'away';
+}
+
+function team(abbreviation: string): Team {
+  const [id, name, wins, losses] = TEAMS[abbreviation]!;
+  return { id, abbreviation, name, wins, losses };
+}
+
+function points(base: 0 | 10, upset: 0 | 5, heatCheck: 0 | 2): Points {
+  return { base, upset, heat_check: heatCheck, total: base + upset + heatCheck };
+}
+
+function failure(status: number, code: string, message: string): MockResponse {
+  return { status, body: { code, message } };
+}
+
+function issue(field: string, msg: string) {
+  return { loc: ['body', field], msg, type: 'value_error' };
+}
+
+// --- US Eastern time ---
+
+const easternClock = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/New_York',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+const easternHour = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'America/New_York',
+  hour: '2-digit',
+  hourCycle: 'h23',
+});
+
+export function easternDate(time: number): string {
+  return easternClock.format(time);
+}
+
+function easternTime(date: string, hour: number, minute: number): number {
+  const standard = Date.parse(`${date}T00:00:00Z`) + (hour + 5) * HOUR + minute * MINUTE;
+  return Number(easternHour.format(standard)) === hour ? standard : standard - HOUR;
+}
+
+function shift(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 24 * HOUR).toISOString().slice(0, 10);
+}
+
+function isDate(value: string): boolean {
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+}

@@ -1,0 +1,82 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useLocation } from 'react-router';
+import { createMockApi, DEMO_USER, type MockRequest, type MockResponse } from '../../mock/api';
+import { App } from '../App';
+import type { Game } from '../api/types';
+
+/** 8 PM on December 24 in New York, but already December 25 in the test's time zone. */
+export const NOW = new Date('2026-12-25T01:00:00Z');
+export const TODAY = '2026-12-24';
+
+type Answer = MockResponse | 'offline' | 'html' | Promise<MockResponse>;
+
+/** Runs the app against the mock API. `intercept` lets a test replace some answers. */
+export function startServer() {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
+  const api = createMockApi();
+  const requests: string[] = [];
+  let session: string | undefined;
+
+  function send(request: Omit<MockRequest, 'session'>): MockResponse {
+    const answer = api.handle({ ...request, session });
+    if (answer.session !== undefined) session = answer.session ?? undefined;
+    return answer;
+  }
+
+  const server = {
+    api,
+    requests,
+    send,
+    intercept: null as ((name: string) => Answer | undefined) | null,
+    logIn: () => send({ method: 'POST', url: '/auth/login', body: DEMO_USER }),
+    signUp: (username = 'rookie') =>
+      send({ method: 'POST', url: '/auth/register', body: { username, password: 'long-enough' } }),
+    game: (id: string) => send({ method: 'GET', url: `/games/${id}` }).body as Game,
+    count: (name: string) => requests.filter((other) => other === name).length,
+  };
+
+  vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
+    const url = input.replace(/^\/api/, '');
+    const method = init.method ?? 'GET';
+    const name = `${method} ${url}`;
+    requests.push(name);
+    const answer =
+      (await server.intercept?.(name)) ??
+      send({ method, url, body: init.body ? JSON.parse(String(init.body)) : undefined });
+    if (init.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    if (answer === 'offline') throw new TypeError('Failed to fetch');
+    if (answer === 'html') return new Response('<h1>secret stack trace</h1>', { status: 502 });
+    return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
+      status: answer.status,
+    });
+  });
+  return server;
+}
+
+export type TestServer = ReturnType<typeof startServer>;
+
+function Location() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="location">{pathname + search}</output>;
+}
+
+export function openApp(url = '/') {
+  const view = render(
+    <MemoryRouter initialEntries={[url]}>
+      <App />
+      <Location />
+    </MemoryRouter>,
+  );
+  return { ...view, user: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }) };
+}
+
+export const location = () => screen.getByTestId('location').textContent;
+
+export async function findCard(name: string) {
+  return within(await screen.findByRole('article', { name }));
+}
+
+export async function passTime(ms: number) {
+  await act(() => vi.advanceTimersByTimeAsync(ms));
+}
