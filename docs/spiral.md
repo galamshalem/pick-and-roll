@@ -179,6 +179,15 @@ drawn first; the choice was honey parquet, neon orange, and a P whose bowl is a 
 
 Finished when: contrast is at least 4.5:1 for text, nothing scrolls sideways at 320px, and every page works without the images.
 
+**2.5 New look (2026-12-24): done.** 360 backend and 146 frontend tests pass. Checked in the browser with real logos and photos at
+1280px and 320px: no sideways scroll. Lowest measured text contrast: 5.02:1.
+
+| We learned | Change |
+|---|---|
+| The chosen logo looked like a small flag at header size | The ball sits inside a full white P |
+| The painted key showed as a stray green strip between title and cards | The key is white lines only |
+| The "Availability" heading was out of line, which no test noticed | Aligned with its column |
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

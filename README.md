@@ -43,4 +43,5 @@ Two AI sub-agents (Claude) split the development, with a main agent and a person
 | [openapi.yaml](openapi.yaml) | The contract between backend and frontend |
 | [.claude/agents/](.claude/agents/) | The two agents' instructions |
 
-Not affiliated with the NBA or ESPN.
+Not affiliated with the NBA or ESPN. Team logos and player photos belong to their owners; the app links to them at ESPN and this
+repository holds no copies.

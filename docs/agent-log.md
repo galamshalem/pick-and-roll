@@ -99,3 +99,12 @@ Both agents were started at the same time from the same commit.
 
 - **backend-dev:** `logo_url` for teams and `photo_url` for players.
 - **frontend-dev:** parquet floor, neon orange, new app logo, team logos and player photos with fallbacks.
+
+**Returned**
+
+- backend-dev: image links built from data we already had, no database change, 360 tests passing.
+- frontend-dev: the new look, 146 tests passing, with a test that measures contrast in the real stylesheet.
+
+**Sent back after the main agent's browser check**
+
+- frontend-dev: the logo didn't read as a P, a stray green strip, a heading out of line. All fixed.
