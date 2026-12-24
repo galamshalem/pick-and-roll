@@ -77,6 +77,24 @@ the database file.
 - `scripts/make_sample.py` and `scripts/make_team_sample.py`: made these from saved ESPN answers,
   keeping only the fields we use.
 
+## The bot
+
+The bot rates teams with Elo ratings, and adds home court and back-to-back games (`app/bot/model.py`).
+How it was tuned, with results, is in [data/history/README.md](data/history/README.md).
+
+```bash
+uv run python -m app.bot.history 2023-24   # import a past season (already in data/history/)
+uv run python -m app.bot.tune              # search the settings again; about 5 seconds
+uv run python -m app.bot.report            # the test on 2025-26, after the settings are committed
+```
+
+The last command imports 2025-26 if needed and writes `data/bot-report.json`, which
+`GET /api/bot/report` serves; until then that answers 404. It refuses to replace the report when the
+settings differ, and nothing else may open that season.
+
+- Forecasts for a US Eastern date use only results from earlier dates.
+- "Better record" means the higher win percentage. A team that hasn't played counts as 50%.
+
 ## How it works
 
 - `app/espn/` is the only package that contacts ESPN. `app/refresh.py` calls it from two threads, one
@@ -94,4 +112,5 @@ the database file.
 - **Postponed games:** ESPN gives the makeup game a new id. We keep the original game and its id, so
   picks stay on it, and update it from the new one. It is found by ESPN's note "Makeup from Jan 8".
   A postponed game takes no new picks until it is scheduled again.
-- The bot isn't built yet. The `forecasts` table is ready, and `bot` is null without a forecast.
+- The bot doesn't forecast upcoming games yet. The `forecasts` table is ready, and `bot` is null
+  without a forecast.

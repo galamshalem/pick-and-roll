@@ -74,7 +74,11 @@ def clock() -> FakeClock:
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    return Settings(database_path=tmp_path / "test.db", refresh_enabled=False)
+    return Settings(
+        database_path=tmp_path / "test.db",
+        refresh_enabled=False,
+        bot_report_path=tmp_path / "bot-report.json",
+    )
 
 
 @pytest.fixture

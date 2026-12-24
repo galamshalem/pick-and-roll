@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 
 from app import auth, games, teams
+from app.bot import routes as bot
 from app.clock import Clock, SystemClock
 from app.config import Settings, load_settings
 from app.database import create_tables, make_engine, make_session_factory
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     api.include_router(auth.router)
     api.include_router(games.router)
     api.include_router(teams.router)
+    api.include_router(bot.router)
     app.include_router(api)
     return app
 

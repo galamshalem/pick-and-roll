@@ -84,6 +84,7 @@ Question 2 is only partly answered: the page fits a phone, but no NBA fan has tr
   50% gives 0.25.
 - **Baselines:** always the home team; the better record before the game (equal records: the home team); and for the
   Brier score, always giving the home team its win rate from the two tuning seasons.
+- "Better record" means win percentage from earlier dates; a team that hasn't played counts as 50%.
 - Between two versions of the bot, the simpler one is kept unless the other has a clearly better Brier score in both
   tuning seasons.
 - A gap in accuracy is called slight, and possibly luck, when it is smaller than 2 times the square root of 30% of the
@@ -91,6 +92,17 @@ Question 2 is only partly answered: the page fits a phone, but no NBA fan has tr
   0.005 is slight. Both limits were fixed before the test was run.
 - If the bot loses to a baseline on 2025-26, that is the result we report. The settings are not changed afterwards to
   improve it. Any later version needs a new, unused set of games: the current season from that day on.
+
+**Settings locked (2026-12-24), before the test.** Ratings with margin of victory, home court and back-to-back games. A version
+was kept only if its Brier score was at least 0.0005 lower in both tuning seasons; days of rest were dropped for that
+reason. On the tuning seasons the bot picked 66.7% and 66.9% right, against 63.3% and 64.1% for the better record. Those
+numbers flatter the bot, because it was tuned on the same games. The main agent recalculated them with separately written
+code and got the same results.
+
+**A limit of this test.** In turn 1, before the rule not to look at 2025-26 existed, the backend agent downloaded three months
+of that season to check the import, and saw some results. It also chose which ideas and ranges to try. The settings
+themselves came from an automatic search on the older seasons, and that data was not used. So the test season was unused
+for tuning, but not completely unseen.
 
 ## Turn 3: leagues and stats (planned)
 

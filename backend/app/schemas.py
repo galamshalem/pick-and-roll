@@ -137,3 +137,17 @@ class TeamPage(BaseModel):
     stats_updated_at: datetime | None
     injuries_updated_at: datetime | None
     players: list[PlayerRead]
+
+
+Share = Annotated[float, Field(ge=0, le=1)]
+
+
+class BotReport(BaseModel):
+    season: str
+    games: Annotated[int, Field(ge=0)]
+    accuracy: Share
+    brier_score: Share
+    always_home_accuracy: Share
+    better_record_accuracy: Share
+    home_rate_brier_score: Share
+    tuned_on: list[str]

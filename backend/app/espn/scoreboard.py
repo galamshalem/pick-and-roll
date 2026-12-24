@@ -44,6 +44,7 @@ class TeamData:
 class GameData:
     espn_id: str
     season: int
+    season_type: int
     counts_for_record: bool
     tipoff_at: datetime
     status: str | None  # None: ESPN sent a status we don't know
@@ -143,6 +144,7 @@ def _parse_event(event: dict[str, Any]) -> GameData | None:
     return GameData(
         espn_id=event["id"],
         season=int(event["season"]["year"]),
+        season_type=season_type,
         counts_for_record=counts,
         tipoff_at=tipoff_at,
         status=status,

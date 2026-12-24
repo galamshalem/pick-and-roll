@@ -17,6 +17,7 @@ class Settings:
     sample_data: bool = False
     cookie_secure: bool = False
     session_days: int = 30
+    bot_report_path: Path = DATA_DIR / "bot-report.json"
 
 
 def _flag(env: Mapping[str, str], name: str, default: bool) -> bool:

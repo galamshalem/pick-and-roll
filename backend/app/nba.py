@@ -42,3 +42,16 @@ TEAM_IDS = frozenset(team_id for team_id, _, _ in TEAMS)
 def season_of(day: date) -> int:
     """The season a day belongs to, named by the year it ends. The summer is the past season."""
     return day.year + (day.month >= 10)
+
+
+def season_label(season: int) -> str:
+    """2025 -> "2024-25"."""
+    return f"{season - 1}-{season % 100:02}"
+
+
+def parse_season(label: str) -> int:
+    """ "2024-25" -> 2025."""
+    season = int(label[:4]) + 1 if label[:4].isdecimal() else 0
+    if season < 1000 or season_label(season) != label:
+        raise ValueError(f"{label!r} is not a season such as 2024-25")
+    return season
