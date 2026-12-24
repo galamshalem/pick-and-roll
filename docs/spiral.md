@@ -298,6 +298,11 @@ to today and its tip-off had passed. Nothing on the page said that, and "Lock in
 - The server says whether a game is open for picks. When it isn't, the page shows "Picks are closed" instead of the form. A page left
   open past tip-off, and a refused pick, both lead there without a reload.
 
+**2.11 Sample sign and closed games (2026-12-24): done.** 461 backend, 260 frontend and 7 end-to-end tests pass; checked in the browser
+at 1280 and 320px. The backend uses one rule both for accepting a pick and for telling the page that a game is open. We learned that
+a demo version must say that it is one: its owner mistook it for the real thing. The main agent also started the real version with
+an empty throwaway database, and it accepted a pick for Christmas Day.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

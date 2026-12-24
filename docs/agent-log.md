@@ -185,3 +185,8 @@ Both agents were started at the same time from the same commit.
 
 - **backend-dev:** say whether the database holds sample games, and whether each game is open for picks.
 - **frontend-dev:** the "Sample games" sign, and a closed state instead of a form that can't work.
+
+**Returned**
+
+- backend-dev: both facts, tested against the answer to a real pick; 461 tests passing.
+- frontend-dev: the sign and the closed state, 260 tests passing. Nothing was sent back.
