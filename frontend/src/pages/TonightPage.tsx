@@ -43,7 +43,7 @@ function GameDayView({ date }: { date: string | null }) {
   useReturnToPlace(day !== undefined);
 
   const shown = date ?? day?.date ?? null;
-  const title = date === null ? 'Tonight' : formatGameDate(date);
+  const title = date === null ? 'Vote' : formatGameDate(date);
   const linkTo = (target: string) => dayPath(target, today);
 
   return (

@@ -23,7 +23,7 @@ function GameView({ gameId }: { gameId: string }) {
   const { game, error, refresh, replaceGame } = useGame(gameId);
   const { choices, choose } = useLayout();
   const today = useToday();
-  // Until the server has said which day it is, Tonight is the one way back that is always right.
+  // Until the server has said which day it is, Vote is the one way back that is always right.
   const mayBeTonight = today === null || game?.date === today;
   const now = useNow(10_000);
   const isUnknownGame = error instanceof ApiError && error.status === 404;

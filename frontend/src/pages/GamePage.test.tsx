@@ -38,13 +38,13 @@ describe('the page of a game', () => {
     expect((await findCard(title)).getByText(/^Sat, Dec 26, (2:00 AM|02:00)$/)).toBeVisible();
   });
 
-  it("offers Tonight once for one of tonight's games, however it was opened", async () => {
+  it("offers Vote once for one of tonight's games, however it was opened", async () => {
     openApp('/games/t-scheduled');
     await findCard(LAKERS_WARRIORS);
     await waitFor(() => expect(server.requests).toContain('GET /games'));
     await passTime(100);
-    expect(backLinks()).toEqual(['Tonight']);
-    expect(screen.getByRole('link', { name: 'Back to Tonight' })).toHaveAttribute(
+    expect(backLinks()).toEqual(['Vote']);
+    expect(screen.getByRole('link', { name: 'Back to Vote' })).toHaveAttribute(
       'href',
       '/#game-t-scheduled',
     );
@@ -61,7 +61,7 @@ describe('the page of a game', () => {
   it('explains an unknown game', async () => {
     openApp('/games/nope');
     expect(await screen.findByRole('heading', { name: "We don't know that game" })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Back to Tonight' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Back to Vote' })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 

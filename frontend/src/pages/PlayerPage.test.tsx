@@ -225,7 +225,7 @@ describe('waiting and failing', () => {
   it('knows no such player, and can retry a failure', async () => {
     const unknown = openApp('/players/999');
     await title("We don't know that player");
-    expect(backLinks()).toEqual(['Tonight']);
+    expect(backLinks()).toEqual(['Vote']);
     unknown.unmount();
 
     server.intercept = (name) => (name === `GET ${STAR}` ? 'offline' : undefined);

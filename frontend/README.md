@@ -136,7 +136,7 @@ these addresses in the browser and go back to the page. Every number is made up.
 - `src/lib/roster.ts` has the stat columns, sorting and the injury summary. Phones show one group of
   columns at a time, chosen in a select; from 1024px every column is visible
 - `src/lib/wayBack.ts` and `src/components/WayBack.tsx` are the arrow buttons. A page has one: back to the game or team
-  it was opened from, from a game to its box on its own day, from a team to all teams, and otherwise to Tonight
+  it was opened from, from a game to its box on its own day, from a team to all teams, and otherwise to Vote (`TonightPage`, the current game day)
 - `src/lib/botReport.ts` turns the bot's results into words. It never assumes that the bot won
 - `src/test/harness.tsx` runs the whole app against the mock, at a fixed time and time zone
 

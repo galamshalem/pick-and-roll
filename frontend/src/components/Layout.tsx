@@ -57,7 +57,7 @@ export function Layout() {
           <Logo />
           <nav aria-label="Main">
             <NavLink to="/" end>
-              Tonight
+              Vote
             </NavLink>
             <NavLink to="/teams">Teams</NavLink>
             <NavLink to="/picks">My picks</NavLink>

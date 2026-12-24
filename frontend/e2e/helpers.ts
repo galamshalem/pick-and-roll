@@ -76,7 +76,7 @@ export async function signUp(page: Page, username: string) {
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('heading', { name: 'Tonight' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vote' })).toBeVisible();
 }
 
 export async function logIn(page: Page, email: string, password = PASSWORD) {
@@ -85,11 +85,11 @@ export async function logIn(page: Page, email: string, password = PASSWORD) {
   await page.getByRole('button', { name: 'Log in' }).click();
 }
 
-/** From Tonight to the day that is `days` later, with the links on the page. */
+/** From Vote to the day that is `days` later, with the links on the page. */
 export async function openDay(page: Page, days: 1 | 2) {
   const menu = page.getByRole('navigation', { name: 'Main' });
-  await menu.getByRole('link', { name: 'Tonight' }).click();
-  await expect(page.getByRole('heading', { name: 'Tonight' })).toBeVisible();
+  await menu.getByRole('link', { name: 'Vote' }).click();
+  await expect(page.getByRole('heading', { name: 'Vote' })).toBeVisible();
   for (let day = 1; day <= days; day += 1) {
     const before = page.url();
     await page.getByRole('link', { name: 'Next day' }).click();

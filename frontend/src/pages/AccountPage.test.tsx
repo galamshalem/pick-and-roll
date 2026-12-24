@@ -42,7 +42,7 @@ it('opens from the username in the header and shows the account', async () => {
   await user.click(link);
   expect(await screen.findByRole('heading', { level: 1, name: 'My account' })).toBeInTheDocument();
   expect(link).toHaveAttribute('aria-current', 'page');
-  expect(backLinks()).toEqual(['Tonight']);
+  expect(backLinks()).toEqual(['Vote']);
 
   expect(detail('Username')).toHaveTextContent('demo');
   expect(detail('Email')).toHaveTextContent(DEMO_USER.email);

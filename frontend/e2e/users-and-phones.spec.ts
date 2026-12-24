@@ -60,7 +60,7 @@ test('registers, logs out and logs in again by email, on a small phone', async (
   await expect(page.getByRole('alert')).toHaveText('Wrong email or password.');
   // Upper and lower case are the same.
   await logIn(page, emailOf('By_Email'));
-  await expect(page.getByRole('heading', { name: 'Tonight' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vote' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Log out' }).click();
   await page.getByRole('link', { name: 'Create an account' }).click();
@@ -78,7 +78,7 @@ test('changes the password, which logs out the other browser', async ({ page, ot
   await signUp(page, 'new_password');
   await otherBrowser.goto('/login');
   await logIn(otherBrowser, email);
-  await expect(otherBrowser.getByRole('heading', { name: 'Tonight' })).toBeVisible();
+  await expect(otherBrowser.getByRole('heading', { name: 'Vote' })).toBeVisible();
 
   await page.getByRole('link', { name: 'My account: new_password' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'My account' })).toBeVisible();

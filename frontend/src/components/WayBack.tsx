@@ -3,9 +3,9 @@ import { Link, useLocation } from 'react-router';
 import { readWayBack, type Place, type WayBackState } from '../lib/wayBack';
 
 interface Props {
-  /** The page this one was opened from, when that isn't Tonight. */
+  /** The page this one was opened from, when that isn't Vote. */
   first?: Place & { state?: WayBackState };
-  /** Leaves out Tonight when there is a `first`, so that a page has one arrow. */
+  /** Leaves out Vote when there is a `first`, so that a page has one arrow. */
   firstOnly?: boolean;
   /** The box to come back to, as #game-…, when the game is one of tonight's. */
   tonightAnchor?: string;
@@ -13,7 +13,7 @@ interface Props {
   children?: ReactNode;
 }
 
-/** The arrow buttons at the top of every page except Tonight. */
+/** The arrow buttons at the top of every page except Vote. */
 export function WayBack({ first, firstOnly = false, tonightAnchor = '', children }: Props) {
   return (
     <nav className="way-back" aria-label="Back">
@@ -24,9 +24,9 @@ export function WayBack({ first, firstOnly = false, tonightAnchor = '', children
         </Link>
       )}
       {!(first && firstOnly) && (
-        <Link className="back-button" to={`/${tonightAnchor}`} aria-label="Back to Tonight">
+        <Link className="back-button" to={`/${tonightAnchor}`} aria-label="Back to Vote">
           <Arrow />
-          Tonight
+          Vote
         </Link>
       )}
       {children}
@@ -34,7 +34,7 @@ export function WayBack({ first, firstOnly = false, tonightAnchor = '', children
   );
 }
 
-/** For a page that opens from a game or a team: back to that, or to Tonight when opened directly. */
+/** For a page that opens from a game or a team: back to that, or to Vote when opened directly. */
 export function WayBackToOrigin() {
   const { fromGame, fromTeam } = readWayBack(useLocation().state);
   // A team page needs its own way back to the game.

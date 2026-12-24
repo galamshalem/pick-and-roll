@@ -50,7 +50,7 @@ describe('choosing the day', () => {
     expect(location()).toBe('/');
     await user.click(await screen.findByRole('link', { name: 'Previous day' }));
     expect(location()).toBe('/?date=2026-12-23');
-    await user.click(screen.getByRole('link', { name: 'Back to Tonight' }));
+    await user.click(screen.getByRole('link', { name: 'Back to Vote' }));
     expect(location()).toBe('/');
   });
 
@@ -186,7 +186,7 @@ describe('from a box to its game and back', () => {
     await user.click(screen.getByRole('button', { name: /Lock in/ }));
     await screen.findByText('You locked in Los Angeles Lakers');
     expect(location()).toBe('/games/t-scheduled');
-    await user.click(screen.getByRole('link', { name: 'Back to Tonight' }));
+    await user.click(screen.getByRole('link', { name: 'Back to Vote' }));
     expect(await findBox(...LAKERS_WARRIORS)).toHaveTextContent('Picked LAL');
   });
 });

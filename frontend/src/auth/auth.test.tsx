@@ -24,7 +24,7 @@ it('asks for a login first, then goes to the page that was wanted', async () => 
 it('keeps a logged-in user away from the login page', async () => {
   server.logIn();
   openApp('/login');
-  expect(await screen.findByRole('heading', { name: 'Tonight' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Vote' })).toBeInTheDocument();
 });
 
 it('shows a wrong password as a message and keeps what was typed', async () => {
@@ -78,7 +78,7 @@ it('registers, and explains a taken address and a taken username at their fields
 
   await user.type(username, '_2');
   await user.click(create);
-  expect(await screen.findByRole('heading', { name: 'Tonight' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Vote' })).toBeInTheDocument();
   expect(screen.getByText('demo_2')).toBeInTheDocument();
   expect(document.body).not.toHaveTextContent('new@example.com');
   expect(server.send({ method: 'GET', url: '/auth/me' }).body).toMatchObject({
@@ -133,7 +133,7 @@ it('offers a retry, not a login page, when the session check fails', async () =>
 
   server.intercept = null;
   await user.click(screen.getByRole('button', { name: 'Try again' }));
-  expect(await screen.findByRole('heading', { name: 'Tonight' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Vote' })).toBeInTheDocument();
 });
 
 it('logs out', async () => {
