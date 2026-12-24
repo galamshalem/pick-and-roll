@@ -350,7 +350,7 @@ The owner wants to press a player's name or picture and see everything about him
 seasons, his teams with years, titles and big awards.
 
 - **Source:** ESPN has all of it except championships. Its award list also leaves out All-Star selections, and the page says so.
-- **Titles** are worked out: a player has one when he played for that season's champion in the playoffs. Tried on 15 players, this gave
+- **Titles** are worked out: a player has one when he played for that season's champion in the playoffs. Tried on 12 players, this gave
   the right titles for LeBron James (4), Stephen Curry (4), Kevin Durant (2), Jrue Holiday (2) and Kentavious Caldwell-Pope (2).
   A player who was on the champion's roster but didn't play in its playoffs doesn't get one here. The page states the rule.
 - **Champions 2004 to 2026** are a fixed list in the repository, read from the last Finals game of each year. The oldest current player

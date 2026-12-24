@@ -226,6 +226,6 @@ Both were new agents, because the earlier ones could not be continued. They star
 
 ## Turn 2, step 2.17: player pages (2026-12-24)
 
-- **main agent:** tried the source on 15 players, found that titles are missing, and wrote the rule and the contract.
+- **main agent:** tried the source on 15 players (titles on 12), found that titles are missing, and wrote the rule and the contract.
 - **backend-dev:** `GET /players/{player_id}`.
 - **frontend-dev:** the player page and the links to it.
