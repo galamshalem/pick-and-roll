@@ -54,7 +54,19 @@ Sixth Man chose and why.
 
 ### Build, evaluate, change
 
-Written as each step finishes.
+**2.1 Team pages (2026-12-24): finished.** 244 backend and 72 frontend tests pass. In the browser, with real rosters, a user
+can choose a team, open its page and come back with the choice kept. The automatic refresh was run once against the real
+feed: 30 rosters, the averages, 108 injuries and 203 games were saved.
+
+| We learned | Change |
+|---|---|
+| All tests passed, but on a phone the controls filled the first screen and no player was visible | The first player's numbers and availability must be visible without scrolling at 320x720 |
+| On a computer the stat headings broke in half | Layout is checked in a browser before a step is finished; tests can't see it |
+| An empty or unreadable injury list would make injured players look healthy | A doubtful report is refused, and the last good one stays with its time |
+| Season averages can be missing because none were loaded, not because a player hasn't played | The page says "Averages not loaded" in that case, not "No games yet" |
+| There are no NBA games on 24 December, so the real "Tonight" page was empty | Demos use the sample data, or a day with games |
+
+Question 2 is only partly answered: the page fits a phone, but no NBA fan has tried it yet.
 
 ## Turn 3: leagues and stats (planned)
 

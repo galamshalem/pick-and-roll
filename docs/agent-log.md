@@ -31,3 +31,19 @@ Both agents were started at the same time from the same commit.
 
 - **backend-dev:** rosters, player averages and injuries from ESPN, the two team endpoints, offline sample.
 - **frontend-dev:** team list, team page and links from game cards, using mock data from the contract.
+
+**Returned**
+
+- backend-dev: the imports, both endpoints and the offline sample, 244 tests passing. Compared an injured, a questionable and a
+  healthy player with ESPN's own data.
+- frontend-dev: all screens asked for, 72 tests passing. Said that the layout had not been seen in a browser.
+
+**Main agent's review**
+
+- Re-ran every check, read the import and refresh code, and ran the refresh against the real feed, which the agent had not done.
+- Found two layout problems in the browser that no test had caught.
+
+**Sent back**
+
+- frontend-dev: stat headings broke in half on a computer; on a phone the controls hid the players. Both fixed and
+  checked in the browser.

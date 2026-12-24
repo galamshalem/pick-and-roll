@@ -2,8 +2,7 @@
 
 Predict tonight's NBA games, compete with friends, and try to beat the bot. Points only, no money.
 
-**Status:** the core game works: accounts, tonight's games, picks and scoring. The bot, team pages and leagues are
-planned; see [docs/framing.md](docs/framing.md).
+**Status:** accounts, tonight's games, picks, scoring and team pages work. The bot and leagues are planned; see [docs/framing.md](docs/framing.md).
 
 ## Run it
 
