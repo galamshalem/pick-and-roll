@@ -40,7 +40,7 @@ The bot does not have to beat the baselines. Measuring it honestly is the requir
 - Player predictions, fantasy teams, other sports
 - Injuries as an input to the bot (there are no past injury reports to test it on)
 - Native mobile apps, push notifications, chat
-- Password reset and email
+- Password reset, confirming an email address, and sending any email
 - Running it as a public service for many users
 
 ## Main risks

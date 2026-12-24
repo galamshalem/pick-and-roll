@@ -156,3 +156,8 @@ Both agents were started at the same time from the same commit.
 **Returned**
 
 - frontend-dev: one label component for both pages, 209 tests passing. Nothing was sent back.
+
+## Turn 2, step 2.9: log in with an email address (2026-12-24)
+
+- **backend-dev:** email addresses for accounts, login by email, old databases upgraded at start.
+- **frontend-dev:** the login and registration forms, the mock and the tests.

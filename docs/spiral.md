@@ -259,6 +259,17 @@ team says "Your pick", and another says "Sixth Man", in My picks and on the game
 **2.8 Labels instead of the circle (2026-12-24): done.** 209 frontend and 5 end-to-end tests pass; checked in the browser at 1280 and
 320px. A new test checks that nothing on the page moves when a team is chosen.
 
+### Step 2.9: log in with an email address (decided 2026-12-24, before building)
+
+The owner asked for email and password instead of username and password.
+
+- Registering asks for an email address, a username and a password. The username stays because leagues show it to friends.
+- Logging in asks for the email address and password only.
+- The address is private: only its owner's own account answer contains it. The app never sends email, so it isn't confirmed, and a
+  forgotten password can't be reset. The form says so where it matters.
+- Existing databases keep working. An account from before this change has no address and can't log in; only a test account in
+  the sample data is affected.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

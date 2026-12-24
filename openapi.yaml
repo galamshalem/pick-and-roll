@@ -37,7 +37,7 @@ paths:
       tags: [auth]
       operationId: register
       security: []
-      requestBody: { $ref: "#/components/requestBodies/Credentials" }
+      requestBody: { $ref: "#/components/requestBodies/Registration" }
       responses:
         "201": { $ref: "#/components/responses/LoggedIn" }
         "409": { $ref: "#/components/responses/Conflict" }
@@ -360,9 +360,23 @@ components:
         application/json:
           schema:
             type: object
-            required: [username, password]
+            required: [email, password]
             properties:
-              username: { type: string, pattern: "^[A-Za-z0-9_]{3,20}$" }
+              email: { $ref: "#/components/schemas/Email" }
+              password: { type: string, minLength: 8, maxLength: 128 }
+    Registration:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email, username, password]
+            properties:
+              email: { $ref: "#/components/schemas/Email" }
+              username:
+                type: string
+                pattern: "^[A-Za-z0-9_]{3,20}$"
+                description: The name other players see
               password: { type: string, minLength: 8, maxLength: 128 }
   responses:
     LoggedIn:
@@ -374,7 +388,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/User" }
     Unauthorized:
-      description: Not logged in, or wrong username or password
+      description: Not logged in, or wrong email or password
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -384,7 +398,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Conflict:
-      description: Code is `username_taken`
+      description: Code is `username_taken` or `email_taken`
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -418,12 +432,19 @@ components:
     Side:
       type: string
       enum: [home, away]
+    Email:
+      type: string
+      maxLength: 254
+      pattern: '^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$'
+      description: Only for logging in. Upper and lower case are the same. Never shown to other users, and no email is ever sent to it
     User:
       type: object
-      required: [id, username]
+      description: My own account. No other answer contains an email address
+      required: [id, username, email]
       properties:
         id: { type: integer }
         username: { type: string }
+        email: { type: [string, "null"], description: Null for an account made before email login }
     Team:
       type: object
       required: [id, abbreviation, name, logo_url, wins, losses]
