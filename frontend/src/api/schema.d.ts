@@ -413,7 +413,7 @@ export interface components {
             winner: components["schemas"]["Side"] | null;
             /** @description My pick, or null */
             pick: components["schemas"]["Pick"] | null;
-            /** @description Null until I lock a pick or the game starts, or if there is no forecast */
+            /** @description Null until I lock a pick or the game starts, and while there is no forecast (it is made on game day) */
             bot: components["schemas"]["BotForecast"] | null;
         };
         Pick: {

@@ -12,7 +12,8 @@ const rows = () => screen.findAllByRole('listitem');
 it('lists picks newest first, with results and points', async () => {
   server.logIn();
   openApp('/picks');
-  const [live, cancelled, postponed, noForecast, wrong, heat, upset] = await rows();
+  const [waiting, live, cancelled, postponed, noForecast, wrong, heat, upset] = await rows();
+  expect(waiting).toHaveTextContent('Sixth Man picks on game day');
   expect(live).toHaveTextContent('You picked New York Knicks');
   expect(live).toHaveTextContent('Waiting');
   expect(cancelled).toHaveTextContent('Void');
@@ -28,13 +29,13 @@ it('pages through older picks in the URL', async () => {
   server.logIn();
   const { user } = openApp('/picks');
   expect(await rows()).toHaveLength(20);
-  expect(screen.getByText('1 to 20 of 46')).toBeInTheDocument();
+  expect(screen.getByText('1 to 20 of 47')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Newer picks' })).not.toBeInTheDocument();
 
   await user.click(screen.getByRole('link', { name: 'Older picks' }));
-  expect(await screen.findByText('21 to 40 of 46')).toBeInTheDocument();
+  expect(await screen.findByText('21 to 40 of 47')).toBeInTheDocument();
   await user.click(screen.getByRole('link', { name: 'Older picks' }));
-  expect(await screen.findByText('41 to 46 of 46')).toBeInTheDocument();
+  expect(await screen.findByText('41 to 47 of 47')).toBeInTheDocument();
   expect(location()).toBe('/picks?page=3');
   expect(screen.queryByRole('link', { name: 'Older picks' })).not.toBeInTheDocument();
   expect(server.requests).toContain('GET /me/picks?limit=20&offset=40');
@@ -46,7 +47,7 @@ it('handles a page past the end and a nonsense page', async () => {
   expect(await screen.findByText('There are no picks on this page')).toBeInTheDocument();
   unmount();
   openApp('/picks?page=-3');
-  expect(await screen.findByText('1 to 20 of 46')).toBeInTheDocument();
+  expect(await screen.findByText('1 to 20 of 47')).toBeInTheDocument();
 });
 
 it('invites a new player to pick', async () => {

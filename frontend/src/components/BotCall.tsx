@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import type { Game } from '../api/types';
+import { formatChances } from '../lib/game';
 import { useLinkFromGame } from '../lib/wayBack';
 
 /** The bot's side of the card. Only shown once the server may reveal it. */
@@ -13,14 +14,14 @@ export function BotCall({ game }: { game: Game }) {
   if (!bot) {
     return (
       <div className="bot-call">
-        <p>The Sixth Man has no forecast for this game.</p>
+        <p>{NO_FORECAST[game.status]}</p>
         {reportLink}
       </div>
     );
   }
 
-  const homeChance = Math.round(bot.home_win_probability * 100);
-  const chance = bot.side === 'home' ? homeChance : 100 - homeChance;
+  const chances = formatChances(bot.home_win_probability);
+  const homeWidth = bot.home_win_probability * 100;
 
   return (
     <section className="bot-call" aria-label="The Sixth Man's pick">
@@ -29,26 +30,27 @@ export function BotCall({ game }: { game: Game }) {
           The Sixth Man {winner ? 'picked' : 'picks'} <b>{game[bot.side].name}</b>
         </span>
         <span className="bot-chance">
-          {chance}%<span className="visually-hidden"> chance to win</span>
+          {chances[bot.side]}
+          <span className="visually-hidden"> chance to win</span>
         </span>
       </p>
       <div className="chance" aria-hidden="true">
         <div className="chance-bar">
           <span
             className={bot.side === 'away' ? 'chance-picked' : ''}
-            style={{ width: `${100 - homeChance}%` }}
+            style={{ width: `${100 - homeWidth}%` }}
           />
           <span
             className={bot.side === 'home' ? 'chance-picked' : ''}
-            style={{ width: `${homeChance}%` }}
+            style={{ width: `${homeWidth}%` }}
           />
         </div>
         <div className="chance-labels">
           <span>
-            {game.away.abbreviation} {100 - homeChance}%
+            {game.away.abbreviation} {chances.away}
           </span>
           <span>
-            {game.home.abbreviation} {homeChance}%
+            {game.home.abbreviation} {chances.home}
           </span>
         </div>
       </div>
@@ -71,3 +73,12 @@ export function BotCall({ game }: { game: Game }) {
     </section>
   );
 }
+
+// The bot makes each forecast once, on game day. Not having one yet is normal.
+const NO_FORECAST: Record<Game['status'], string> = {
+  scheduled: 'The Sixth Man picks on game day. Its pick will appear here.',
+  postponed: 'The Sixth Man picks on game day. This game needs a new date first.',
+  live: 'The Sixth Man had no forecast for this game.',
+  final: 'The Sixth Man had no forecast for this game.',
+  cancelled: 'The Sixth Man made no forecast before this game was cancelled.',
+};

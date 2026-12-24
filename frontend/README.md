@@ -25,12 +25,27 @@ npm run api:check   # fails if schema.d.ts no longer matches openapi.yaml
 The mock lives in `mock/` and runs inside the Vite dev server, only with `npm run dev:mock`. The app
 itself has no mock code, so there is nothing to switch off in a production build.
 
-- Register for an empty account, or log in as `demo` / `demo-player` for one with 46 picks.
+- Register for an empty account, or log in as `demo` / `demo-player` for one with 47 picks.
 - Data is kept in memory until the dev server restarts.
 - **Today** has live, final, postponed and scheduled games, one of them without a forecast. Mavericks at
   Thunder tips off two minutes after the server starts and is final three minutes later.
 - **Yesterday** (as `demo`) has a correct pick, an upset, a Heat Check, a wrong pick, a skipped game,
   a missing forecast, a postponed game and a cancelled one. **Two days from now** is empty.
+
+**Tomorrow** (as `demo`) has a picked game, Timberwolves at Thunder. Its forecast is made a minute after the
+server starts, and an open page shows it within two minutes after that. The other games of later days get
+theirs on game day, like the real ones.
+
+Forecasts to check on today's cards, after locking a pick where one is possible:
+
+| Game                     | Shows                                                    |
+| ------------------------ | -------------------------------------------------------- |
+| Mavericks at Thunder     | 97%                                                      |
+| Lakers at Warriors       | 51%, with three long reasons                             |
+| Spurs vs Suns            | Exactly 50%, neutral court                               |
+| Heat at 76ers            | 50.3%: a decimal where rounding would hide the favourite |
+| Bulls at Bucks           | A pick against the higher-rated team                     |
+| Trail Blazers at Nuggets | No forecast                                              |
 
 All 30 teams have a page. The players are invented. These teams show the special cases:
 

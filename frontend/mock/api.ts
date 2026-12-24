@@ -50,6 +50,8 @@ interface MockGame {
   away: string;
   finalScore: [home: number, away: number];
   forecast: BotForecast | null;
+  /** When the bot makes its forecast: on game day, unless a game says otherwise. */
+  forecastAt: number;
   demoPick?: Side;
 }
 
@@ -144,7 +146,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       away_score: started ? awayScore : null,
       winner: status === 'final' ? winnerOf(game) : null,
       pick: picked ? pickView(game, picked, account) : null,
-      bot: picked || started ? game.forecast : null,
+      bot: (picked || started) && now() >= game.forecastAt ? game.forecast : null,
     };
   }
 
@@ -323,17 +325,20 @@ function buildSchedule(now: number): MockGame[] {
     [away, home]: [string, string],
     finalScore: [home: number, away: number],
     homeChance: number | null,
-    extra: Partial<MockGame> = {},
+    { highRated, ...extra }: Partial<MockGame> & { highRated?: 'underdog' } = {},
   ) {
+    const date = shift(today, offset);
     games.push({
       id,
-      date: shift(today, offset),
+      date,
       tipoff,
       end: tipoff + 2.5 * HOUR,
       home,
       away,
       finalScore,
-      forecast: homeChance === null ? null : forecast(home, away, homeChance),
+      forecast:
+        homeChance === null ? null : forecast(home, away, homeChance, extra.neutral, highRated),
+      forecastAt: easternTime(date, 0, 0),
       ...extra,
     });
   }
@@ -380,18 +385,27 @@ function buildSchedule(now: number): MockGame[] {
   });
 
   // Today.
-  add('t-final', 0, now - 4 * HOUR, ['MIA', 'PHI'], [97, 105], 0.48);
+  add('t-final', 0, now - 4 * HOUR, ['MIA', 'PHI'], [97, 105], 0.497);
   add('t-live-picked', 0, now - 80 * MINUTE, ['NY', 'BOS'], [114, 109], 0.64, {
     end: now + 8 * HOUR,
     demoPick: 'away',
   });
-  add('t-live', 0, now - 60 * MINUTE, ['CHI', 'MIL'], [102, 111], 0.58, { end: now + 8 * HOUR });
+  add('t-live', 0, now - 60 * MINUTE, ['CHI', 'MIL'], [102, 111], 0.58, {
+    end: now + 8 * HOUR,
+    highRated: 'underdog',
+  });
   // Tips off two minutes after the start and is final three minutes later.
-  add('t-soon', 0, soon(2), ['DAL', 'OKC'], [104, 108], 0.83, { end: soon(2) + 3 * MINUTE });
-  add('t-scheduled', 0, soon(90), ['LAL', 'GS'], [112, 115], 0.53);
+  add('t-soon', 0, soon(2), ['DAL', 'OKC'], [104, 108], 0.97, { end: soon(2) + 3 * MINUTE });
+  add('t-scheduled', 0, soon(90), ['LAL', 'GS'], [112, 115], 0.51);
   add('t-no-forecast', 0, soon(120), ['POR', 'DEN'], [119, 102], null);
   add('t-postponed', 0, soon(150), ['UTAH', 'MIN'], [0, 0], 0.86, { offCourt: 'postponed' });
-  add('t-neutral', 0, soon(180), ['SA', 'PHX'], [107, 116], 0.41, { neutral: true });
+  add('t-neutral', 0, soon(180), ['SA', 'PHX'], [107, 116], 0.5, { neutral: true });
+
+  // Picked ahead: the forecast appears a minute after the start. The real bot waits for game day.
+  add('n-waiting', 1, at(1, 18), ['MIN', 'OKC'], [109, 104], 0.62, {
+    demoPick: 'home',
+    forecastAt: now + MINUTE,
+  });
 
   // Tomorrow has games, the day after is empty, and then the schedule goes on.
   add('n-1', 1, at(1, 19), ['BOS', 'PHI'], [101, 113], 0.31);
@@ -402,22 +416,36 @@ function buildSchedule(now: number): MockGame[] {
   return games.sort((a, b) => a.tipoff - b.tipoff || a.id.localeCompare(b.id));
 }
 
-function forecast(home: string, away: string, homeChance: number): BotForecast {
+/** Reasons as long as the real ones, up to about 110 characters. */
+function forecast(
+  home: string,
+  away: string,
+  homeChance: number,
+  neutral = false,
+  highRated?: 'underdog',
+): BotForecast {
   const side = homeChance >= 0.5 ? 'home' : 'away';
-  const favourite = side === 'home' ? home : away;
-  const other = side === 'home' ? away : home;
   const nameOf = (abbreviation: string) => TEAMS[abbreviation]![1];
-  return {
-    side,
-    home_win_probability: homeChance,
-    reasons: [
-      `${nameOf(favourite)} have the higher rating going in.`,
+  const favourite = nameOf(side === 'home' ? home : away);
+  const other = nameOf(side === 'home' ? away : home);
+  const reasons = [
+    highRated
+      ? `The ${other} have the higher rating, but they also played yesterday and that costs them more.`
+      : `The ${favourite} have the higher rating, from winning more often and against stronger teams.`,
+  ];
+  if (!neutral) {
+    reasons.push(
       side === 'home'
-        ? `${nameOf(home)} are at home.`
-        : `Home court does not make up the gap for ${nameOf(home)}.`,
-      `${nameOf(other)} played last night.`,
-    ],
-  };
+        ? `The ${favourite} play at home, and home teams win more often than not.`
+        : `The ${other} play at home, but that doesn't make up for the difference between the teams.`,
+    );
+  }
+  if (!highRated) {
+    reasons.push(
+      `The ${other} also played yesterday, and tired teams usually play a little worse.`,
+    );
+  }
+  return { side, home_win_probability: homeChance, reasons };
 }
 
 function statusAt(game: MockGame, now: number): Game['status'] {

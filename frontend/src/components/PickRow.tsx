@@ -20,6 +20,14 @@ const STATUS_NOTE: Record<Game['status'], string> = {
   cancelled: 'Cancelled',
 };
 
+const NO_FORECAST: Record<Game['status'], string> = {
+  scheduled: 'Sixth Man picks on game day',
+  postponed: 'Sixth Man picks on the new game day',
+  live: 'No Sixth Man forecast',
+  final: 'No Sixth Man forecast',
+  cancelled: 'No Sixth Man forecast',
+};
+
 /** One line of pick history. */
 export function PickRow({ game }: { game: Game }) {
   const { pick, bot } = game;
@@ -55,7 +63,7 @@ export function PickRow({ game }: { game: Game }) {
         <p>
           You picked <b>{game[pick.side].name}</b>
         </p>
-        <p>{bot ? `Sixth Man picked ${game[bot.side].name}` : 'No Sixth Man forecast'}</p>
+        <p>{bot ? `Sixth Man picked ${game[bot.side].name}` : NO_FORECAST[game.status]}</p>
       </div>
       <p className={`pick-result result-${pick.result}`}>
         {(pick.result === 'correct' || pick.result === 'wrong') && (
