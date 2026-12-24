@@ -3,7 +3,9 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
+
+from app import images
 
 Side = Literal["home", "away"]
 GameStatus = Literal["scheduled", "live", "final", "postponed", "cancelled"]
@@ -30,10 +32,20 @@ class UserRead(BaseModel):
     username: str
 
 
-class TeamRead(BaseModel):
+class TeamSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     abbreviation: str
     name: str
+
+    @computed_field
+    @property
+    def logo_url(self) -> str:
+        return images.logo_url(self.abbreviation)
+
+
+class TeamRead(TeamSummary):
     wins: Annotated[int, Field(ge=0)]
     losses: Annotated[int, Field(ge=0)]
 
@@ -89,14 +101,6 @@ class PickCreate(BaseModel):
     side: Side
 
 
-class TeamSummary(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: str
-    abbreviation: str
-    name: str
-
-
 class PlayerAverages(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -128,6 +132,11 @@ class PlayerRead(BaseModel):
     position: str | None
     averages: PlayerAverages | None
     availability: Availability
+
+    @computed_field
+    @property
+    def photo_url(self) -> str:
+        return images.photo_url(self.id)
 
 
 class TeamPage(BaseModel):

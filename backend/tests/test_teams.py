@@ -20,6 +20,7 @@ from app.espn.teams import (
 from app.models import Injury, RosterPlayer, SeasonAverages
 from app.nba import season_of
 from tests.conftest import NOW, read_teams
+from tests.test_games import logo
 
 KNICKS, SPURS = "18", "24"
 UNKNOWN = {"status": "unknown", "reason": None, "expected_return": None, "updated_at": None}
@@ -131,7 +132,16 @@ def test_all_teams_without_any_import(client):
     teams = client.get("/api/teams").json()
     assert len(teams) == 30
     assert [team["name"] for team in teams] == sorted(team["name"] for team in teams)
-    assert teams[0] == {"id": "1", "abbreviation": "ATL", "name": "Atlanta Hawks"}
+    assert teams[0] == {
+        "id": "1",
+        "abbreviation": "ATL",
+        "name": "Atlanta Hawks",
+        "logo_url": logo("atl"),
+    }
+    assert [team["logo_url"] for team in teams] == [
+        logo(team["abbreviation"].lower()) for team in teams
+    ]
+    assert len({team["logo_url"] for team in teams}) == 30
 
 
 # One team
@@ -139,7 +149,12 @@ def test_all_teams_without_any_import(client):
 
 def test_empty_team_page(client):
     assert page(client) == {
-        "team": {"id": "18", "abbreviation": "NY", "name": "New York Knicks"},
+        "team": {
+            "id": "18",
+            "abbreviation": "NY",
+            "name": "New York Knicks",
+            "logo_url": logo("ny"),
+        },
         "wins": 0,
         "losses": 0,
         "stats_updated_at": None,
@@ -166,6 +181,9 @@ def test_player(client, load):
         {
             "id": "7",
             "name": "Dana Test",
+            "photo_url": (
+                "https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/7.png&w=96&h=70"
+            ),
             "jersey": "00",
             "position": "G",
             "averages": {

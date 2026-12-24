@@ -13,6 +13,10 @@ def pick(client, game, side="home"):
     return client.post(f"/api/games/{game.id}/pick", json={"side": side})
 
 
+def logo(name):
+    return f"https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/{name}.png&w=96&h=96"
+
+
 def test_game_shape(client, add_game):
     add_game(id="1", neutral_site=True)
     assert client.get("/api/games/1").json() == {
@@ -23,9 +27,11 @@ def test_game_shape(client, add_game):
         "neutral_site": True,
         "home": {
             "id": "18", "abbreviation": "NY", "name": "New York Knicks", "wins": 0, "losses": 0,
+            "logo_url": logo("ny"),
         },
         "away": {
             "id": "24", "abbreviation": "SA", "name": "San Antonio Spurs", "wins": 0, "losses": 0,
+            "logo_url": logo("sa"),
         },
         "home_score": None,
         "away_score": None,
@@ -198,6 +204,8 @@ def test_my_picks(client, make_client, add_game):
         return [game["id"] for game in page["games"]]
 
     assert ids() == [games[0].id, games[2].id, games[1].id]
+    first = client.get("/api/me/picks").json()["games"][0]
+    assert (first["home"]["logo_url"], first["away"]["logo_url"]) == (logo("ny"), logo("sa"))
     assert ids(limit=1, offset=1) == [games[2].id]
     assert ids(offset=3) == []
     assert ids(offset=10**30) == []

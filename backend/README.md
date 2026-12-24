@@ -136,6 +136,8 @@ After this season, its results must be added to `data/history/` before the bot c
 - **Availability:** a player who is not on the injury list is `available` only once a list has loaded;
   before that everyone is `unknown`. An empty list, or one with a player we can't identify, is refused
   and the old list stays, with its old `injuries_updated_at`.
+- **Images:** `logo_url` and `photo_url` are links to ESPN, built in `app/images.py` from the team's
+  abbreviation and the player's id. The server never fetches or stores the images.
 - **Players** are matched by ESPN id. A player has one team, so a trade moves them.
 - **Points are not stored.** `app/scoring.py` works them out from picks, results and forecasts, so a
   corrected result fixes everything that depended on it.
