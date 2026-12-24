@@ -1,0 +1,208 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+
+from app.models import Pick
+from tests.conftest import NOW
+
+
+def pick(client, game, side="home"):
+    return client.post(f"/api/games/{game.id}/pick", json={"side": side})
+
+
+def test_game_shape(client, add_game):
+    add_game(id="1", neutral_site=True)
+    assert client.get("/api/games/1").json() == {
+        "id": "1",
+        "date": "2026-12-25",
+        "tipoff_at": "2026-12-25T17:00:00Z",
+        "status": "scheduled",
+        "neutral_site": True,
+        "home": {
+            "id": "18", "abbreviation": "NY", "name": "New York Knicks", "wins": 0, "losses": 0,
+        },
+        "away": {
+            "id": "24", "abbreviation": "SA", "name": "San Antonio Spurs", "wins": 0, "losses": 0,
+        },
+        "home_score": None,
+        "away_score": None,
+        "winner": None,
+        "pick": None,
+        "bot": None,
+    }  # fmt: skip
+
+
+def test_unknown_game(client):
+    assert client.get("/api/games/nope").json()["code"] == "not_found"
+    response = client.post("/api/games/nope/pick", json={"side": "home"})
+    assert response.status_code == 404
+
+
+def test_games_are_ordered_by_tipoff_then_id(client, add_game):
+    add_game(id="3", hours=4)
+    add_game(id="2", hours=2)
+    add_game(id="1", hours=4)
+    games = client.get("/api/games", params={"date": "2026-12-25"}).json()["games"]
+    assert [game["id"] for game in games] == ["2", "1", "3"]
+
+
+def test_default_day_is_today_in_new_york(client, add_game, clock):
+    # 03:30 UTC on the 26th is still the evening of the 25th in New York.
+    add_game(id="late", tipoff_at=datetime(2026, 12, 26, 3, 30, tzinfo=UTC))
+    clock.time = datetime(2026, 12, 26, 4, 59, tzinfo=UTC)
+    day = client.get("/api/games").json()
+    assert day["date"] == "2026-12-25"
+    assert [game["id"] for game in day["games"]] == ["late"]
+    clock.time = datetime(2026, 12, 26, 5, 0, tzinfo=UTC)
+    assert client.get("/api/games").json() == {"date": "2026-12-26", "games": []}
+
+
+@pytest.mark.parametrize("day", ["", "tomorrow", "2026-02-30", "20261225", "1766620800"])
+def test_bad_date(client, day):
+    assert client.get("/api/games", params={"date": day}).status_code == 422
+
+
+def test_lock_pick(client, add_game):
+    game = add_game(forecast=0.7)
+    response = pick(client, game, "away")
+    assert response.status_code == 201
+    body = response.json()
+    assert body["pick"] == {
+        "side": "away",
+        "locked_at": "2026-12-25T15:00:00Z",
+        "result": "pending",
+        "points": None,
+    }
+    assert body["bot"] == {
+        "side": "home",
+        "home_win_probability": 0.7,
+        "reasons": ["Home court"],
+    }
+    assert client.get(f"/api/games/{game.id}").json() == body
+
+
+@pytest.mark.parametrize("body", [{}, {"side": "draw"}, {"side": None}])
+def test_bad_side(client, add_game, body):
+    assert client.post(f"/api/games/{add_game().id}/pick", json=body).status_code == 422
+
+
+def test_pick_is_final(client, add_game):
+    game = add_game()
+    pick(client, game, "home")
+    response = pick(client, game, "away")
+    assert response.status_code == 409
+    assert response.json()["code"] == "already_picked"
+    assert client.get(f"/api/games/{game.id}").json()["pick"]["side"] == "home"
+
+
+def test_database_allows_one_pick(client, add_game, db):
+    game = add_game()
+    pick(client, game)
+    db.add(Pick(user_id=1, game_id=game.id, side="away", locked_at=NOW))
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+
+def test_simultaneous_picks(client, add_game, db):
+    game = add_game()
+    with ThreadPoolExecutor(8) as pool:
+        responses = list(pool.map(lambda _: pick(client, game), range(8)))
+    assert sorted(response.status_code for response in responses) == [201] + [409] * 7
+    assert db.scalar(select(func.count(Pick.id))) == 1
+
+
+def test_server_clock_decides(client, add_game, clock):
+    first, second = add_game(), add_game()
+    clock.time = first.tipoff_at - timedelta(microseconds=1)
+    assert pick(client, first).status_code == 201
+    clock.time = second.tipoff_at
+    response = pick(client, second)
+    assert response.status_code == 409
+    assert response.json()["code"] == "game_locked"
+
+
+@pytest.mark.parametrize("status", ["live", "final", "postponed", "cancelled"])
+def test_locked_before_the_planned_tipoff(client, add_game, status):
+    game = add_game(status=status, winner="home" if status == "final" else None)
+    assert pick(client, game).json()["code"] == "game_locked"
+
+
+def test_postponed_game_opens_again_with_a_new_date(client, add_game, db):
+    game = add_game(status="postponed")
+    assert pick(client, game).json()["code"] == "game_locked"
+    game.tipoff_at, game.status = NOW + timedelta(days=20), "scheduled"
+    db.commit()
+    assert pick(client, game).status_code == 201
+
+
+# When the bot's forecast may be seen
+
+
+def bot_of(client, game):
+    single = client.get(f"/api/games/{game.id}").json()["bot"]
+    day = client.get("/api/games", params={"date": str(game.date)}).json()["games"]
+    assert [row["bot"] for row in day if row["id"] == game.id] == [single]
+    return single
+
+
+def test_forecast_is_hidden_until_i_pick(client, make_client, add_game):
+    game = add_game(forecast=0.3)
+    other = make_client("omer")
+    assert bot_of(client, game) is None
+    pick(other, game)
+    assert bot_of(client, game) is None  # someone else's pick changes nothing
+    assert client.get(f"/api/games/{game.id}").json()["pick"] is None
+    assert bot_of(other, game)["side"] == "away"
+
+
+def test_forecast_appears_at_tipoff(client, add_game, clock):
+    game = add_game(forecast=0.5)
+    clock.time = game.tipoff_at - timedelta(seconds=1)
+    assert bot_of(client, game) is None
+    clock.time = game.tipoff_at
+    assert bot_of(client, game)["side"] == "home"
+
+
+@pytest.mark.parametrize(
+    ("status", "visible"),
+    [("live", True), ("final", True), ("postponed", False), ("cancelled", False)],
+)
+def test_forecast_without_a_pick(client, add_game, status, visible):
+    winner = "home" if status == "final" else None
+    game = add_game(hours=-1, forecast=0.6, status=status, winner=winner)
+    assert (bot_of(client, game) is not None) == visible
+
+
+def test_no_forecast(client, add_game):
+    game = add_game()
+    assert pick(client, game).json()["bot"] is None
+
+
+# My picks
+
+
+def test_my_picks(client, make_client, add_game):
+    games = [add_game(hours=hours) for hours in (3, 1, 2)]
+    not_picked = add_game(hours=4)
+    pick(make_client("omer"), not_picked)
+    assert client.get("/api/me/picks").json() == {"total": 0, "games": []}
+    for game in games:
+        pick(client, game)
+
+    def ids(**params):
+        page = client.get("/api/me/picks", params=params).json()
+        assert page["total"] == 3
+        return [game["id"] for game in page["games"]]
+
+    assert ids() == [games[0].id, games[2].id, games[1].id]
+    assert ids(limit=1, offset=1) == [games[2].id]
+    assert ids(offset=3) == []
+    assert ids(offset=10**30) == []
+
+
+@pytest.mark.parametrize("params", [{"limit": 0}, {"limit": 101}, {"offset": -1}])
+def test_bad_page(client, params):
+    assert client.get("/api/me/picks", params=params).status_code == 422

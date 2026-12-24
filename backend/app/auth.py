@@ -1,0 +1,124 @@
+"""Accounts and cookie sessions."""
+
+import hashlib
+import secrets
+from datetime import timedelta
+from typing import Annotated
+
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
+from fastapi import APIRouter, Cookie, Depends, Request, Response
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.clock import Clock
+from app.database import get_db
+from app.errors import ApiError, documented
+from app.models import LoginSession, User
+from app.schemas import Credentials, UserRead
+
+COOKIE = "pr_session"
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+hasher = PasswordHasher()
+# Checked when the username doesn't exist, so both failures take the same time.
+_UNKNOWN_USER_HASH = hasher.hash(secrets.token_urlsafe())
+
+Db = Annotated[Session, Depends(get_db)]
+
+
+def get_clock(request: Request) -> Clock:
+    return request.app.state.clock
+
+
+ClockDep = Annotated[Clock, Depends(get_clock)]
+
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def current_session(
+    db: Db, clock: ClockDep, token: Annotated[str | None, Cookie(alias=COOKIE)] = None
+) -> LoginSession:
+    session = db.get(LoginSession, _hash_token(token)) if token else None
+    if session is None or session.expires_at <= clock.now():
+        raise ApiError(401, "not_logged_in", "Please log in.")
+    return session
+
+
+def current_user(session: Annotated[LoginSession, Depends(current_session)]) -> User:
+    return session.user
+
+
+CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def _start_session(
+    db: Session, user: User, clock: Clock, request: Request, response: Response
+) -> None:
+    settings = request.app.state.settings
+    token = secrets.token_urlsafe(32)
+    lifetime = timedelta(days=settings.session_days)
+    now = clock.now()
+    db.execute(delete(LoginSession).where(LoginSession.expires_at <= now))
+    db.add(LoginSession(token_hash=_hash_token(token), user_id=user.id, expires_at=now + lifetime))
+    db.commit()
+    response.set_cookie(
+        COOKIE,
+        token,
+        max_age=int(lifetime.total_seconds()),
+        httponly=True,
+        samesite="lax",
+        secure=settings.cookie_secure,
+        path="/",
+    )
+
+
+@router.post("/register", status_code=201, responses=documented(409))
+def register(
+    credentials: Credentials, db: Db, clock: ClockDep, request: Request, response: Response
+) -> UserRead:
+    user = User(
+        username=credentials.username,
+        password_hash=hasher.hash(credentials.password),
+        created_at=clock.now(),
+    )
+    db.add(user)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise ApiError(409, "username_taken", "That username is already taken.") from None
+    _start_session(db, user, clock, request, response)
+    return UserRead.model_validate(user)
+
+
+@router.post("/login", responses=documented(401))
+def login(
+    credentials: Credentials, db: Db, clock: ClockDep, request: Request, response: Response
+) -> UserRead:
+    user = db.scalar(select(User).where(User.username == credentials.username))
+    try:
+        hasher.verify(user.password_hash if user else _UNKNOWN_USER_HASH, credentials.password)
+    except (VerificationError, InvalidHashError):
+        user = None
+    if user is None:
+        raise ApiError(401, "invalid_credentials", "Wrong username or password.")
+    _start_session(db, user, clock, request, response)
+    return UserRead.model_validate(user)
+
+
+@router.post("/logout", status_code=204, responses=documented(401))
+def logout(
+    session: Annotated[LoginSession, Depends(current_session)], db: Db, response: Response
+) -> None:
+    db.delete(session)
+    db.commit()
+    response.delete_cookie(COOKIE, path="/", httponly=True, samesite="lax")
+
+
+@router.get("/me", responses=documented(401))
+def me(user: CurrentUser) -> UserRead:
+    return UserRead.model_validate(user)

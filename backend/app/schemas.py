@@ -1,0 +1,89 @@
+"""The API's shapes. They mirror ../openapi.yaml, which is the contract."""
+
+from datetime import date, datetime
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Side = Literal["home", "away"]
+GameStatus = Literal["scheduled", "live", "final", "postponed", "cancelled"]
+
+
+class Health(BaseModel):
+    status: Literal["ok"] = "ok"
+
+
+class Error(BaseModel):
+    code: str
+    message: str
+
+
+class Credentials(BaseModel):
+    username: Annotated[str, Field(pattern=r"^[A-Za-z0-9_]{3,20}$")]
+    password: Annotated[str, Field(min_length=8, max_length=128)]
+
+
+class UserRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+
+
+class TeamRead(BaseModel):
+    id: str
+    abbreviation: str
+    name: str
+    wins: Annotated[int, Field(ge=0)]
+    losses: Annotated[int, Field(ge=0)]
+
+
+class PointsRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    base: int
+    upset: int
+    heat_check: int
+    total: int
+
+
+class PickRead(BaseModel):
+    side: Side
+    locked_at: datetime
+    result: Literal["pending", "correct", "wrong", "void"]
+    points: PointsRead | None
+
+
+class BotForecast(BaseModel):
+    side: Side
+    home_win_probability: Annotated[float, Field(ge=0, le=1)]
+    reasons: list[str]
+
+
+class GameRead(BaseModel):
+    id: str
+    date: date
+    tipoff_at: datetime
+    status: GameStatus
+    neutral_site: bool
+    home: TeamRead
+    away: TeamRead
+    home_score: int | None
+    away_score: int | None
+    winner: Side | None
+    pick: PickRead | None
+    bot: BotForecast | None
+
+
+class GameDay(BaseModel):
+    date: date
+    games: list[GameRead]
+
+
+class PickPage(BaseModel):
+    total: int
+    games: list[GameRead]
+
+
+class PickCreate(BaseModel):
+    side: Side

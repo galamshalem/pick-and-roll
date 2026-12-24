@@ -1,0 +1,181 @@
+"""Games, picks, and when the bot's forecast may be seen."""
+
+import re
+from datetime import date, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Query
+from pydantic import BeforeValidator
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, joinedload
+
+from app.auth import ClockDep, CurrentUser, Db
+from app.clock import eastern_date
+from app.errors import ApiError, documented
+from app.models import Game, Pick, Team, User
+from app.records import Record, records_before
+from app.schemas import (
+    BotForecast,
+    GameDay,
+    GameRead,
+    PickCreate,
+    PickPage,
+    PickRead,
+    PointsRead,
+    TeamRead,
+)
+from app.scoring import score_picks
+
+router = APIRouter()
+
+
+def _only_iso_date(value: object) -> object:
+    """Pydantic also reads numbers as dates; the contract allows only YYYY-MM-DD."""
+    if isinstance(value, str) and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value, re.ASCII):
+        raise ValueError("Use the format YYYY-MM-DD")
+    return value
+
+
+IsoDate = Annotated[date, BeforeValidator(_only_iso_date)]
+
+
+def is_open(game: Game, now: datetime) -> bool:
+    """Whether a pick can still be locked. A postponed game opens again once it has a new date."""
+    return game.status == "scheduled" and now < game.tipoff_at
+
+
+def has_started(game: Game, now: datetime) -> bool:
+    """A postponed or cancelled game did not start, even if its old tip-off time has passed."""
+    if game.status == "scheduled":  # our copy can be a little behind the real game
+        return now >= game.tipoff_at
+    return game.status in ("live", "final")
+
+
+def picks_of(db: Session, user: User) -> list[Pick]:
+    query = select(Pick).where(Pick.user_id == user.id).options(joinedload(Pick.game))
+    return list(db.scalars(query))
+
+
+def _team(team: Team, record: Record) -> TeamRead:
+    return TeamRead(
+        id=team.id,
+        abbreviation=team.abbreviation,
+        name=team.name,
+        wins=record.wins,
+        losses=record.losses,
+    )
+
+
+def _bot(game: Game, pick: Pick | None, now: datetime) -> BotForecast | None:
+    """The forecast stays hidden until the user has picked or the game has started."""
+    if game.forecast is None or not (pick or has_started(game, now)):
+        return None
+    probability = game.forecast.home_win_probability
+    return BotForecast(
+        side="home" if probability >= 0.5 else "away",
+        home_win_probability=probability,
+        reasons=game.forecast.reasons,
+    )
+
+
+def present(db: Session, games: list[Game], picks: list[Pick], now: datetime) -> list[GameRead]:
+    """Games as one user may see them. `picks` must be all of that user's picks."""
+    scored = score_picks(picks)
+    by_game = {pick.game_id: pick for pick in picks}
+    records = records_before(db, {game.season for game in games})
+    result = []
+    for game in games:
+        pick = by_game.get(game.id)
+        pick_read = None
+        if pick is not None:
+            points = scored[game.id].points
+            pick_read = PickRead(
+                side=pick.side,
+                locked_at=pick.locked_at,
+                result=scored[game.id].result,
+                points=None if points is None else PointsRead.model_validate(points),
+            )
+        result.append(
+            GameRead(
+                id=game.id,
+                date=game.date,
+                tipoff_at=game.tipoff_at,
+                status=game.status,
+                neutral_site=game.neutral_site,
+                home=_team(game.home, records.get((game.id, game.home_team_id), Record())),
+                away=_team(game.away, records.get((game.id, game.away_team_id), Record())),
+                home_score=game.home_score,
+                away_score=game.away_score,
+                winner=game.winner,
+                pick=pick_read,
+                bot=_bot(game, pick, now),
+            )
+        )
+    return result
+
+
+def game_or_404(db: Session, game_id: str) -> Game:
+    game = db.get(Game, game_id)
+    if game is None:
+        raise ApiError(404, "not_found", "We can't find that game.")
+    return game
+
+
+@router.get("/games", tags=["games"], responses=documented(401))
+def list_games(
+    user: CurrentUser,
+    db: Db,
+    clock: ClockDep,
+    day: Annotated[IsoDate | None, Query(alias="date")] = None,
+) -> GameDay:
+    now = clock.now()
+    day = day or eastern_date(now)
+    games = list(db.scalars(select(Game).where(Game.date == day).order_by(Game.tipoff_at, Game.id)))
+    return GameDay(date=day, games=present(db, games, picks_of(db, user), now))
+
+
+@router.get("/games/{game_id}", tags=["games"], responses=documented(401, 404))
+def get_game(game_id: str, user: CurrentUser, db: Db, clock: ClockDep) -> GameRead:
+    game = game_or_404(db, game_id)
+    return present(db, [game], picks_of(db, user), clock.now())[0]
+
+
+@router.post(
+    "/games/{game_id}/pick",
+    tags=["games"],
+    status_code=201,
+    responses=documented(401, 404, 409),
+)
+def lock_pick(
+    game_id: str, choice: PickCreate, user: CurrentUser, db: Db, clock: ClockDep
+) -> GameRead:
+    game = game_or_404(db, game_id)
+    already_picked = ApiError(409, "already_picked", "You already locked a pick for this game.")
+    if db.scalar(select(Pick.id).where(Pick.user_id == user.id, Pick.game_id == game.id)):
+        raise already_picked
+    now = clock.now()
+    if not is_open(game, now):
+        raise ApiError(409, "game_locked", "Picks for this game are closed.")
+    db.add(Pick(user_id=user.id, game_id=game.id, side=choice.side, locked_at=now))
+    try:
+        db.commit()
+    except IntegrityError:  # two requests at the same moment: the constraint decides
+        db.rollback()
+        raise already_picked from None
+    return present(db, [game], picks_of(db, user), now)[0]
+
+
+@router.get("/me/picks", tags=["me"], responses=documented(401))
+def list_my_picks(
+    user: CurrentUser,
+    db: Db,
+    clock: ClockDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> PickPage:
+    # All picks are needed for the streaks anyway, so the page is cut here and not in SQL.
+    picks = picks_of(db, user)
+    games = sorted((pick.game for pick in picks), key=lambda g: (g.tipoff_at, g.id), reverse=True)
+    page = games[offset : offset + limit]
+    return PickPage(total=len(picks), games=present(db, page, picks, clock.now()))

@@ -1,0 +1,63 @@
+"""Each team's season record from BEFORE a game."""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Game
+
+
+@dataclass(frozen=True)
+class Record:
+    wins: int = 0
+    losses: int = 0
+
+    @property
+    def games(self) -> int:
+        return self.wins + self.losses
+
+
+def records_before(db: Session, seasons: Iterable[int]) -> dict[tuple[str, str], Record]:
+    """The record before every game of these seasons, by (game id, team id).
+
+    We walk through each season in order and count results. ESPN's record (stored without the
+    game itself) replaces our count only when it covers more games, which means that part of the
+    history is missing from our database.
+    """
+    columns = (
+        Game.id,
+        Game.season,
+        Game.counts_for_record,
+        Game.winner,
+        Game.home_team_id,
+        Game.away_team_id,
+        Game.espn_home_wins,
+        Game.espn_home_losses,
+        Game.espn_away_wins,
+        Game.espn_away_losses,
+    )
+    rows = db.execute(
+        select(*columns).where(Game.season.in_(set(seasons))).order_by(Game.tipoff_at, Game.id)
+    )
+    running: dict[tuple[int, str], Record] = {}
+    before: dict[tuple[str, str], Record] = {}
+    for row in rows:
+        sides = (
+            ("home", row.home_team_id, row.espn_home_wins, row.espn_home_losses),
+            ("away", row.away_team_id, row.espn_away_wins, row.espn_away_losses),
+        )
+        for side, team_id, espn_wins, espn_losses in sides:
+            key = (row.season, team_id)
+            record = running.get(key, Record())
+            if espn_wins is not None and espn_losses is not None:
+                espn = Record(espn_wins, espn_losses)
+                if espn.games > record.games:
+                    record = espn
+            before[row.id, team_id] = record
+            if row.counts_for_record and row.winner is not None:
+                won = row.winner == side
+                record = Record(record.wins + won, record.losses + (not won))
+            running[key] = record
+    return before

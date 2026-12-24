@@ -1,0 +1,3 @@
+{"events":[
+{"id":"401909938","date":"2026-11-07T22:00Z","shortName":"DEN VS IND","season":{"year":2027,"type":2},"status":{"type":{"name":"STATUS_FINAL","state":"post","completed":true}},"competitions":[{"type":{"abbreviation":"STD"},"neutralSite":true,"notes":[{"headline":"NBA Mexico City Game"}],"competitors":[{"homeAway":"home","winner":false,"score":"102","team":{"id":"11","abbreviation":"IND","displayName":"Indiana Pacers"},"records":[{"type":"total","summary":"3-7"}]},{"homeAway":"away","winner":true,"score":"114","team":{"id":"7","abbreviation":"DEN","displayName":"Denver Nuggets"},"records":[{"type":"total","summary":"5-3"}]}]}]}
+]}

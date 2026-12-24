@@ -1,0 +1,75 @@
+"""The FastAPI app. Run it with `uvicorn app.main:app`."""
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, FastAPI
+
+from app import auth, games
+from app.clock import Clock, SystemClock
+from app.config import Settings, load_settings
+from app.database import create_tables, make_engine, make_session_factory
+from app.errors import add_error_handlers
+from app.espn import EspnClient, holds_sample_data
+from app.refresh import Refresher
+from app.sample import load_sample
+from app.schemas import Health
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings: Settings = app.state.settings
+    create_tables(app.state.engine)
+    with app.state.session_factory() as db:
+        if settings.sample_data:
+            load_sample(db, app.state.clock)
+        is_sample = holds_sample_data(db)
+    refresher = None
+    if settings.refresh_enabled and not is_sample:
+        refresher = Refresher(
+            app.state.session_factory, EspnClient(), app.state.clock, settings.refresh_seconds
+        )
+        refresher.start()
+    elif is_sample:
+        logger.warning("This database holds sample data, so ESPN is not contacted")
+    yield
+    if refresher is not None:
+        refresher.stop()
+    app.state.engine.dispose()
+
+
+def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
+    app = FastAPI(
+        title="Pick and Roll API",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url="/api/docs",
+        redoc_url=None,
+        openapi_url="/api/openapi.json",
+    )
+    app.state.settings = settings or load_settings()
+    app.state.clock = clock or SystemClock()
+    app.state.engine = make_engine(app.state.settings.database_path)
+    app.state.session_factory = make_session_factory(app.state.engine)
+    add_error_handlers(app)
+
+    api = APIRouter(prefix="/api")
+
+    @api.get("/health")
+    def health() -> Health:
+        return Health()
+
+    api.include_router(auth.router)
+    api.include_router(games.router)
+    app.include_router(api)
+    return app
+
+
+# INFO for our own messages (imports, refresh problems); uvicorn sets up its own loggers.
+logging.basicConfig(level=logging.WARNING, format="%(levelname)s: %(name)s: %(message)s")
+logging.getLogger("app").setLevel(logging.INFO)
+
+app = create_app()
