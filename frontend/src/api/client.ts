@@ -1,6 +1,15 @@
 // The only module that makes requests. Same origin, so the browser sends the session cookie.
 import { errorFromBody, NetworkError, ServerError, SessionExpiredError } from './errors';
-import type { Credentials, Game, GameDay, PicksPage, Side, User } from './types';
+import type {
+  Credentials,
+  Game,
+  GameDay,
+  PicksPage,
+  Side,
+  TeamPage,
+  TeamSummary,
+  User,
+} from './types';
 
 let onSessionExpired: () => void = () => {};
 
@@ -86,6 +95,14 @@ export function getGame(gameId: string): Promise<Game> {
 
 export function lockPick(gameId: string, side: Side): Promise<Game> {
   return request(`/games/${encodeURIComponent(gameId)}/pick`, { method: 'POST', body: { side } });
+}
+
+export function listTeams(signal?: AbortSignal): Promise<TeamSummary[]> {
+  return request('/teams', { signal });
+}
+
+export function getTeam(teamId: string, signal?: AbortSignal): Promise<TeamPage> {
+  return request(`/teams/${encodeURIComponent(teamId)}`, { signal });
 }
 
 export function listMyPicks(

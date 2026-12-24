@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, useLocation } from 'react-router';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import { createMockApi, DEMO_USER, type MockRequest, type MockResponse } from '../../mock/api';
 import { App } from '../App';
 import type { Game } from '../api/types';
@@ -58,7 +58,13 @@ export type TestServer = ReturnType<typeof startServer>;
 
 function Location() {
   const { pathname, search } = useLocation();
-  return <output data-testid="location">{pathname + search}</output>;
+  const navigate = useNavigate();
+  return (
+    <>
+      <output data-testid="location">{pathname + search}</output>
+      <button type="button" data-testid="back" onClick={() => void navigate(-1)} />
+    </>
+  );
 }
 
 export function openApp(url = '/') {
@@ -70,6 +76,9 @@ export function openApp(url = '/') {
   );
   return { ...view, user: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }) };
 }
+
+/** Stands in for the browser's Back button. */
+export const goBack = () => act(() => screen.getByTestId('back').click());
 
 export const location = () => screen.getByTestId('location').textContent;
 

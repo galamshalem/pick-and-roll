@@ -1,0 +1,56 @@
+import type { Availability, Player, PlayerAverages } from '../api/types';
+
+export type Stat = keyof PlayerAverages;
+export type Direction = 'desc' | 'asc';
+export type StatGroup = 'main' | 'time' | 'defense' | 'shooting';
+
+/** Phones show one group at a time; wide screens show every column. */
+export const STATS: { key: Stat; short: string; name: string; group: StatGroup }[] = [
+  { key: 'points', short: 'PTS', name: 'points', group: 'main' },
+  { key: 'rebounds', short: 'REB', name: 'rebounds', group: 'main' },
+  { key: 'assists', short: 'AST', name: 'assists', group: 'main' },
+  { key: 'games', short: 'GP', name: 'games played', group: 'time' },
+  { key: 'minutes', short: 'MIN', name: 'minutes', group: 'time' },
+  { key: 'steals', short: 'STL', name: 'steals', group: 'defense' },
+  { key: 'blocks', short: 'BLK', name: 'blocks', group: 'defense' },
+  { key: 'field_goal_pct', short: 'FG%', name: 'field goal percentage', group: 'shooting' },
+  { key: 'three_point_pct', short: '3P%', name: 'three-point percentage', group: 'shooting' },
+  { key: 'free_throw_pct', short: 'FT%', name: 'free throw percentage', group: 'shooting' },
+];
+
+export const STATUS_LABEL: Record<Availability['status'], string> = {
+  available: 'Available',
+  questionable: 'Questionable',
+  out: 'Out',
+  unknown: 'Unknown',
+};
+
+/** Missing percentages come after every number, and players without stats after those. */
+export function sortPlayers(players: Player[], stat: Stat, direction: Direction): Player[] {
+  const group = ({ averages }: Player) => (!averages ? 2 : averages[stat] === null ? 1 : 0);
+  const sign = direction === 'desc' ? -1 : 1;
+  return players.toSorted(
+    (a, b) => group(a) - group(b) || sign * ((a.averages?.[stat] ?? 0) - (b.averages?.[stat] ?? 0)),
+  );
+}
+
+export function isInjured({ availability }: Player): boolean {
+  return availability.status === 'out' || availability.status === 'questionable';
+}
+
+export const STAT_GROUPS: { value: StatGroup; label: string }[] = [
+  { value: 'main', label: 'Points, rebounds, assists' },
+  { value: 'time', label: 'Games, minutes' },
+  { value: 'defense', label: 'Steals, blocks' },
+  { value: 'shooting', label: 'Shooting percentages' },
+];
+
+/** For example "4 out, 1 questionable". */
+export function summarize(players: Player[]): string {
+  const count = (status: Availability['status']) =>
+    players.filter(({ availability }) => availability.status === status).length;
+  const parts = (['out', 'questionable', 'unknown'] as const)
+    .filter((status) => count(status) > 0)
+    .map((status) => `${count(status)} ${status}`);
+  return parts.length > 0 ? parts.join(', ') : 'Nobody listed as out or questionable';
+}

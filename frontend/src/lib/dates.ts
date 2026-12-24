@@ -29,15 +29,27 @@ const dayWithYearFormat = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
 });
 
-export function formatGameDate(date: string, style: 'long' | 'short' = 'long'): string {
-  return (style === 'long' ? dayFormat : dayWithYearFormat).format(Date.parse(`${date}T00:00:00Z`));
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+
+const GAME_DATE_FORMATS = { long: dayFormat, short: dayWithYearFormat, date: dateFormat };
+
+export function formatGameDate(
+  date: string,
+  style: keyof typeof GAME_DATE_FORMATS = 'long',
+): string {
+  return GAME_DATE_FORMATS[style].format(Date.parse(`${date}T00:00:00Z`));
 }
 
-/** Tip-off in the user's time zone. English words, but the user's own 12 or 24 hour clock. */
-export function formatTipoff(iso: string): string {
+/** A moment in the user's time zone. English words, but the user's own 12 or 24 hour clock. */
+export function formatDateTime(iso: string, { weekday = true } = {}): string {
   const { hourCycle } = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions();
   return new Intl.DateTimeFormat('en-US', {
-    weekday: 'short',
+    weekday: weekday ? 'short' : undefined,
     month: 'short',
     day: 'numeric',
     hour: 'numeric',

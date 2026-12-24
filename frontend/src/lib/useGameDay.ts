@@ -1,7 +1,8 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import { listGames } from '../api/client';
 import type { Game } from '../api/types';
 import { useLoad } from './useLoad';
+import { useVisibleRefresh } from './useVisibleRefresh';
 
 export const REFRESH_MS = 30_000;
 
@@ -11,22 +12,8 @@ export function useGameDay(date: string | null) {
   const { data: day, error, refresh, update, cancelRefresh } = useLoad(load);
   const games = day?.games;
 
-  useEffect(() => {
-    if (!games) return;
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible' && isMoving(games)) void refresh();
-    }, REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [games, refresh]);
-
-  // Coming back to the tab: scores, or the day itself, may have changed.
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void refresh();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [refresh]);
+  const isDue = useCallback(() => games !== undefined && isMoving(games), [games]);
+  useVisibleRefresh(refresh, REFRESH_MS, isDue);
 
   const replaceGame = useCallback(
     (game: Game) => {

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/useAuth';
 import { Logo } from './Logo';
@@ -11,6 +11,19 @@ export function Layout() {
   const [today, setToday] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+
+  // A link to another page starts at its top. Going back is left to the browser, and an address
+  // with a #game is handled by the Tonight page.
+  const { pathname, hash } = useLocation();
+  const navigation = useNavigationType();
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (navigation !== 'PUSH' || hash) return;
+    window.scrollTo(0, 0);
+    mainRef.current?.focus({ preventScroll: true });
+    // Only a new page counts, not a new day or filter on the same one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   async function handleLogout() {
     setLeaving(true);
@@ -42,6 +55,7 @@ export function Layout() {
             <NavLink to="/" end>
               Tonight
             </NavLink>
+            <NavLink to="/teams">Teams</NavLink>
             <NavLink to="/picks">My picks</NavLink>
           </nav>
           <div className="account">
@@ -62,7 +76,7 @@ export function Layout() {
           </p>
         )}
       </header>
-      <main id="main" className="page" tabIndex={-1}>
+      <main ref={mainRef} id="main" className="page" tabIndex={-1}>
         <Outlet context={context} />
       </main>
     </>

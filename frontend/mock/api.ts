@@ -1,7 +1,17 @@
 // An in-memory stand-in for the backend, following ../openapi.yaml. It is a plain function
 // from request to response, used by the dev server (mock/plugin.ts) and by the tests.
 // Never import it from the app: ESLint blocks that.
-import type { BotForecast, Game, Pick, Points, Side, Team, User } from '../src/api/types';
+import type {
+  BotForecast,
+  Game,
+  Pick,
+  Points,
+  Side,
+  Team,
+  TeamSummary,
+  User,
+} from '../src/api/types';
+import { rosterOf } from './rosters.ts';
 
 export interface MockRequest {
   method: string;
@@ -74,6 +84,21 @@ const TEAMS: Record<string, [string, string, number, number]> = {
   PHX: ['21', 'Phoenix Suns', 16, 13],
   POR: ['22', 'Portland Trail Blazers', 10, 19],
   UTAH: ['26', 'Utah Jazz', 6, 23],
+  // The schedule below uses the first 16. These only have team pages.
+  ATL: ['1', 'Atlanta Hawks', 15, 15],
+  NO: ['3', 'New Orleans Pelicans', 8, 22],
+  CLE: ['5', 'Cleveland Cavaliers', 18, 12],
+  DET: ['8', 'Detroit Pistons', 22, 7],
+  HOU: ['10', 'Houston Rockets', 19, 8],
+  IND: ['11', 'Indiana Pacers', 7, 22],
+  LAC: ['12', 'LA Clippers', 9, 20],
+  BKN: ['17', 'Brooklyn Nets', 8, 20],
+  ORL: ['19', 'Orlando Magic', 17, 13],
+  SAC: ['23', 'Sacramento Kings', 7, 23],
+  WSH: ['27', 'Washington Wizards', 5, 23],
+  TOR: ['28', 'Toronto Raptors', 18, 13],
+  MEM: ['29', 'Memphis Grizzlies', 14, 15],
+  CHA: ['30', 'Charlotte Hornets', 10, 20],
 };
 
 export function createMockApi(now: () => number = Date.now): MockApi {
@@ -216,6 +241,22 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       const picked = games.filter((game) => account.picks.has(game.id)).reverse();
       const page = picked.slice(offset, offset + limit).map((game) => view(game, account));
       return { status: 200, body: { total: picked.length, games: page } };
+    }
+
+    if (route === 'GET /teams') {
+      const teams = Object.keys(TEAMS)
+        .map(teamSummary)
+        .sort((a, b) => a.name.localeCompare(b.name));
+      return { status: 200, body: teams };
+    }
+
+    const teamId = /^\/teams\/([^/]+)$/.exec(pathname)?.[1];
+    if (teamId !== undefined && method === 'GET') {
+      const found = Object.keys(TEAMS).find((key) => TEAMS[key]![0] === teamId);
+      if (!found) return failure(404, 'not_found', 'That team does not exist.');
+      const { wins, losses } = team(found);
+      const body = { team: teamSummary(found), wins, losses, ...rosterOf(found, now()) };
+      return { status: 200, body };
     }
 
     const match = /^\/games\/([^/]+)(\/pick)?$/.exec(pathname);
@@ -377,6 +418,11 @@ function winnerOf(game: MockGame): Side {
 function team(abbreviation: string): Team {
   const [id, name, wins, losses] = TEAMS[abbreviation]!;
   return { id, abbreviation, name, wins, losses };
+}
+
+function teamSummary(abbreviation: string): TeamSummary {
+  const { id, name } = team(abbreviation);
+  return { id, abbreviation, name };
 }
 
 function points(base: 0 | 10, upset: 0 | 5, heatCheck: 0 | 2): Points {

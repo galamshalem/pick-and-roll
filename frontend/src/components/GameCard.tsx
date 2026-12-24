@@ -8,10 +8,12 @@ import {
   SessionExpiredError,
 } from '../api/errors';
 import type { Game, Side } from '../api/types';
-import { formatTipoff } from '../lib/dates';
+import { formatDateTime } from '../lib/dates';
+import { gameAnchor } from '../lib/fromGame';
 import { BotCall } from './BotCall';
 import { MyResult } from './MyResult';
 import { PickForm } from './PickForm';
+import { TeamLinks } from './TeamLinks';
 import { TeamMark } from './TeamMark';
 
 interface Props {
@@ -96,14 +98,19 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
   }
 
   return (
-    <article className={`card card-${status}`} aria-labelledby={titleId}>
+    <article
+      id={gameAnchor(game.id)}
+      className={`card card-${status}`}
+      aria-labelledby={titleId}
+      tabIndex={-1}
+    >
       <h2 id={titleId} className="visually-hidden">
         {game.away.name} {game.neutral_site ? 'vs' : 'at'} {game.home.name}
       </h2>
       <header className="card-head">
         <strong className={`status status-${status}`}>{STATUS_LABEL[status]}</strong>
         {(status === 'scheduled' || started) && (
-          <time dateTime={game.tipoff_at}>{formatTipoff(game.tipoff_at)}</time>
+          <time dateTime={game.tipoff_at}>{formatDateTime(game.tipoff_at)}</time>
         )}
       </header>
 
@@ -159,6 +166,7 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
           {(pick || started) && <BotCall game={game} />}
         </div>
       )}
+      <TeamLinks game={game} />
     </article>
   );
 }

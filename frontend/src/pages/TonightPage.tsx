@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { describeError } from '../api/errors';
 import { CourtLines } from '../components/CourtLines';
 import { ErrorNotice } from '../components/ErrorNotice';
@@ -39,6 +39,17 @@ function GameDayView({ date }: { date: string | null }) {
   useEffect(() => {
     if (serverToday) setToday(serverToday);
   }, [serverToday, setToday]);
+
+  // Coming back from a team page: return to the card the user left, once.
+  const { hash, key } = useLocation();
+  const handledKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (!day || !hash || handledKey.current === key) return;
+    handledKey.current = key;
+    const card = document.getElementById(hash.slice(1));
+    card?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: 'start' });
+  }, [day, hash, key]);
 
   const shown = date ?? day?.date ?? null;
   const title = date === null ? 'Tonight' : formatGameDate(date);

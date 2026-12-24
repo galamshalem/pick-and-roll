@@ -32,12 +32,26 @@ itself has no mock code, so there is nothing to switch off in a production build
 - **Yesterday** (as `demo`) has a correct pick, an upset, a Heat Check, a wrong pick, a skipped game,
   a missing forecast, a postponed game and a cancelled one. **Two days from now** is empty.
 
+All 30 teams have a page. The players are invented. These teams show the special cases:
+
+| Team                   | Address      | Shows                                                                                                                            |
+| ---------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Golden State Warriors  | `/teams/9`   | All four availability labels, no games yet, missing percentages, a very long name, jerseys 0 and 00, missing jersey and position |
+| Denver Nuggets         | `/teams/7`   | An injury report from 31 hours ago                                                                                               |
+| Dallas Mavericks       | `/teams/6`   | No injury report, so everyone is Unknown                                                                                         |
+| Phoenix Suns           | `/teams/21`  | An empty roster                                                                                                                  |
+| Portland Trail Blazers | `/teams/22`  | Averages that haven't loaded                                                                                                     |
+| Any other id           | `/teams/999` | An unknown team                                                                                                                  |
+
 ## Where things are
 
 - `src/api/client.ts` makes every request; `errors.ts` has the error types and their texts
 - `src/api/schema.d.ts` is generated: don't edit it
 - `src/auth/` holds the session and the route guards
 - `src/lib/useGameDay.ts` loads a day and refreshes it every 30 seconds while a game is live or due
+- `src/lib/roster.ts` has the stat columns, sorting and the injury summary. Phones show one group of
+  columns at a time, chosen in a select; from 1024px every column is visible
+- `src/lib/fromGame.ts` is the way back from a team page to the game card it was opened from
 - `src/test/harness.tsx` runs the whole app against the mock, at a fixed time and time zone
 
 "Today" is always the date the server returns, because a game day is a US Eastern date. Points,

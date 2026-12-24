@@ -5,6 +5,8 @@ import { Layout } from './components/Layout';
 import { AuthPage } from './pages/AuthPage';
 import { MyPicksPage } from './pages/MyPicksPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { TeamPage } from './pages/TeamPage';
+import { TeamsPage } from './pages/TeamsPage';
 import { TonightPage } from './pages/TonightPage';
 
 export function App() {
@@ -18,6 +20,8 @@ export function App() {
         <Route element={<RequireAuth />}>
           <Route element={<Layout />}>
             <Route path="/" element={<TonightPage />} />
+            <Route path="/teams" element={<TeamsPage />} />
+            <Route path="/teams/:teamId" element={<TeamPage />} />
             <Route path="/picks" element={<MyPicksPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

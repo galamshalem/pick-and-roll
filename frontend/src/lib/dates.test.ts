@@ -1,4 +1,4 @@
-import { formatGameDate, formatTipoff, isGameDate, shiftGameDate } from './dates';
+import { formatGameDate, formatDateTime, isGameDate, shiftGameDate } from './dates';
 
 it('moves between days without depending on the local time zone', () => {
   expect(shiftGameDate('2026-12-31', 1)).toBe('2027-01-01');
@@ -17,5 +17,5 @@ it('accepts only real dates', () => {
 
 it("shows tip-off in the user's time zone, with its own day", () => {
   // 7:30 PM on December 24 in New York.
-  expect(formatTipoff('2026-12-25T00:30:00Z')).toMatch(/^Fri, Dec 25, (2:30 AM|02:30)$/);
+  expect(formatDateTime('2026-12-25T00:30:00Z')).toMatch(/^Fri, Dec 25, (2:30 AM|02:30)$/);
 });
