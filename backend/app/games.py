@@ -25,7 +25,7 @@ from app.schemas import (
     PointsRead,
     TeamRead,
 )
-from app.scoring import score_picks
+from app.scoring import score_picks, total_points
 
 router = APIRouter()
 
@@ -174,8 +174,12 @@ def list_my_picks(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> PickPage:
-    # All picks are needed for the streaks anyway, so the page is cut here and not in SQL.
+    # All picks are needed for the points and streaks, so the page is cut here and not in SQL.
     picks = picks_of(db, user)
     games = sorted((pick.game for pick in picks), key=lambda g: (g.tipoff_at, g.id), reverse=True)
     page = games[offset : offset + limit]
-    return PickPage(total=len(picks), games=present(db, page, picks, clock.now()))
+    return PickPage(
+        total=len(picks),
+        points=total_points(score_picks(picks).values()),
+        games=present(db, page, picks, clock.now()),
+    )

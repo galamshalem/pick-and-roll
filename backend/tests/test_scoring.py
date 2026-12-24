@@ -141,3 +141,43 @@ def test_users_have_separate_streaks(client, make_client, play, add_game, finish
     finish(game, "home")
     assert points(client)[game.id] == HEAT
     assert points(omer)[game.id] == CORRECT
+
+
+def total(client, **params):
+    return client.get("/api/me/picks", params=params).json()["points"]
+
+
+def test_total_is_the_same_on_every_page(client, play):
+    play(["home"] * 3, forecast=0.3)  # 10 + 5, 10 + 5, 10 + 5 + 2
+    assert total(client) == 47
+    assert [total(client, limit=1, offset=offset) for offset in range(4)] == [47] * 4
+
+
+def test_pending_and_cancelled_games_add_nothing_to_the_total(client, play, db):
+    games = play([None, None])
+    assert total(client) == 0
+    games[0].status = "cancelled"
+    db.commit()
+    assert total(client) == 0
+    play(["home", "away"])
+    assert total(client) == 10
+
+
+def test_total_leaves_out_other_users(client, make_client, add_game, finish):
+    other = make_client("omer")
+    game, theirs = add_game(), add_game(hours=3)
+    pick(client, game, "away")
+    pick(other, game, "home")
+    pick(other, theirs, "home")
+    finish(game, "home")
+    finish(theirs, "home")
+    assert (total(client), total(other)) == (0, 20)
+
+
+def test_corrected_result_changes_the_total(client, play, finish):
+    games = play(["home"] * 4)
+    assert total(client) == 44  # 10 + 10 + 12 + 12
+    finish(games[1], "away")
+    assert total(client) == 30
+    finish(games[1], "home")
+    assert total(client) == 44

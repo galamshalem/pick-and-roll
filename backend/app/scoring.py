@@ -54,6 +54,10 @@ def _is_upset(game: Game, side: str) -> bool:
     return home < UPSET_BELOW if side == "home" else home > 1 - UPSET_BELOW
 
 
+def total_points(scored: Iterable[ScoredPick]) -> int:
+    return sum(pick.points.total for pick in scored if pick.points is not None)
+
+
 def score_picks(picks: Iterable[Pick]) -> dict[str, ScoredPick]:
     """Score ALL of one user's picks, by game id. A subset would give the wrong streaks."""
     scored: dict[str, ScoredPick] = {}

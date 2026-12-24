@@ -94,6 +94,7 @@ class GameDay(BaseModel):
 
 class PickPage(BaseModel):
     total: int
+    points: int
     games: list[GameRead]
 
 
