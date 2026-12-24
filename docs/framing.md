@@ -25,7 +25,7 @@ The project is done when every line can be shown to be true:
 | 2 | A pick can't be changed, or made after tip-off, even by calling the API directly | API test | Done |
 | 3 | The bot's pick is hidden until the user has picked or the game has started | API test | Done |
 | 4 | When a game ends, points follow the rules in PLAN.md, including upsets and streaks | API test | Done |
-| 5 | The bot has a forecast, made before tip-off, for every scheduled game with two known teams | API test | Not started |
+| 5 | The bot has a forecast, made before tip-off, for every scheduled game with two known teams | API test | Built and tested; not yet seen on a real game day |
 | 6 | The bot's accuracy on the 2025-26 season is reported next to two simple baselines, whatever the result | Report command | Done: 68.0%, against 67.0% and 55.4% |
 | 7 | A team page shows every player's averages and availability, and never shows "available" without an injury report | API and component tests | Done |
 | 8 | Friends can join a league by code and see a table that includes the bot | End-to-end test | Not started |

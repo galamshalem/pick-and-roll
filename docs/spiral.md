@@ -141,6 +141,29 @@ record: 13 more correct picks, below our limit of about 38, so this could be luc
   agree with the numbers, and also say what speaks for the other team when that matters.
 - **Sample data** has forecasts calculated the same way for the real games it was made from.
 
+**2.3 The bot, playing (2026-12-24): built; its first real game day is 25 December.** 360 backend and 115 frontend tests pass. With
+the season's real results and the clock set to Christmas morning, the bot made a forecast for each of the five games.
+Separately written code gave the same five chances. In the browser, with sample data, the forecast appeared after locking a
+pick and stayed hidden for the other games.
+
+| Christmas games, calculated in advance as a check | Bot's pick | Chance |
+|---|---|---|
+| San Antonio at New York | San Antonio | 65% |
+| Miami at Boston | Boston | 75% |
+| Philadelphia at LA Lakers | LA Lakers | 72% |
+| Oklahoma City at Minnesota | Minnesota | 61% |
+| Denver at Golden State | Denver | 58% |
+
+| We learned | Change |
+|---|---|
+| Three full sentences of reasons filled a phone screen | Each reason is one short sentence, at most 72 characters |
+| "Yesterday" is wrong when somebody reads the reason days later | It says "the day before" |
+| A chance of 39.6% was shown as 40%, which made the upset bonus look like a mistake | Decimals are shown where rounding would mislead |
+| The app can't tell "not yet" from "never" for a missing forecast | Accepted for now; the message changes at tip-off |
+
+**Still open for 2.4:** see the bot make its picks by itself on a real game day, end a game in a test, and ask an NBA fan
+questions 2 and 3.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

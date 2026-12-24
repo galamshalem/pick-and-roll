@@ -77,3 +77,20 @@ Both agents were started at the same time from the same commit.
 
 - **backend-dev:** forecasts for real upcoming games with reasons, made on game day; forecasts for the sample data.
 - **frontend-dev:** what the card says before the bot has picked, and that the bot can't see injuries.
+
+**Returned**
+
+- backend-dev: the season's history, the forecast maker, reasons and sample forecasts, 360 tests passing. Refused to forecast 25
+  December from data imported on the 24th, as the rules demand.
+- frontend-dev: messages for every case without a forecast, automatic refresh, the injury hint, 115 tests passing. Found that
+  rounding could hide an upset bonus.
+
+**Main agent's review**
+
+- Recalculated the five Christmas forecasts with separately written code: identical.
+- Read the saving code: the clock is checked again after the database is locked, so nothing is saved after tip-off.
+- Checked the reveal in the browser, and that hidden forecasts are not in the API's answer.
+
+**Sent back**
+
+- backend-dev, while it was working: reasons must be short, because long ones filled a phone screen.
