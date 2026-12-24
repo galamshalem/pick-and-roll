@@ -477,11 +477,17 @@ export interface components {
             /** @example 2025-26 */
             season: string;
             games: number;
+            /** @description Not rounded; the same for the other accuracies */
             accuracy: number;
             /** @description Lower is better */
             brier_score: number;
             always_home_accuracy: number;
+            /** @description Equal records count as the home team */
             better_record_accuracy: number;
+            /** @description The Brier score of always giving the home team its win rate from the tuning seasons */
+            home_rate_brier_score: number;
+            /** @description The seasons used to choose the bot's settings, never the tested one */
+            tuned_on: string[];
         };
     };
     responses: {
@@ -991,6 +997,15 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            /** @description Code is `not_measured`; the test has not been run yet */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
 }

@@ -43,6 +43,18 @@ All 30 teams have a page. The players are invented. These teams show the special
 | Portland Trail Blazers | `/teams/22`  | Averages that haven't loaded                                                                                                     |
 | Any other id           | `/teams/999` | An unknown team                                                                                                                  |
 
+The page about the bot (`/bot`) starts with a report where the bot wins. To see another one, open one of
+these addresses in the browser and go back to the page. Every number is made up.
+
+| Address                | Report                                                         |
+| ---------------------- | -------------------------------------------------------------- |
+| `/api/mock/bot/ahead`  | The bot beats both simple rules (the default)                  |
+| `/api/mock/bot/behind` | The bot loses to both                                          |
+| `/api/mock/bot/mixed`  | It beats one and loses to the other                            |
+| `/api/mock/bot/close`  | One correct pick apart, which only shows with a second decimal |
+| `/api/mock/bot/tie`    | A tie with the better record, and equal Brier scores           |
+| `/api/mock/bot/none`   | Not measured yet (404)                                         |
+
 ## Where things are
 
 - `src/api/client.ts` makes every request; `errors.ts` has the error types and their texts
@@ -51,7 +63,8 @@ All 30 teams have a page. The players are invented. These teams show the special
 - `src/lib/useGameDay.ts` loads a day and refreshes it every 30 seconds while a game is live or due
 - `src/lib/roster.ts` has the stat columns, sorting and the injury summary. Phones show one group of
   columns at a time, chosen in a select; from 1024px every column is visible
-- `src/lib/fromGame.ts` is the way back from a team page to the game card it was opened from
+- `src/lib/wayBack.ts` is the way back from a team page or the bot page to where it was opened from
+- `src/lib/botReport.ts` turns the bot's results into words. It never assumes that the bot won
 - `src/test/harness.tsx` runs the whole app against the mock, at a fixed time and time zone
 
 "Today" is always the date the server returns, because a game day is a US Eastern date. Points,

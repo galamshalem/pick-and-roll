@@ -9,7 +9,7 @@ import {
 } from '../api/errors';
 import type { Game, Side } from '../api/types';
 import { formatDateTime } from '../lib/dates';
-import { gameAnchor } from '../lib/fromGame';
+import { gameAnchor } from '../lib/wayBack';
 import { BotCall } from './BotCall';
 import { MyResult } from './MyResult';
 import { PickForm } from './PickForm';

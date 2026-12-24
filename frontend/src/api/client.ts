@@ -1,6 +1,7 @@
 // The only module that makes requests. Same origin, so the browser sends the session cookie.
 import { errorFromBody, NetworkError, ServerError, SessionExpiredError } from './errors';
 import type {
+  BotReport,
   Credentials,
   Game,
   GameDay,
@@ -103,6 +104,10 @@ export function listTeams(signal?: AbortSignal): Promise<TeamSummary[]> {
 
 export function getTeam(teamId: string, signal?: AbortSignal): Promise<TeamPage> {
   return request(`/teams/${encodeURIComponent(teamId)}`, { signal });
+}
+
+export function getBotReport(signal?: AbortSignal): Promise<BotReport> {
+  return request('/bot/report', { signal });
 }
 
 export function listMyPicks(

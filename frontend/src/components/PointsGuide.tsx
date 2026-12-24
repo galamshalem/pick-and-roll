@@ -23,9 +23,9 @@ export function PointsGuide() {
         </div>
       </dl>
       <p>
-        The Sixth Man is the bot you play against. You see its pick after you lock in yours, or
-        after tip-off. It doesn't know who is injured. The <Link to="/teams">team pages</Link> do,
-        and that's your edge.
+        The <Link to="/bot">Sixth Man</Link> is the bot you play against. You see its pick after you
+        lock in yours, or after tip-off. It doesn't know who is injured. The{' '}
+        <Link to="/teams">team pages</Link> do, and that's your edge.
       </p>
     </details>
   );

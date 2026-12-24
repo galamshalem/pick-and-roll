@@ -254,7 +254,8 @@ describe('between a game and its teams', () => {
     const cards = await screen.findAllByRole('article');
     expect(cards).toHaveLength(8);
     for (const card of cards) {
-      const links = within(card).getAllByRole('link');
+      const teams = within(card).getByRole('navigation', { name: 'Players and injuries' });
+      const links = within(teams).getAllByRole('link');
       expect(links.map((link) => link.getAttribute('href'))).toEqual([
         expect.stringMatching(/^\/teams\/\d+$/),
         expect.stringMatching(/^\/teams\/\d+$/),

@@ -3,6 +3,7 @@ import { AuthProvider } from './auth/AuthProvider';
 import { PublicOnly, RequireAuth } from './auth/guards';
 import { Layout } from './components/Layout';
 import { AuthPage } from './pages/AuthPage';
+import { BotPage } from './pages/BotPage';
 import { MyPicksPage } from './pages/MyPicksPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { TeamPage } from './pages/TeamPage';
@@ -22,6 +23,7 @@ export function App() {
             <Route path="/" element={<TonightPage />} />
             <Route path="/teams" element={<TeamsPage />} />
             <Route path="/teams/:teamId" element={<TeamPage />} />
+            <Route path="/bot" element={<BotPage />} />
             <Route path="/picks" element={<MyPicksPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

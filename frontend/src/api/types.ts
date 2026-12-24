@@ -18,6 +18,8 @@ export type BotForecast = Schemas['BotForecast'];
 export type ErrorBody = Schemas['Error'];
 export type ValidationErrorBody = Schemas['ValidationError'];
 
+export type BotReport = Schemas['BotReport'];
+
 export type Credentials = operations['register']['requestBody']['content']['application/json'];
 export type GameDay = operations['listGames']['responses'][200]['content']['application/json'];
 export type PicksPage = operations['listMyPicks']['responses'][200]['content']['application/json'];

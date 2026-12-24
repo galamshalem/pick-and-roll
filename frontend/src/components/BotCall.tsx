@@ -1,10 +1,22 @@
+import { Link } from 'react-router';
 import type { Game } from '../api/types';
+import { useLinkFromGame } from '../lib/wayBack';
 
 /** The bot's side of the card. Only shown once the server may reveal it. */
 export function BotCall({ game }: { game: Game }) {
   const { bot, pick, winner } = game;
+  const reportLink = (
+    <Link className="bot-link" to="/bot" {...useLinkFromGame(game)}>
+      How good is the Sixth Man?
+    </Link>
+  );
   if (!bot) {
-    return <p className="bot-call">The Sixth Man has no forecast for this game.</p>;
+    return (
+      <div className="bot-call">
+        <p>The Sixth Man has no forecast for this game.</p>
+        {reportLink}
+      </div>
+    );
   }
 
   const homeChance = Math.round(bot.home_win_probability * 100);
@@ -55,6 +67,7 @@ export function BotCall({ game }: { game: Game }) {
               ? 'You and the Sixth Man agree.'
               : 'You are going against the Sixth Man.')}
       </p>
+      {reportLink}
     </section>
   );
 }

@@ -11,6 +11,7 @@ import type {
   TeamSummary,
   User,
 } from '../src/api/types';
+import { BOT_REPORTS, isBotCase, type BotCase } from './botReports.ts';
 import { rosterOf } from './rosters.ts';
 
 export interface MockRequest {
@@ -105,6 +106,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
   const games = buildSchedule(now());
   const accounts = new Map<string, Account>();
   const sessions = new Map<string, Account>();
+  let botCase: BotCase = 'ahead';
 
   const demo = addAccount(DEMO_USER.username, DEMO_USER.password);
   for (const game of games) {
@@ -191,6 +193,17 @@ export function createMockApi(now: () => number = Date.now): MockApi {
 
     if (route === 'GET /health') return { status: 200, body: { status: 'ok' } };
 
+    // Not in the contract: opening this address picks which bot report the mock gives.
+    const wanted = /^GET \/mock\/bot\/(.+)$/.exec(route)?.[1];
+    if (wanted !== undefined) {
+      if (!isBotCase(wanted)) {
+        const cases = Object.keys(BOT_REPORTS).join(', ');
+        return failure(404, 'not_found', `Use one of: ${cases}.`);
+      }
+      botCase = wanted;
+      return { status: 200, body: { bot_report: botCase } };
+    }
+
     if (route === 'POST /auth/register') {
       const input = credentials(body);
       if ('status' in input) return input;
@@ -241,6 +254,13 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       const picked = games.filter((game) => account.picks.has(game.id)).reverse();
       const page = picked.slice(offset, offset + limit).map((game) => view(game, account));
       return { status: 200, body: { total: picked.length, games: page } };
+    }
+
+    if (route === 'GET /bot/report') {
+      const report = BOT_REPORTS[botCase];
+      return report
+        ? { status: 200, body: report }
+        : failure(404, 'not_measured', 'The bot has not been measured yet.');
     }
 
     if (route === 'GET /teams') {

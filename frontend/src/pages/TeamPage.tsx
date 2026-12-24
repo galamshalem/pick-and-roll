@@ -7,8 +7,8 @@ import { CourtLines } from '../components/CourtLines';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { RosterTable } from '../components/RosterTable';
+import { WayBack } from '../components/WayBack';
 import { formatDateTime } from '../lib/dates';
-import { readFromGame } from '../lib/fromGame';
 import {
   isInjured,
   sortPlayers,
@@ -22,6 +22,7 @@ import {
 import { useLoad } from '../lib/useLoad';
 import { useNow } from '../lib/useNow';
 import { useVisibleRefresh } from '../lib/useVisibleRefresh';
+import { readWayBack, type WayBackState } from '../lib/wayBack';
 
 export const TEAM_REFRESH_MS = 5 * 60_000;
 const DAY_MS = 24 * 60 * 60_000;
@@ -38,7 +39,7 @@ export function TeamPage() {
       <title>{`${data?.team.name ?? 'Team'} | Pick & Roll`}</title>
       <div className="hero hero-team">
         <CourtLines />
-        <WayBack />
+        <WayBack to="/teams" label="All teams" />
         {data && (
           <>
             <h1>{data.team.name}</h1>
@@ -83,16 +84,6 @@ export function TeamPage() {
   );
 }
 
-function WayBack() {
-  const from = readFromGame(useLocation().state);
-  return (
-    <nav className="way-back" aria-label="Back">
-      {from && <Link to={from.path}>Back to {from.label}</Link>}
-      <Link to="/teams">All teams</Link>
-    </nav>
-  );
-}
-
 function Roster({ data }: { data: TeamPageData }) {
   const location = useLocation();
   const [params, setParams] = useSearchParams();
@@ -108,6 +99,11 @@ function Roster({ data }: { data: TeamPageData }) {
     direction,
   );
   const order = `by ${column.name}, ${direction === 'desc' ? 'highest' : 'lowest'} first`;
+
+  const toBot: WayBackState = {
+    fromGame: readWayBack(location.state).fromGame,
+    fromTeam: { path: location.pathname + location.search, label: data.team.name },
+  };
 
   function change(changes: Record<string, string | null>) {
     const next = new URLSearchParams(params);
@@ -167,7 +163,13 @@ function Roster({ data }: { data: TeamPageData }) {
             statsLoaded={stats_updated_at !== null}
           />
         )}
-        <p className="roster-edge">The Sixth Man doesn't look at injuries, so this is your edge.</p>
+        <p className="roster-edge">
+          The{' '}
+          <Link to="/bot" state={toBot}>
+            Sixth Man
+          </Link>{' '}
+          doesn't look at injuries, so this is your edge.
+        </p>
       </section>
       <p className="fine-print">
         Averages are per game this season
@@ -175,7 +177,7 @@ function Roster({ data }: { data: TeamPageData }) {
           ? `, updated ${formatDateTime(stats_updated_at)}.`
           : ', and none have loaded yet.'}
       </p>
-      <WayBack />
+      <WayBack to="/teams" label="All teams" />
     </>
   );
 }
