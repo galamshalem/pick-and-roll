@@ -16,7 +16,7 @@ it('keeps players without stats last in both directions', () => {
 it('puts a missing percentage after every number, never at zero', () => {
   for (const direction of ['asc', 'desc'] as const) {
     expect(names('three_point_pct', direction).slice(-4)).toEqual([
-      'Rafael Quint',
+      "R.J. D'Arville",
       'Will Hart',
       'Pavel Zima',
       'Desmond Bright',

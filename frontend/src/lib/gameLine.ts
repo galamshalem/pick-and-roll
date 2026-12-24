@@ -1,0 +1,53 @@
+import type { Game } from '../api/types';
+import { formatTipoff } from './dates';
+
+/** `open`: a pick can still be made. */
+export type LineTone = 'open' | 'plain' | 'correct' | 'wrong';
+
+export interface GameLine {
+  /** The time, or the state and the score with the away team first. */
+  state: string;
+  mine: { text: string; tone: LineTone } | null;
+}
+
+/** The one line on a game box. It must never use `game.bot`: the boxes give nothing away. */
+export function gameLine(game: Game, now: number): GameLine {
+  const { status, pick } = game;
+  const picked = pick && plain(`Picked ${game[pick.side].abbreviation}`);
+
+  switch (status) {
+    case 'scheduled': {
+      const isDue = Date.parse(game.tipoff_at) <= now;
+      return {
+        state: isDue ? 'Due to start' : formatTipoff(game.tipoff_at, game.date),
+        mine: picked ?? { text: 'Not picked', tone: isDue ? 'plain' : 'open' },
+      };
+    }
+    case 'live':
+      return { state: `Live${score(game)}`, mine: picked ?? plain('No pick') };
+    case 'final':
+      return {
+        state: `Final${score(game)}`,
+        mine: picked ? result(game, picked) : plain('No pick'),
+      };
+    case 'postponed':
+      return { state: 'Postponed', mine: picked };
+    case 'cancelled':
+      return { state: 'Cancelled', mine: picked && plain('Pick void') };
+  }
+}
+
+function plain(text: string): GameLine['mine'] {
+  return { text, tone: 'plain' };
+}
+
+function score({ away_score, home_score }: Game): string {
+  return away_score === null || home_score === null ? '' : ` ${away_score}-${home_score}`;
+}
+
+function result({ pick }: Game, picked: GameLine['mine']): GameLine['mine'] {
+  if (pick?.result === 'correct') return { text: 'Correct', tone: 'correct' };
+  if (pick?.result === 'wrong') return { text: 'Wrong', tone: 'wrong' };
+  // Not scored yet, or void.
+  return pick?.result === 'void' ? plain('Pick void') : picked;
+}

@@ -2,13 +2,14 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { describeError } from '../api/errors';
 import { ErrorNotice } from '../components/ErrorNotice';
-import { GameCard } from '../components/GameCard';
+import { DayNotes } from '../components/DayNotes';
+import { GameBox } from '../components/GameBox';
 import { useLayout } from '../components/useLayout';
 import { Loading } from '../components/Loading';
-import { PointsGuide } from '../components/PointsGuide';
-import { formatGameDate, isGameDate, shiftGameDate, userTimeZone } from '../lib/dates';
+import { formatGameDate, isGameDate, shiftGameDate } from '../lib/dates';
 import { useGameDay } from '../lib/useGameDay';
 import { useNow } from '../lib/useNow';
+import { dayPath } from '../lib/wayBack';
 
 export function TonightPage() {
   const [params] = useSearchParams();
@@ -30,8 +31,8 @@ export function TonightPage() {
 }
 
 function GameDayView({ date }: { date: string | null }) {
-  const { day, error, refresh, replaceGame } = useGameDay(date);
-  const { choices, choose, today, setToday } = useLayout();
+  const { day, error, refresh } = useGameDay(date);
+  const { today, setToday } = useLayout();
   const now = useNow(10_000);
 
   const serverToday = date === null ? day?.date : undefined;
@@ -39,20 +40,20 @@ function GameDayView({ date }: { date: string | null }) {
     if (serverToday) setToday(serverToday);
   }, [serverToday, setToday]);
 
-  // Coming back from a team page: return to the card the user left, once.
+  // Coming back from a game: return to the box the user left, once.
   const { hash, key } = useLocation();
   const handledKey = useRef<string | null>(null);
   useEffect(() => {
     if (!day || !hash || handledKey.current === key) return;
     handledKey.current = key;
-    const card = document.getElementById(hash.slice(1));
-    card?.focus({ preventScroll: true });
-    card?.scrollIntoView({ block: 'start' });
+    const box = document.getElementById(hash.slice(1));
+    box?.focus({ preventScroll: true });
+    box?.scrollIntoView({ block: 'center' });
   }, [day, hash, key]);
 
   const shown = date ?? day?.date ?? null;
   const title = date === null ? 'Tonight' : formatGameDate(date);
-  const linkTo = (target: string) => (target === today ? '/' : `/?date=${target}`);
+  const linkTo = (target: string) => dayPath(target, today);
 
   return (
     <>
@@ -92,31 +93,15 @@ function GameDayView({ date }: { date: string | null }) {
         </div>
       )}
       {day && day.games.length > 0 && (
-        <>
-          <div className="cards">
-            {day.games.map((game, index) => (
-              <GameCard
-                key={game.id}
-                game={game}
-                isFirst={index < 2}
-                now={now}
-                choice={choices[game.id] ?? null}
-                onChoose={(side) => choose(game.id, side)}
-                onGame={replaceGame}
-              />
-            ))}
-          </div>
-        </>
+        <ul className="game-grid" aria-label="Games">
+          {day.games.map((game, index) => (
+            <li key={game.id}>
+              <GameBox game={game} now={now} isFirst={index < 6} />
+            </li>
+          ))}
+        </ul>
       )}
-      <div className="painted">
-        {day && day.games.length > 0 && (
-          <p>
-            Tip-off times are in your time zone ({userTimeZone()}). Game days follow US Eastern
-            time.
-          </p>
-        )}
-        <PointsGuide />
-      </div>
+      <DayNotes showsTimes={day !== undefined && day.games.length > 0} />
     </>
   );
 }

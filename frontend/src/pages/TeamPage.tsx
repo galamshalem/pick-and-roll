@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { getTeam } from '../api/client';
 import { ApiError, describeError } from '../api/errors';
@@ -9,6 +9,7 @@ import { TeamLogo } from '../components/RoundImage';
 import { RosterTable } from '../components/RosterTable';
 import { WayBack } from '../components/WayBack';
 import { formatDateTime } from '../lib/dates';
+import { matchesName, searchWords } from '../lib/playerSearch';
 import {
   isInjured,
   sortPlayers,
@@ -95,11 +96,18 @@ function Roster({ data }: { data: TeamPageData }) {
   const column = STATS.find(({ key }) => key === params.get('sort')) ?? STATS[0]!;
   const direction: Direction = params.get('dir') === 'asc' ? 'asc' : 'desc';
   const onlyInjured = params.get('show') === 'injured';
+  const query = params.get('q') ?? '';
+  const words = searchWords(query);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const found = players.filter((player) => matchesName(player, words));
+  const listed = onlyInjured ? players.filter(isInjured) : players;
   const shown = sortPlayers(
-    onlyInjured ? players.filter(isInjured) : players,
+    listed.filter((player) => found.includes(player)),
     column.key,
     direction,
   );
+  const isFiltered = onlyInjured || words.length > 0;
   const order = `by ${column.name}, ${direction === 'desc' ? 'highest' : 'lowest'} first`;
 
   const toBot: WayBackState = {
@@ -127,6 +135,15 @@ function Roster({ data }: { data: TeamPageData }) {
       <section className="board" aria-label="Players">
         <InjuryReport updatedAt={injuries_updated_at} />
         <div className="roster-controls">
+          <input
+            ref={searchRef}
+            type="search"
+            aria-label="Find a player"
+            placeholder="Find a player"
+            autoComplete="off"
+            value={query}
+            onChange={({ target }) => change({ q: target.value || null })}
+          />
           <label className="check">
             <input
               type="checkbox"
@@ -149,11 +166,39 @@ function Roster({ data }: { data: TeamPageData }) {
         </div>
         <p className="roster-order" role="status">
           {shown.length > 0
-            ? `${onlyInjured ? `${shown.length} of ${players.length} players. ` : ''}Sorted ${order}.`
-            : injuries_updated_at === null
-              ? "No injury report has loaded, so we can't say who is out."
-              : 'Nobody is listed as out or questionable.'}
+            ? `${isFiltered ? `${shown.length} of ${players.length} players. ` : ''}Sorted ${order}.`
+            : listed.length > 0
+              ? `No player ${onlyInjured ? 'out or questionable ' : ''}matches “${query.trim()}”.`
+              : injuries_updated_at === null
+                ? "No injury report has loaded, so we can't say who is out."
+                : 'Nobody is listed as out or questionable.'}
         </p>
+        {shown.length === 0 && words.length > 0 && (
+          <div className="roster-empty">
+            {found.length > 0 && (
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  change({ show: null });
+                  searchRef.current?.focus();
+                }}
+              >
+                Search the whole team
+              </button>
+            )}
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                change({ q: null });
+                searchRef.current?.focus();
+              }}
+            >
+              Clear search
+            </button>
+          </div>
+        )}
         {shown.length > 0 && (
           <RosterTable
             players={shown}

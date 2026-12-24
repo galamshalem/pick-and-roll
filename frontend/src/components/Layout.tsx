@@ -14,7 +14,7 @@ export function Layout() {
   const [problem, setProblem] = useState<string | null>(null);
 
   // A link to another page starts at its top. Going back is left to the browser, and an address
-  // with a #game is handled by the Tonight page.
+  // with a #game is handled by the day's page.
   const { pathname, hash } = useLocation();
   const navigation = useNavigationType();
   const mainRef = useRef<HTMLElement>(null);

@@ -86,6 +86,11 @@ export async function findCard(name: string) {
   return within(await screen.findByRole('article', { name }));
 }
 
+/** The box of a game on the day page, by the names of its teams in order. */
+export function findBox(away: string, home: string) {
+  return screen.findByRole('link', { name: new RegExp(`^${away},.*vs ?${home},`) });
+}
+
 export async function passTime(ms: number) {
   await act(() => vi.advanceTimersByTimeAsync(ms));
 }

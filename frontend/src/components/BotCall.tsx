@@ -1,13 +1,13 @@
 import { Link } from 'react-router';
 import type { Game } from '../api/types';
 import { formatChances } from '../lib/game';
-import { useLinkFromGame } from '../lib/wayBack';
+import { fromGame } from '../lib/wayBack';
 
 /** The bot's side of the card. Only shown once the server may reveal it. */
 export function BotCall({ game }: { game: Game }) {
   const { bot, pick, winner } = game;
   const reportLink = (
-    <Link className="bot-link" to="/bot" {...useLinkFromGame(game)}>
+    <Link className="bot-link" to="/bot" {...fromGame(game)}>
       How good is the Sixth Man?
     </Link>
   );

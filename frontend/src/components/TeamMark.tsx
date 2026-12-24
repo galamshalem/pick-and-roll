@@ -7,14 +7,13 @@ interface Props {
   isMyPick: boolean;
   isBotPick: boolean;
   isWinner: boolean;
-  isFirst: boolean;
 }
 
 /** One team on a card. A picked team is circled, as on a coach's board, and also labelled. */
-export function TeamMark({ team, score, isMyPick, isBotPick, isWinner, isFirst }: Props) {
+export function TeamMark({ team, score, isMyPick, isBotPick, isWinner }: Props) {
   return (
     <span className="team">
-      <TeamHead team={team} isCircled={isMyPick} isFirst={isFirst} />
+      <TeamHead team={team} isCircled={isMyPick} />
       <span className="team-name">{team.name}</span>
       <span className="team-record">
         <span className="visually-hidden">Record: </span>
@@ -38,11 +37,11 @@ export function TeamMark({ team, score, isMyPick, isBotPick, isWinner, isFirst }
 }
 
 /** Logo and abbreviation. The ring goes around the letters only, clear of the round logo. */
-export function TeamHead(props: { team: Team; isCircled: boolean; isFirst: boolean }) {
-  const { team, isCircled, isFirst } = props;
+export function TeamHead(props: { team: Team; isCircled: boolean }) {
+  const { team, isCircled } = props;
   return (
     <span className="team-head">
-      <TeamLogo team={team} lazy={!isFirst} />
+      <TeamLogo team={team} lazy={false} />
       <span className="team-code" aria-hidden="true">
         {team.abbreviation}
         {isCircled && <PickRing />}

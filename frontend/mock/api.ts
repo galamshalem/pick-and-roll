@@ -45,6 +45,8 @@ interface MockGame {
   /** When a played game becomes final. */
   end: number;
   offCourt?: 'postponed' | 'cancelled';
+  /** A late start: past tip-off and closed for picks, but not live yet. */
+  liveAt?: number;
   neutral?: boolean;
   home: string;
   away: string;
@@ -87,7 +89,7 @@ const TEAMS: Record<string, [string, string, number, number]> = {
   PHX: ['21', 'Phoenix Suns', 16, 13],
   POR: ['22', 'Portland Trail Blazers', 10, 19],
   UTAH: ['26', 'Utah Jazz', 6, 23],
-  // The schedule below uses the first 16. These only have team pages.
+  // The older days below use the first 16.
   ATL: ['1', 'Atlanta Hawks', 15, 15],
   NO: ['3', 'New Orleans Pelicans', 8, 22],
   CLE: ['5', 'Cleveland Cavaliers', 18, 12],
@@ -298,7 +300,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       if (account.picks.has(game.id)) {
         return failure(409, 'already_picked', 'You already picked this game.');
       }
-      if (statusAt(game, now()) !== 'scheduled') {
+      if (statusAt(game, now()) !== 'scheduled' || now() >= game.tipoff) {
         return failure(409, 'game_locked', 'This game is locked.');
       }
       account.picks.set(game.id, { side, lockedAt: now() });
@@ -394,6 +396,14 @@ function buildSchedule(now: number): MockGame[] {
     end: now + 8 * HOUR,
     highRated: 'underdog',
   });
+  // The box of every other game: a right and a wrong pick, a pick ahead, a late start, a cancellation.
+  add('t-correct', 0, now - 4.5 * HOUR, ['DET', 'IND'], [99, 121], 0.21, { demoPick: 'away' });
+  add('t-wrong', 0, now - 3.5 * HOUR, ['TOR', 'CLE'], [103, 110], 0.6, { demoPick: 'home' });
+  add('t-due', 0, now - 4 * MINUTE, ['BKN', 'ORL'], [112, 98], 0.81, {
+    liveAt: now + 30 * MINUTE,
+  });
+  add('t-picked', 0, soon(100), ['HOU', 'MEM'], [106, 117], 0.34, { demoPick: 'away' });
+  add('t-cancelled', 0, soon(140), ['WSH', 'CHA'], [0, 0], 0.7, { offCourt: 'cancelled' });
   // Tips off two minutes after the start and is final three minutes later.
   add('t-soon', 0, soon(2), ['DAL', 'OKC'], [104, 108], 0.97, { end: soon(2) + 3 * MINUTE });
   add('t-scheduled', 0, soon(90), ['LAL', 'GS'], [112, 115], 0.51);
@@ -450,7 +460,7 @@ function forecast(
 
 function statusAt(game: MockGame, now: number): Game['status'] {
   if (game.offCourt) return game.offCourt;
-  if (now < game.tipoff) return 'scheduled';
+  if (now < (game.liveAt ?? game.tipoff)) return 'scheduled';
   return now < game.end ? 'live' : 'final';
 }
 

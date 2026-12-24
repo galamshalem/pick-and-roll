@@ -1,7 +1,9 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import type { MockResponse } from '../../mock/api';
+import type { GameDay } from '../api/types';
 import {
-  findCard,
+  findBox,
+  goBack,
   location,
   openApp,
   passTime,
@@ -17,7 +19,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-const LAKERS_WARRIORS = 'Los Angeles Lakers at Golden State Warriors';
+const LAKERS_WARRIORS = ['Los Angeles Lakers', 'Golden State Warriors'] as const;
+const day = () => server.send({ method: 'GET', url: '/games' }).body as GameDay;
+const grid = () => screen.findByRole('list', { name: 'Games' });
 
 function setVisibility(state: DocumentVisibilityState) {
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
@@ -38,7 +42,7 @@ describe('choosing the day', () => {
     await user.click(await screen.findByRole('link', { name: 'Next day' }));
     expect(location()).toBe('/?date=2026-12-25');
     expect(await screen.findByRole('heading', { name: 'Friday, December 25' })).toBeInTheDocument();
-    await findCard('Boston Celtics at Philadelphia 76ers');
+    await findBox('Boston Celtics', 'Philadelphia 76ers');
 
     // The day before tomorrow is today, which has the plain address.
     await user.click(screen.getByRole('link', { name: 'Previous day' }));
@@ -72,7 +76,7 @@ describe('choosing the day', () => {
     await act(async () =>
       answerLate(server.send({ method: 'GET', url: '/games?date=2026-12-25' })),
     );
-    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Games' })).not.toBeInTheDocument();
   });
 
   it('shows a retry when the games fail to load, never the response body', async () => {
@@ -84,266 +88,131 @@ describe('choosing the day', () => {
     expect(document.body).not.toHaveTextContent('secret');
     server.intercept = null;
     await user.click(screen.getByRole('button', { name: 'Try again' }));
-    await findCard(LAKERS_WARRIORS);
+    await findBox(...LAKERS_WARRIORS);
   });
 });
 
-describe('every kind of game', () => {
-  it('shows live, postponed and tip-off time today', async () => {
+describe('a game box', () => {
+  it('shows both teams with their records, the away team first', async () => {
     openApp('/');
-    const live = await findCard('Chicago Bulls at Milwaukee Bucks');
-    expect(live.getByText('Live')).toBeInTheDocument();
-    expect(live.getByText(/You didn't pick this game, and it has started/)).toBeInTheDocument();
-    expect(live.getByRole('region', { name: "The Sixth Man's pick" })).toHaveTextContent(
-      'The Sixth Man picks Milwaukee Bucks58%',
+    const box = await findBox('New York Knicks', 'Boston Celtics');
+    expect(box).toHaveTextContent(
+      /^New York Knicks, 19-10 vs Boston Celtics, 21-8\. Live \d+-\d+ ·, Picked NY$/,
     );
+    expect(box).toHaveAttribute('href', '/games/t-live-picked');
+    expect(within(await grid()).getAllByRole('link')).toHaveLength(13);
+  });
 
-    const postponed = await findCard('Utah Jazz at Minnesota Timberwolves');
-    expect(postponed.getByText('Postponed')).toBeInTheDocument();
-    expect(postponed.queryByRole('radio')).not.toBeInTheDocument();
-
+  it.each([
     // 9:30 PM in New York is the next morning in the test's time zone.
-    const scheduled = await findCard(LAKERS_WARRIORS);
-    expect(scheduled.getByText(/^Fri, Dec 25, (4:30 AM|04:30)$/)).toBeInTheDocument();
-    expect(await findCard('San Antonio Spurs vs Phoenix Suns')).toBeTruthy();
+    ['Los Angeles Lakers', 'Golden State Warriors', /Fri (4:30 AM|04:30) ·, Not picked$/],
+    ['Houston Rockets', 'Memphis Grizzlies', /Fri (4:40 AM|04:40) ·, Picked HOU$/],
+    ['Brooklyn Nets', 'Orlando Magic', /Due to start ·, Not picked$/],
+    ['Chicago Bulls', 'Milwaukee Bucks', /Live \d+-\d+ ·, No pick$/],
+    ['Miami Heat', 'Philadelphia 76ers', /Final 105-97 ·, No pick$/],
+    ['Detroit Pistons', 'Indiana Pacers', /Final 121-99 ·, Correct$/],
+    ['Toronto Raptors', 'Cleveland Cavaliers', /Final 110-103 ·, Wrong$/],
+    ['Utah Jazz', 'Minnesota Timberwolves', /\. Postponed$/],
+    ['Washington Wizards', 'Charlotte Hornets', /\. Cancelled$/],
+  ])('says in one line how %s and %s stand', async (away, home, line) => {
+    openApp('/');
+    expect(await findBox(away, home)).toHaveTextContent(line);
   });
 
-  it('shows results with the points the server gave', async () => {
-    openApp('/?date=2026-12-23');
-    const correct = await findCard('Chicago Bulls at Boston Celtics');
-    expect(correct.getByText('Correct')).toBeInTheDocument();
-    expect(correct.getByText('+10 points')).toBeInTheDocument();
-
-    const upset = await findCard('Dallas Mavericks at Minnesota Timberwolves');
-    expect(upset.getByText('+15 points')).toBeInTheDocument();
-    expect(upset.getByRole('list', { name: 'Points' })).toHaveTextContent(
-      'Correct pick +10Upset bonus +5',
+  it('marks only the games that can still be picked', async () => {
+    openApp('/');
+    await grid();
+    const marked = [...document.querySelectorAll('.box-mine-open')].map((mark) =>
+      mark.closest('a'),
     );
-    expect(upset.getByText('The Sixth Man was wrong.')).toBeInTheDocument();
+    expect(marked.map((box) => box?.id)).toEqual([
+      'game-t-soon',
+      'game-t-scheduled',
+      'game-t-no-forecast',
+      'game-t-neutral',
+    ]);
+  });
 
-    const heat = await findCard('Philadelphia 76ers at New York Knicks');
-    expect(heat.getByRole('list', { name: 'Points' })).toHaveTextContent('Heat Check +2');
-
-    const wrong = await findCard('Oklahoma City Thunder at San Antonio Spurs');
-    expect(wrong.getByText('Wrong')).toBeInTheDocument();
-    expect(wrong.getByText('0 points')).toBeInTheDocument();
-
-    const noForecast = await findCard('Portland Trail Blazers at Phoenix Suns');
-    expect(noForecast.getByText(/had no forecast for this game/)).toBeInTheDocument();
-
-    const postponed = await findCard('Miami Heat at Milwaukee Bucks');
-    expect(postponed.getByText(/Your pick stands/)).toBeInTheDocument();
-    const cancelled = await findCard('Golden State Warriors at Los Angeles Lakers');
-    expect(cancelled.getByText('Void')).toBeInTheDocument();
+  it("never gives the bot's pick away, before or after my own pick", async () => {
+    // The same day with the bot on one side, on the other, and without the bot.
+    const boxes = [];
+    for (const side of ['home', 'away', null] as const) {
+      const { date, games } = day();
+      const bot = side && { side, home_win_probability: 0.9, reasons: ['A telling reason.'] };
+      server.intercept = (name) =>
+        name === 'GET /games'
+          ? { status: 200, body: { date, games: games.map((game) => ({ ...game, bot })) } }
+          : undefined;
+      const { unmount } = openApp('/');
+      boxes.push((await grid()).outerHTML);
+      unmount();
+    }
+    expect(boxes[1]).toBe(boxes[0]);
+    expect(boxes[2]).toBe(boxes[0]);
+    expect(boxes[0]).not.toMatch(/sixth man|bot|telling|90%/i);
   });
 });
 
-describe('locking a pick', () => {
-  it('needs a team first, then locks it and reveals the bot', async () => {
-    const { user } = openApp('/');
-    const card = await findCard(LAKERS_WARRIORS);
-    expect(card.getByRole('button', { name: 'Lock in' })).toBeDisabled();
-    expect(card.queryByRole('region')).not.toBeInTheDocument();
+describe('from a box to its game and back', () => {
+  it.each(['/', '/?date=2026-12-23'])('returns to the same box at %s', async (url) => {
+    const teams: readonly [string, string] =
+      url === '/' ? LAKERS_WARRIORS : ['Chicago Bulls', 'Boston Celtics'];
+    const { user } = openApp(url);
+    await user.click(await findBox(...teams));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: teams.join(' at ') }),
+    ).toBeInTheDocument();
 
-    await user.click(card.getByRole('radio', { name: /Los Angeles Lakers/ }));
-    expect(card.getByText(/Lock in is final/)).toBeInTheDocument();
-    expect(server.game('t-scheduled').pick).toBeNull();
-
-    await user.click(card.getByRole('button', { name: 'Lock in Los Angeles Lakers' }));
-    const verdict = await card.findByText('You locked in Los Angeles Lakers');
-    expect(server.game('t-scheduled').pick?.side).toBe('away');
-    expect(card.queryByRole('radio')).not.toBeInTheDocument();
-    expect(card.getByRole('list', { name: 'Reasons' })).toHaveTextContent('higher rating');
-    expect(card.getByText('You are going against the Sixth Man.')).toBeInTheDocument();
-    // The button is gone, so focus moves to the result.
-    expect(verdict.closest('[tabindex="-1"]')).toHaveFocus();
+    await user.click(screen.getByRole('link', { name: /^Back to/ }));
+    expect(location()).toBe(url);
+    const box = await findBox(...teams);
+    await waitFor(() => expect(box).toHaveFocus());
   });
 
-  it('works with the keyboard', async () => {
+  it("finds the box again with the browser's Back button", async () => {
     const { user } = openApp('/');
-    const card = await findCard(LAKERS_WARRIORS);
-    act(() => card.getByRole('radio', { name: /Lakers/ }).focus());
-    await user.keyboard('{ArrowRight}');
-    expect(card.getByRole('radio', { name: /Warriors/ })).toBeChecked();
-    await user.tab();
-    await user.keyboard('{Enter}');
-    expect(await card.findByText('You locked in Golden State Warriors')).toBeInTheDocument();
+    await user.click(await findBox(...LAKERS_WARRIORS));
+    await screen.findByRole('article');
+    goBack();
+    const box = await findBox(...LAKERS_WARRIORS);
+    await waitFor(() => expect(box).toHaveFocus());
   });
 
-  it('sends one request while saving', async () => {
-    let answer = (_: MockResponse) => {};
+  it('shows a new pick on the box', async () => {
     const { user } = openApp('/');
-    const card = await findCard(LAKERS_WARRIORS);
-    await user.click(card.getByRole('radio', { name: /Lakers/ }));
-    server.intercept = (name) =>
-      name.endsWith('/pick') ? new Promise((resolve) => (answer = resolve)) : undefined;
-    await user.click(card.getByRole('button', { name: /Lock in/ }));
-    const button = card.getByRole('button', { name: 'Locking in…' });
-    expect(button).toBeDisabled();
-    await user.click(button);
-    expect(server.count('POST /games/t-scheduled/pick')).toBe(1);
-    await act(async () =>
-      answer(
-        server.send({ method: 'POST', url: '/games/t-scheduled/pick', body: { side: 'away' } }),
-      ),
-    );
-    expect(await card.findByText('You locked in Los Angeles Lakers')).toBeInTheDocument();
-  });
-
-  it('says when the bot will pick, and only calls the forecast missing once the game is on', async () => {
-    const { user } = openApp('/');
-    const card = await findCard('Portland Trail Blazers at Denver Nuggets');
-    await user.click(card.getByRole('radio', { name: /Denver/ }));
-    await user.click(card.getByRole('button', { name: /Lock in/ }));
-    expect(await card.findByText(/picks on game day. Its pick will appear here/)).toBeVisible();
-
-    await passTime(121 * 60_000);
-    expect(card.getByText('Live')).toBeInTheDocument();
-    expect(card.getByText('The Sixth Man had no forecast for this game.')).toBeInTheDocument();
-  });
-
-  it('explains a postponed game that the bot had not picked', async () => {
-    const postponed = { ...server.game('y-postponed'), bot: null };
-    server.intercept = (name) =>
-      name === 'GET /games'
-        ? { status: 200, body: { date: TODAY, games: [postponed] } }
-        : undefined;
-    openApp('/');
-    const card = await findCard('Miami Heat at Milwaukee Bucks');
-    expect(card.getByText(/This game needs a new date first/)).toBeInTheDocument();
-  });
-
-  it('reminds the user of injuries only while there is a pick to make', async () => {
-    const { user } = openApp('/');
-    const hint = "The Sixth Man can't see injuries. You can:";
-    const card = await findCard(LAKERS_WARRIORS);
-    expect(card.getByText(hint)).toBeInTheDocument();
-    for (const name of [
-      'Chicago Bulls at Milwaukee Bucks',
-      'Miami Heat at Philadelphia 76ers',
-      'Utah Jazz at Minnesota Timberwolves',
-    ]) {
-      expect((await findCard(name)).queryByText(hint)).not.toBeInTheDocument();
-    }
-    await user.click(card.getByRole('radio', { name: /Lakers/ }));
-    await user.click(card.getByRole('button', { name: /Lock in/ }));
-    await card.findByText('You locked in Los Angeles Lakers');
-    expect(card.queryByText(hint)).not.toBeInTheDocument();
-  });
-
-  it('shows the first pick when another tab already locked one', async () => {
-    const { user } = openApp('/');
-    const card = await findCard(LAKERS_WARRIORS);
-    await user.click(card.getByRole('radio', { name: /Lakers/ }));
-    server.send({ method: 'POST', url: '/games/t-scheduled/pick', body: { side: 'home' } });
-
-    await user.click(card.getByRole('button', { name: /Lock in/ }));
-    expect(await card.findByRole('alert')).toHaveTextContent('The first one counts');
-    expect(card.getByText('You locked in Golden State Warriors')).toBeInTheDocument();
-  });
-
-  it('explains a game that closed before the pick arrived', async () => {
-    const { user } = openApp('/');
-    const card = await findCard('Dallas Mavericks at Oklahoma City Thunder');
-    await user.click(card.getByRole('radio', { name: /Dallas/ }));
-    // Past tip-off, before the page has refreshed itself.
-    vi.setSystemTime(Date.now() + 2.5 * 60_000);
-    await user.click(card.getByRole('button', { name: /Lock in/ }));
-    expect(await card.findByRole('alert')).toHaveTextContent("your pick wasn't saved");
-    expect(card.getByText('Live')).toBeInTheDocument();
-    expect(card.queryByRole('radio')).not.toBeInTheDocument();
-  });
-
-  it('finds out whether the pick was saved when the answer is lost', async () => {
-    const { user } = openApp('/');
-    const card = await findCard(LAKERS_WARRIORS);
-    await user.click(card.getByRole('radio', { name: /Lakers/ }));
-    server.intercept = (name) => {
-      if (!name.endsWith('/pick')) return undefined;
-      server.send({ method: 'POST', url: '/games/t-scheduled/pick', body: { side: 'away' } });
-      return 'offline';
-    };
-    await user.click(card.getByRole('button', { name: /Lock in/ }));
-    expect(await card.findByText('You locked in Los Angeles Lakers')).toBeInTheDocument();
-    expect(card.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
-  it('says it is unsure when the server stays away, and can check again', async () => {
-    const { user } = openApp('/');
-    const card = await findCard(LAKERS_WARRIORS);
-    await user.click(card.getByRole('radio', { name: /Lakers/ }));
-    server.intercept = () => 'offline';
-    await user.click(card.getByRole('button', { name: /Lock in/ }));
-    expect(await card.findByRole('alert')).toHaveTextContent(
-      "we don't know if your pick was saved",
-    );
-
-    server.intercept = null;
-    await user.click(card.getByRole('button', { name: 'Check the game' }));
-    await waitFor(() => expect(card.queryByRole('alert')).not.toBeInTheDocument());
-    expect(card.getByRole('radio', { name: /Lakers/ })).toBeChecked();
+    await user.click(await findBox(...LAKERS_WARRIORS));
+    await user.click(await screen.findByRole('radio', { name: /Lakers/ }));
+    await user.click(screen.getByRole('button', { name: /Lock in/ }));
+    await screen.findByText('You locked in Los Angeles Lakers');
+    expect(location()).toBe('/games/t-scheduled');
+    await user.click(screen.getByRole('link', { name: 'Back to tonight' }));
+    expect(await findBox(...LAKERS_WARRIORS)).toHaveTextContent('Picked LAL');
   });
 });
 
 describe('refreshing', () => {
-  it('follows a game from tip-off to the final and keeps an unlocked choice', async () => {
-    const { user } = openApp('/');
-    const later = await findCard(LAKERS_WARRIORS);
-    await user.click(later.getByRole('radio', { name: /Lakers/ }));
-    const soon = await findCard('Dallas Mavericks at Oklahoma City Thunder');
-    await user.click(soon.getByRole('radio', { name: /Dallas/ }));
-    await user.click(soon.getByRole('button', { name: /Lock in/ }));
-    await soon.findByText('You locked in Dallas Mavericks');
-
-    await passTime(2.5 * 60_000);
-    expect(soon.getByText('Live')).toBeInTheDocument();
-    await passTime(3 * 60_000);
-    expect(soon.getByText('Final')).toBeInTheDocument();
-    expect(soon.getByText('+15 points')).toBeInTheDocument();
-    expect(later.getByRole('radio', { name: /Lakers/ })).toBeChecked();
-  });
-
-  it('keeps an unlocked choice when visiting another page', async () => {
-    const { user } = openApp('/');
-    const card = await findCard(LAKERS_WARRIORS);
-    await user.click(card.getByRole('radio', { name: /Lakers/ }));
-    await user.click(screen.getByRole('link', { name: 'My picks' }));
-    await user.click(await screen.findByRole('link', { name: 'Tonight' }));
-    const again = await findCard(LAKERS_WARRIORS);
-    expect(again.getByRole('radio', { name: /Lakers/ })).toBeChecked();
-  });
-
-  it('warns that tip-off has passed before the server says so', async () => {
+  it('follows a game from tip-off to the final', async () => {
     openApp('/');
-    const card = await findCard('Dallas Mavericks at Oklahoma City Thunder');
+    const soon = await findBox('Dallas Mavericks', 'Oklahoma City Thunder');
+    expect(soon).toHaveTextContent('Not picked');
+    await passTime(2.5 * 60_000);
+    expect(soon).toHaveTextContent('Live');
+    await passTime(3 * 60_000);
+    expect(soon).toHaveTextContent('Final 108-104');
+  });
+
+  it('keeps the last games when a refresh fails, and stays honest about the time', async () => {
+    openApp('/');
+    const soon = await findBox('Dallas Mavericks', 'Oklahoma City Thunder');
     server.intercept = (name) => (name === 'GET /games' ? 'offline' : undefined);
     await passTime(2.5 * 60_000);
-    expect(card.getByText(/Tip-off time has passed/)).toBeInTheDocument();
-    // The last good games stay on screen.
+    expect(soon).toHaveTextContent('Due to start');
     expect(screen.getByText(/These games may be out of date/)).toBeInTheDocument();
-  });
-
-  it("shows the bot's pick when it arrives, and keeps an unlocked choice", async () => {
-    const { user } = openApp('/?date=2026-12-25');
-    const waiting = await findCard('Minnesota Timberwolves at Oklahoma City Thunder');
-    expect(waiting.getByText(/picks on game day/)).toBeInTheDocument();
-    const other = await findCard('Boston Celtics at Philadelphia 76ers');
-    await user.click(other.getByRole('radio', { name: /Boston/ }));
-
-    await passTime(2 * 60_000);
-    expect(waiting.getByRole('region', { name: "The Sixth Man's pick" })).toHaveTextContent(
-      'picks Oklahoma City Thunder62%',
-    );
-    expect(other.getByRole('radio', { name: /Boston/ })).toBeChecked();
-    // Once it is there, the day is quiet again.
-    const before = server.count('GET /games?date=2026-12-25');
-    await passTime(10 * 60_000);
-    expect(server.count('GET /games?date=2026-12-25')).toBe(before);
   });
 
   it('stops while the tab is hidden and catches up when it is shown', async () => {
     openApp('/');
-    await findCard(LAKERS_WARRIORS);
+    await grid();
     setVisibility('hidden');
     const before = server.count('GET /games');
     await passTime(2 * 60_000);
@@ -354,24 +223,9 @@ describe('refreshing', () => {
 
   it('does not poll a day where nothing is happening', async () => {
     openApp('/?date=2026-12-27');
-    await findCard('Oklahoma City Thunder at New York Knicks');
+    await findBox('Oklahoma City Thunder', 'New York Knicks');
     await passTime(5 * 60_000);
     expect(server.count('GET /games?date=2026-12-27')).toBe(1);
-  });
-
-  it('does not let an older refresh undo a pick', async () => {
-    const { user } = openApp('/');
-    const card = await findCard(LAKERS_WARRIORS);
-    await user.click(card.getByRole('radio', { name: /Lakers/ }));
-    const old = server.send({ method: 'GET', url: '/games' });
-    let answerLate = (_: MockResponse) => {};
-    server.intercept = (name) =>
-      name === 'GET /games' ? new Promise((resolve) => (answerLate = resolve)) : undefined;
-    await passTime(31_000);
-    await user.click(card.getByRole('button', { name: /Lock in/ }));
-    await card.findByText('You locked in Los Angeles Lakers');
-    await act(async () => answerLate(old));
-    expect(card.getByText('You locked in Los Angeles Lakers')).toBeInTheDocument();
   });
 });
 

@@ -45,17 +45,34 @@ export function formatGameDate(
   return GAME_DATE_FORMATS[style].format(Date.parse(`${date}T00:00:00Z`));
 }
 
-/** A moment in the user's time zone. English words, but the user's own 12 or 24 hour clock. */
+/** English words, but the user's own 12 or 24 hour clock. */
+function userHourCycle() {
+  return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle;
+}
+
+/** A moment in the user's time zone. */
 export function formatDateTime(iso: string, { weekday = true } = {}): string {
-  const { hourCycle } = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions();
   return new Intl.DateTimeFormat('en-US', {
     weekday: weekday ? 'short' : undefined,
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-    hourCycle,
+    hourCycle: userHourCycle(),
   }).format(new Date(iso));
+}
+
+/** Tip-off in the user's time zone, with the weekday only when it isn't the game day's own date. */
+export function formatTipoff(iso: string, gameDate: string): string {
+  const tipoff = new Date(iso);
+  const time = new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hourCycle: userHourCycle(),
+  }).format(tipoff);
+  // The Canadian format is YYYY-MM-DD.
+  if (new Intl.DateTimeFormat('en-CA').format(tipoff) === gameDate) return time;
+  return `${new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(tipoff)} ${time}`;
 }
 
 export function userTimeZone(): string {

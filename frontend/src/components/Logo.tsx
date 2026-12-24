@@ -23,7 +23,9 @@ export function Logo({ tile = false }: { tile?: boolean }) {
           />
         </g>
       </svg>
-      Pick & Roll
+      <span>
+        Pick <span className="logo-and">&</span> Roll
+      </span>
     </span>
   );
 }

@@ -8,13 +8,12 @@ interface Props {
   choice: Side | null;
   saving: boolean;
   tipoffPassed: boolean;
-  isFirst: boolean;
   onChoose: (side: Side) => void;
   onLock: (side: Side) => void;
 }
 
 export function PickForm(props: Props) {
-  const { game, choice, saving, tipoffPassed, isFirst, onChoose, onLock } = props;
+  const { game, choice, saving, tipoffPassed, onChoose, onLock } = props;
   const name = useId();
   const hintId = useId();
 
@@ -37,7 +36,7 @@ export function PickForm(props: Props) {
               checked={choice === side}
               onChange={() => onChoose(side)}
             />
-            <TeamHead team={team} isCircled={choice === side} isFirst={isFirst} />
+            <TeamHead team={team} isCircled={choice === side} />
             <span className="team-name">{team.name}</span>
             <span className="team-record">
               <span className="visually-hidden">Record: </span>

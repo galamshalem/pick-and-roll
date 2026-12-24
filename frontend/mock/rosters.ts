@@ -144,10 +144,10 @@ function varied(now: number): Player[] {
       listed(now, 'out', 'Right knee surgery', 75),
     ),
     player('4', 'Jalen Okafor-Reyes', '7', 'G', averages(12.2, 9)),
-    player('5', 'Dominic Achterberg', null, 'F', averages(9.8, 16)),
+    player('5', 'Dominik Vučerić', null, 'F', averages(9.8, 16)),
     player('6', 'Sam Idowu', '23', null, averages(8.1, 3), listed(now, 'out', null, null)),
     player('7', 'Owen Tran', null, null, averages(6.4, 11), listed(now, 'unknown', null, null)),
-    player('8', 'Rafael Quint', '12', 'C', {
+    player('8', "R.J. D'Arville", '12', 'C', {
       ...averages(3.3, 20),
       three_point_pct: null,
       free_throw_pct: null,

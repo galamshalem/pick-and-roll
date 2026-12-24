@@ -136,6 +136,14 @@ main:focus {
   white-space: nowrap;
 }
 
+.logo-and {
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.85em;
+  font-stretch: 100%;
+  font-weight: 700;
+}
+
 .logo svg {
   width: auto;
   height: 2.25rem;
@@ -436,10 +444,148 @@ main:focus {
   cursor: not-allowed;
 }
 
-.cards {
+/* The games of a day. A column is as narrow as the longest word, "Timberwolves", allows. */
+.game-grid {
   display: grid;
-  gap: 1rem;
-  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.9rem), 1fr));
+  gap: 0.6rem;
+}
+
+.game-grid li {
+  display: grid;
+  min-width: 0;
+}
+
+.game-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.65rem 0.4rem 0.5rem;
+  border: 2px solid var(--board);
+  border-radius: var(--radius);
+  background: var(--board);
+  color: var(--ink);
+  container-type: inline-size;
+  text-decoration: none;
+}
+
+.game-box-open {
+  border-color: var(--neon-dark);
+}
+
+.game-box:hover {
+  border-color: var(--ink);
+  background: var(--board-shade);
+}
+
+.game-box:focus {
+  outline: 4px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.box-teams {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+/* Between the logos, so the names get the full width. */
+.box-versus {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  color: var(--ink-soft);
+  transform: translateX(-50%);
+}
+
+.box-team {
+  --round: 3rem;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.box-name {
+  margin-block: 0.4rem 0.15rem;
+  font-size: 0.94rem;
+  font-stretch: 62%;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* On one level for both teams, however long the names are. */
+.box-record {
+  margin-top: auto;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.box-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 0.25rem;
+  min-height: 2rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--board-edge);
+  margin-inline: -0.25rem;
+  font-size: 0.88rem;
+  font-stretch: 68%;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.box-mine {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.box-mine .result-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.box-mine-open {
+  padding: 0 0.3rem;
+  border: 1.5px solid var(--neon-dark);
+  border-radius: 6px;
+  background: var(--neon-tint);
+  font-weight: 700;
+}
+
+.box-mine-correct {
+  color: var(--good);
+}
+
+.box-mine-wrong {
+  color: var(--bad);
+}
+
+@container (min-width: 11rem) {
+  .box-name {
+    font-size: 1rem;
+    font-stretch: 75%;
+  }
+
+  .box-line {
+    font-size: 0.94rem;
+    font-stretch: 75%;
+  }
+}
+
+/* One column on the middle axis of the court, so the painted lines frame it evenly. */
+.game-page {
+  max-width: 40rem;
+  margin-inline: auto;
 }
 
 .card {
@@ -447,12 +593,6 @@ main:focus {
   min-width: 0;
   padding: 0.9rem 1rem 1.1rem;
   container-type: inline-size;
-  scroll-margin-top: 1rem;
-}
-
-.card:focus {
-  outline: 4px solid var(--ink);
-  outline-offset: 2px;
 }
 
 /* Team logos and player photos. The size is fixed, so nothing moves when they arrive. */
@@ -932,6 +1072,7 @@ fieldset:disabled .team-choice {
 }
 
 .pick-row {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6.5rem;
   gap: 0.35rem 0.75rem;
@@ -953,6 +1094,17 @@ fieldset:disabled .team-choice {
 .pick-when a {
   color: var(--ink);
   font-weight: 600;
+}
+
+/* The whole row leads to the game. */
+.pick-when a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.pick-row:hover {
+  background: var(--board-shade);
 }
 
 .pick-teams {
@@ -1096,6 +1248,15 @@ fieldset:disabled .team-choice {
   font-size: clamp(2.1rem, 10.5vw, 4rem);
 }
 
+.hero-game {
+  margin-bottom: 0.75rem;
+  padding: 0 0.75rem 0.75rem;
+}
+
+.hero-game h1 {
+  font-size: clamp(1.75rem, 8.75vw, 3.5rem);
+}
+
 .overview {
   margin-top: 0.25rem;
   font-size: 1.35rem;
@@ -1116,13 +1277,16 @@ fieldset:disabled .team-choice {
 
 .roster-controls {
   display: grid;
-  gap: 0.25rem;
+  grid-template-columns: minmax(0, 1fr) 7.75rem;
+  gap: 0.25rem 0.5rem;
   margin-top: 0.5rem;
 }
 
-/* On a phone only one group of averages fits, and this picks it. */
+/* Search and filter share a row, so a phone still shows the first player without scrolling. */
+.roster-controls input[type='search'],
 .roster-controls select {
   width: 100%;
+  min-width: 0;
   min-height: 2.75rem;
   padding: 0 0.6rem;
   border: 2px solid var(--ink-soft);
@@ -1131,6 +1295,37 @@ fieldset:disabled .team-choice {
   color: var(--ink);
   font: inherit;
   font-weight: 600;
+}
+
+.roster-controls input[type='search'] {
+  padding: 0 0.5rem;
+  font-weight: 400;
+}
+
+.roster-controls input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.roster-controls .check {
+  gap: 0.5rem;
+  line-height: 1.2;
+}
+
+.roster-controls .check input {
+  flex: none;
+}
+
+/* On a phone only one group of averages fits, and this picks it. */
+.roster-controls select {
+  grid-column: 1 / -1;
+}
+
+.roster-empty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.5rem 0 1rem;
 }
 
 .roster-order {
@@ -1549,6 +1744,11 @@ fieldset:disabled .team-choice {
 }
 
 @media (min-width: 40rem) {
+  .roster-controls {
+    grid-template-columns: 18rem auto;
+    justify-content: start;
+  }
+
   .top-inner {
     padding-top: 0;
   }
@@ -1593,9 +1793,13 @@ fieldset:disabled .team-choice {
     gap: 1.25rem;
   }
 
-  .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
+  .hero-game {
+    padding: 0.5rem 1.75rem 1.5rem;
+  }
+
+  .game-grid {
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 1rem;
   }
 
   .auth {

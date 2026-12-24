@@ -4,6 +4,7 @@ import { PublicOnly, RequireAuth } from './auth/guards';
 import { Layout } from './components/Layout';
 import { AuthPage } from './pages/AuthPage';
 import { BotPage } from './pages/BotPage';
+import { GamePage } from './pages/GamePage';
 import { MyPicksPage } from './pages/MyPicksPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { TeamPage } from './pages/TeamPage';
@@ -21,6 +22,7 @@ export function App() {
         <Route element={<RequireAuth />}>
           <Route element={<Layout />}>
             <Route path="/" element={<TonightPage />} />
+            <Route path="/games/:gameId" element={<GamePage />} />
             <Route path="/teams" element={<TeamsPage />} />
             <Route path="/teams/:teamId" element={<TeamPage />} />
             <Route path="/bot" element={<BotPage />} />

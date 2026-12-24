@@ -28,10 +28,23 @@ npm run api:check   # fails if schema.d.ts no longer matches openapi.yaml
 The mock lives in `mock/` and runs inside the Vite dev server, only with `npm run dev:mock`. The app
 itself has no mock code, so there is nothing to switch off in a production build.
 
-- Register for an empty account, or log in as `demo` / `demo-player` for one with 47 picks.
+- Register for an empty account, or log in as `demo` / `demo-player` for one with 50 picks.
 - Data is kept in memory until the dev server restarts.
-- **Today** has live, final, postponed and scheduled games, one of them without a forecast. Mavericks at
-  Thunder tips off two minutes after the server starts and is final three minutes later.
+- **Today** (as `demo`) has a game box of every kind:
+
+  | Box                                                                         | Its line                                                        |
+  | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
+  | Pistons vs Pacers, Raptors vs Cavaliers, Heat vs 76ers                      | Final, with a correct pick, a wrong one and none                |
+  | Knicks vs Celtics, Bulls vs Bucks                                           | Live, picked and not                                            |
+  | Nets vs Magic                                                               | Due to start: past tip-off for 30 minutes, and closed for picks |
+  | Rockets vs Grizzlies                                                        | Scheduled and picked                                            |
+  | Mavericks vs Thunder, Lakers vs Warriors, Blazers vs Nuggets, Spurs vs Suns | Scheduled and not picked                                        |
+  | Jazz vs Timberwolves, Wizards vs Hornets                                    | Postponed, cancelled                                            |
+
+  Mavericks at Thunder tips off two minutes after the server starts and is final three minutes later.
+  A game's address is `/games/` and its id in `mock/api.ts`, such as `/games/t-scheduled`. Any other id
+  shows an unknown game.
+
 - **Yesterday** (as `demo`) has a correct pick, an upset, a Heat Check, a wrong pick, a skipped game,
   a missing forecast, a postponed game and a cancelled one. **Two days from now** is empty.
 
@@ -39,7 +52,7 @@ itself has no mock code, so there is nothing to switch off in a production build
 server starts, and an open page shows it within two minutes after that. The other games of later days get
 theirs on game day, like the real ones.
 
-Forecasts to check on today's cards, after locking a pick where one is possible:
+Forecasts to check on the pages of today's games, after locking a pick where one is possible:
 
 | Game                     | Shows                                                    |
 | ------------------------ | -------------------------------------------------------- |
@@ -52,15 +65,15 @@ Forecasts to check on today's cards, after locking a pick where one is possible:
 
 All 30 teams have a page. The players are invented, with drawn portraits. The logos come from ESPN and need the internet. These teams show the special cases:
 
-| Team                   | Address      | Shows                                                                                                                                                                        |
-| ---------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Golden State Warriors  | `/teams/9`   | All four availability labels, no games yet, missing percentages, a very long name, a photo that doesn't load (Theo Lindqvist), jerseys 0 and 00, missing jersey and position |
-| Denver Nuggets         | `/teams/7`   | An injury report from 31 hours ago                                                                                                                                           |
-| Dallas Mavericks       | `/teams/6`   | No injury report, so everyone is Unknown                                                                                                                                     |
-| Phoenix Suns           | `/teams/21`  | An empty roster                                                                                                                                                              |
-| Portland Trail Blazers | `/teams/22`  | Averages that haven't loaded                                                                                                                                                 |
-| Utah Jazz              | `/teams/26`  | A logo that doesn't load, so UTAH stands in the circle                                                                                                                       |
-| Any other id           | `/teams/999` | An unknown team                                                                                                                                                              |
+| Team                   | Address      | Shows                                                                                                                                                                                                                                |
+| ---------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Golden State Warriors  | `/teams/9`   | Names to search for (Vučerić, D'Arville, Okafor-Reyes), all four availability labels, no games yet, missing percentages, a very long name, a photo that doesn't load (Theo Lindqvist), jerseys 0 and 00, missing jersey and position |
+| Denver Nuggets         | `/teams/7`   | An injury report from 31 hours ago                                                                                                                                                                                                   |
+| Dallas Mavericks       | `/teams/6`   | No injury report, so everyone is Unknown                                                                                                                                                                                             |
+| Phoenix Suns           | `/teams/21`  | An empty roster                                                                                                                                                                                                                      |
+| Portland Trail Blazers | `/teams/22`  | Averages that haven't loaded                                                                                                                                                                                                         |
+| Utah Jazz              | `/teams/26`  | A logo that doesn't load, so UTAH stands in the circle                                                                                                                                                                               |
+| Any other id           | `/teams/999` | An unknown team                                                                                                                                                                                                                      |
 
 The page about the bot (`/bot`) starts with a report where the bot wins. To see another one, open one of
 these addresses in the browser and go back to the page. Every number is made up.
@@ -79,10 +92,13 @@ these addresses in the browser and go back to the page. Every number is made up.
 - `src/api/client.ts` makes every request; `errors.ts` has the error types and their texts
 - `src/api/schema.d.ts` is generated: don't edit it
 - `src/auth/` holds the session and the route guards
-- `src/lib/useGameDay.ts` loads a day and refreshes it every 30 seconds while a game is live or due
+- `src/lib/useGameDay.ts` loads a day and refreshes it every 30 seconds while a game is live or due.
+  `src/lib/useGame.ts` does the same for one game, and also waits for the forecast after a pick
+- `src/lib/gameLine.ts` is the line on a game box. It never uses the bot's pick
+- `src/lib/playerSearch.ts` finds players by name, whatever the accents and punctuation
 - `src/lib/roster.ts` has the stat columns, sorting and the injury summary. Phones show one group of
   columns at a time, chosen in a select; from 1024px every column is visible
-- `src/lib/wayBack.ts` is the way back from a team page or the bot page to where it was opened from
+- `src/lib/wayBack.ts` is the way back from a team page or the bot page to the game, and from a game to its box
 - `src/lib/botReport.ts` turns the bot's results into words. It never assumes that the bot won
 - `src/test/harness.tsx` runs the whole app against the mock, at a fixed time and time zone
 

@@ -116,7 +116,7 @@ it('stays logged in and says so when logging out fails', async () => {
 it('returns to the login page with an explanation when the session ends', async () => {
   server.logIn();
   openApp('/');
-  await screen.findByRole('article', { name: 'Chicago Bulls at Milwaukee Bucks' });
+  await screen.findByRole('link', { name: /^Chicago Bulls/ });
   server.api.expireSessions();
   await passTime(31_000);
   expect(await screen.findByText(/Your session has ended/)).toBeInTheDocument();

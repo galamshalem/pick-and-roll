@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import type { Game, Pick } from '../api/types';
 import { formatGameDate } from '../lib/dates';
-import { formatPoints, sidesOf } from '../lib/game';
+import { formatPoints, gameTitle, sidesOf } from '../lib/game';
+import { gamePath } from '../lib/wayBack';
 import { ResultIcon } from './MyResult';
 import { TeamLogo } from './RoundImage';
 import { PickRing } from './TeamMark';
@@ -42,7 +43,10 @@ export function PickRow({ game, isFirst }: { game: Game; isFirst: boolean }) {
   return (
     <li className="pick-row">
       <p className="pick-when">
-        <Link to={`/?date=${game.date}`}>{formatGameDate(game.date, 'short')}</Link>
+        <Link to={gamePath(game)}>
+          {formatGameDate(game.date, 'short')}
+          <span className="visually-hidden">, {gameTitle(game)}</span>
+        </Link>
         <span>{STATUS_NOTE[game.status]}</span>
       </p>
       <p className="pick-teams">

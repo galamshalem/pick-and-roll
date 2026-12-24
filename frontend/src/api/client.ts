@@ -90,8 +90,8 @@ export function listGames(date: string | null, signal?: AbortSignal): Promise<Ga
   return request(`/games${query}`, { signal });
 }
 
-export function getGame(gameId: string): Promise<Game> {
-  return request(`/games/${encodeURIComponent(gameId)}`);
+export function getGame(gameId: string, signal?: AbortSignal): Promise<Game> {
+  return request(`/games/${encodeURIComponent(gameId)}`, { signal });
 }
 
 export function lockPick(gameId: string, side: Side): Promise<Game> {

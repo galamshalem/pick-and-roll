@@ -1,8 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import type { TeamPage } from '../api/types';
 import {
   findCard,
-  goBack,
   location,
   openApp,
   passTime,
@@ -204,64 +203,110 @@ describe('a team', () => {
   });
 });
 
+describe('finding a player', () => {
+  const search = () => screen.getByRole('searchbox', { name: 'Find a player' });
+
+  it.each([
+    ['vuceric', 'Dominik Vučerić'],
+    ['VUČ dom', 'Dominik Vučerić'],
+    ['rj darville', "R.J. D'Arville"],
+    ['d’arville r.j.', "R.J. D'Arville"],
+    ['okafor reyes', 'Jalen Okafor-Reyes'],
+    ['okaforreyes', 'Jalen Okafor-Reyes'],
+    ['okafor-rey', 'Jalen Okafor-Reyes'],
+  ])('finds "%s"', async (query, name) => {
+    const { user } = openApp(WARRIORS);
+    await findRow('Marcus Vale');
+    await user.type(search(), query);
+    expect(names()).toEqual([name]);
+    expect(screen.getByText(/^1 of 11 players/)).toBeInTheDocument();
+  });
+
+  it('works together with the filter and the sorting, and is kept in the address', async () => {
+    const { user } = openApp(WARRIORS);
+    await findRow('Marcus Vale');
+    await user.type(search(), 'in');
+    await user.click(sortButton(/REB/));
+    expect(names()).toHaveLength(3);
+    await user.click(screen.getByRole('checkbox', { name: 'Only out or questionable' }));
+    expect(names()).toEqual(['Konstantinos Papadimitropoulos-Whitfield', 'Theo Lindqvist']);
+    expect(screen.getByText('2 of 11 players. Sorted by rebounds, highest first.')).toBeVisible();
+    expect(location()).toBe('/teams/9?q=in&sort=rebounds&show=injured');
+
+    await user.click(screen.getByRole('link', { name: 'Sixth Man' }));
+    await user.click(await screen.findByRole('link', { name: 'Back to Golden State Warriors' }));
+    await findRow('Theo Lindqvist');
+    expect(search()).toHaveValue('in');
+    expect(names()).toHaveLength(2);
+  });
+
+  it('says when nobody matches and clears the search', async () => {
+    const { user } = openApp(`${WARRIORS}?q=zzz`);
+    expect(await screen.findByText('No player matches “zzz”.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(names()).toHaveLength(11);
+    expect(search()).toHaveValue('');
+    expect(search()).toHaveFocus();
+    expect(location()).toBe(WARRIORS);
+  });
+
+  it('offers the whole team when only the filter hides the player', async () => {
+    const { user } = openApp(`${WARRIORS}?q=vale&show=injured`);
+    expect(
+      await screen.findByText('No player out or questionable matches “vale”.'),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Search the whole team' }));
+    expect(names()).toEqual(['Marcus Vale']);
+  });
+
+  it('shows everyone while there are no letters to look for', async () => {
+    openApp(`${WARRIORS}?q=.`);
+    await findRow('Marcus Vale');
+    expect(names()).toHaveLength(11);
+  });
+});
+
 describe('between a game and its teams', () => {
-  it('goes to a team and back with the day, the card and the unlocked choice', async () => {
-    const { user } = openApp('/?date=2026-12-25');
+  it('goes to a team and back with the unlocked choice', async () => {
+    const { user } = openApp('/games/n-1');
     const card = await findCard('Boston Celtics at Philadelphia 76ers');
     await user.click(card.getByRole('radio', { name: /Boston/ }));
     await user.click(card.getByRole('link', { name: 'Philadelphia 76ers' }));
     await screen.findByRole('heading', { name: 'Philadelphia 76ers' });
-    // Sorting must not lose the way back.
+    // Sorting and searching must not lose the way back.
     await user.click(sortButton(/REB/));
+    await user.type(screen.getByRole('searchbox'), 'a');
 
     await user.click(screen.getAllByRole('link', { name: 'Back to BOS at PHI' })[0]!);
     const again = await findCard('Boston Celtics at Philadelphia 76ers');
-    expect(location()).toBe('/?date=2026-12-25');
+    expect(location()).toBe('/games/n-1');
     expect(again.getByRole('radio', { name: /Boston/ })).toBeChecked();
-    await waitFor(() =>
-      expect(
-        screen.getByRole('article', { name: 'Boston Celtics at Philadelphia 76ers' }),
-      ).toHaveFocus(),
-    );
     expect(server.game('n-1').pick).toBeNull();
   });
 
-  it("finds the card again with the browser's Back button", async () => {
-    const { user } = openApp('/');
-    const card = await findCard(LAKERS_WARRIORS);
-    await user.click(card.getByRole('radio', { name: /Lakers/ }));
-    await user.click(card.getByRole('link', { name: 'Golden State Warriors' }));
-    await findRow('Marcus Vale');
-    goBack();
-    const again = await findCard(LAKERS_WARRIORS);
-    expect(again.getByRole('radio', { name: /Lakers/ })).toBeChecked();
-    await waitFor(() =>
-      expect(screen.getByRole('article', { name: LAKERS_WARRIORS })).toHaveFocus(),
-    );
-  });
-
   it('keeps choosing a team and opening its page apart', async () => {
-    const { user } = openApp('/');
+    const { user } = openApp('/games/t-scheduled');
     const card = await findCard(LAKERS_WARRIORS);
     for (const link of card.getAllByRole('link')) {
       expect(link.closest('label, button, fieldset, form')).toBeNull();
     }
     await user.click(card.getByText('Los Angeles Lakers', { selector: 'label *' }));
     expect(card.getByRole('radio', { name: /Lakers/ })).toBeChecked();
-    expect(location()).toBe('/');
+    expect(location()).toBe('/games/t-scheduled');
   });
 
-  it.each(['/', '/?date=2026-12-23'])('links both teams on every card at %s', async (url) => {
-    openApp(url);
-    const cards = await screen.findAllByRole('article');
-    expect(cards).toHaveLength(8);
-    for (const card of cards) {
-      const teams = within(card).getByRole('navigation', { name: 'Players and injuries' });
+  it.each(['t-scheduled', 't-live-picked', 't-final', 't-postponed', 't-cancelled'])(
+    'links both teams on %s',
+    async (id) => {
+      openApp(`/games/${id}`);
+      const teams = await screen.findByRole('navigation', { name: 'Players and injuries' });
+      const { away, home } = server.game(id);
       const links = within(teams).getAllByRole('link');
       expect(links.map((link) => link.getAttribute('href'))).toEqual([
-        expect.stringMatching(/^\/teams\/\d+$/),
-        expect.stringMatching(/^\/teams\/\d+$/),
+        `/teams/${away.id}`,
+        `/teams/${home.id}`,
       ]);
-    }
-  });
+    },
+  );
 });

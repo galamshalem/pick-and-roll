@@ -1,4 +1,19 @@
-import type { Side } from '../api/types';
+import type { Game, Side } from '../api/types';
+
+/** While a game is live or due to start. */
+export const REFRESH_MS = 30_000;
+/** While a picked game waits for the bot, which picks once on game day. */
+export const FORECAST_REFRESH_MS = 2 * 60_000;
+
+/** Live, or due to have started. */
+export function isMoving({ status, tipoff_at }: Game): boolean {
+  return status === 'live' || (status === 'scheduled' && Date.parse(tipoff_at) <= Date.now());
+}
+
+/** For example "New York Knicks at Boston Celtics". */
+export function gameTitle({ away, home, neutral_site }: Game): string {
+  return `${away.name} ${neutral_site ? 'vs' : 'at'} ${home.name}`;
+}
 
 export function sidesOf<T>(value: { home: T; away: T }): [Side, T][] {
   // The away team comes first, as in "Knicks at Celtics".

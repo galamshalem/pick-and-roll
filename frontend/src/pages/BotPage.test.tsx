@@ -80,22 +80,20 @@ it('can retry a failure', async () => {
   expect(await screen.findByRole('list', { name: 'Correct picks' })).toBeInTheDocument();
 });
 
-it('opens from a game card and comes back with an unlocked choice', async () => {
-  const { user } = openApp('/');
-  const open = await findCard('Los Angeles Lakers at Golden State Warriors');
-  await user.click(open.getByRole('radio', { name: /Lakers/ }));
+it('opens from a game and comes back to it', async () => {
+  const { user } = openApp('/games/t-live');
   const live = await findCard('Chicago Bulls at Milwaukee Bucks');
   await user.click(live.getByRole('link', { name: 'How good is the Sixth Man?' }));
   await screen.findByRole('heading', { name: 'The Sixth Man' });
   expect(location()).toBe('/bot');
 
   await user.click(screen.getByRole('link', { name: 'Back to CHI at MIL' }));
-  const again = await findCard('Los Angeles Lakers at Golden State Warriors');
-  expect(again.getByRole('radio', { name: /Lakers/ })).toBeChecked();
+  await findCard('Chicago Bulls at Milwaukee Bucks');
+  expect(location()).toBe('/games/t-live');
 });
 
 it('opens from a team page, and keeps the way back to both the team and the game', async () => {
-  const { user } = openApp('/');
+  const { user } = openApp('/games/t-scheduled');
   const card = await findCard('Los Angeles Lakers at Golden State Warriors');
   await user.click(card.getByRole('link', { name: 'Golden State Warriors' }));
   await user.click(await screen.findByRole('checkbox', { name: 'Only out or questionable' }));

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { Player, TeamSummary } from '../api/types';
-import { findCard, openApp, startServer } from '../test/harness';
+import { findBox, findCard, openApp, startServer } from '../test/harness';
 import { PlayerPhoto, TeamLogo } from './RoundImage';
 
 const team: TeamSummary = {
@@ -68,8 +68,14 @@ describe('in the app', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Golden State Warriors');
   });
 
-  it('keeps cards and links readable without images', async () => {
-    const { unmount } = openApp('/');
+  it('keeps boxes, cards and links readable without images', async () => {
+    const day = openApp('/');
+    await findBox('Utah Jazz', 'Minnesota Timberwolves');
+    breakImages();
+    expect(await findBox('Utah Jazz', 'Minnesota Timberwolves')).toBeInTheDocument();
+    day.unmount();
+
+    const { unmount } = openApp('/games/t-scheduled');
     const card = await findCard('Los Angeles Lakers at Golden State Warriors');
     breakImages();
     expect(

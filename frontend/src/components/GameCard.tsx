@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getGame, lockPick } from '../api/client';
 import {
   ApiError,
@@ -9,7 +9,7 @@ import {
 } from '../api/errors';
 import type { Game, Side } from '../api/types';
 import { formatDateTime } from '../lib/dates';
-import { gameAnchor } from '../lib/wayBack';
+import { gameTitle } from '../lib/game';
 import { BotCall } from './BotCall';
 import { MyResult } from './MyResult';
 import { PickForm } from './PickForm';
@@ -19,8 +19,6 @@ import { TeamMark } from './TeamMark';
 interface Props {
   game: Game;
   now: number;
-  /** On the first screen, so its logos load at once. */
-  isFirst: boolean;
   choice: Side | null;
   onChoose: (side: Side) => void;
   onGame: (game: Game) => void;
@@ -34,8 +32,7 @@ const STATUS_LABEL: Record<Game['status'], string> = {
   cancelled: 'Cancelled',
 };
 
-export function GameCard({ game, now, isFirst, choice, onChoose, onGame }: Props) {
-  const titleId = useId();
+export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [outdated, setOutdated] = useState(false);
@@ -100,15 +97,7 @@ export function GameCard({ game, now, isFirst, choice, onChoose, onGame }: Props
   }
 
   return (
-    <article
-      id={gameAnchor(game.id)}
-      className={`card card-${status}`}
-      aria-labelledby={titleId}
-      tabIndex={-1}
-    >
-      <h2 id={titleId} className="visually-hidden">
-        {game.away.name} {game.neutral_site ? 'vs' : 'at'} {game.home.name}
-      </h2>
+    <article className={`card card-${status}`} aria-label={gameTitle(game)}>
       <header className="card-head">
         <strong className={`status status-${status}`}>{STATUS_LABEL[status]}</strong>
         {(status === 'scheduled' || started) && (
@@ -121,7 +110,6 @@ export function GameCard({ game, now, isFirst, choice, onChoose, onGame }: Props
           game={game}
           choice={choice}
           saving={saving}
-          isFirst={isFirst}
           tipoffPassed={Date.parse(game.tipoff_at) <= now}
           onChoose={onChoose}
           onLock={(side) => void lock(side)}
@@ -134,7 +122,6 @@ export function GameCard({ game, now, isFirst, choice, onChoose, onGame }: Props
             isMyPick={pick?.side === 'away'}
             isBotPick={bot?.side === 'away'}
             isWinner={game.winner === 'away'}
-            isFirst={isFirst}
           />
           <span className="versus">{game.neutral_site ? 'vs' : 'at'}</span>
           <TeamMark
@@ -143,7 +130,6 @@ export function GameCard({ game, now, isFirst, choice, onChoose, onGame }: Props
             isMyPick={pick?.side === 'home'}
             isBotPick={bot?.side === 'home'}
             isWinner={game.winner === 'home'}
-            isFirst={isFirst}
           />
         </div>
       )}
