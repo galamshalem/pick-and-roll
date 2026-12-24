@@ -210,6 +210,17 @@ returns to the same box. The API's answer for a game without a pick holds no for
 | Two boxes side by side at 320px would make team names unreadable | One per row there, two from 360px |
 | The game page looked unfinished on a wide screen, with the card on the left | One centered column |
 
+### Step 2.4 in detail: from pick to points (decided 2026-12-24, before building)
+
+- **Ending a game.** `uv run python -m app.sample start|finish GAME_ID AWAY_SCORE HOME_SCORE` changes one sample game. It is a
+  command and not an API route, so nobody can end a game over the network, and it refuses a database without the sample mark.
+- **The test** runs the real backend and the built frontend in a real browser, on its own ports and a new temporary database.
+- **What it must show.** A new user registers, picks, sees the bot only after locking, can't pick again or after the start, and
+  gets the right points after the games end: a normal win, an upset, a streak and a wrong pick. The expected points are written
+  in the test as numbers from PLAN.md, not calculated by the app's own code.
+- **Proof that it works.** The test must fail when the scoring or the reveal is broken on purpose.
+- The part with real games is checked by hand on the first real game day, 25 December.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

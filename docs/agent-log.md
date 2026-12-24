@@ -120,3 +120,8 @@ Both agents were started at the same time from the same commit.
 **Sent back after the main agent's browser check**
 
 - frontend-dev: the game page's card sat left of a large empty area; now centered.
+
+## Turn 2, step 2.4: from pick to points (2026-12-24)
+
+- **backend-dev:** a command that starts or finishes a sample game and refuses real data.
+- **frontend-dev:** an end-to-end browser test against the real backend.
