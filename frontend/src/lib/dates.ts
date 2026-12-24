@@ -74,6 +74,11 @@ export function formatDateTime(iso: string, { weekday = true } = {}): string {
   }).format(new Date(iso));
 }
 
+/** The day of a moment in the user's time zone. */
+export function formatLocalDate(iso: string): string {
+  return new Intl.DateTimeFormat('en-US', { dateStyle: 'long' }).format(new Date(iso));
+}
+
 /** Tip-off in the user's time zone, with the weekday only when it isn't the game day's own date. */
 export function formatTipoff(iso: string, gameDate: string): string {
   const tipoff = new Date(iso);

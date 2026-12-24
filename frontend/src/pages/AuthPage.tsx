@@ -1,8 +1,9 @@
-import { useId, useRef, useState, type FormEvent, type InputHTMLAttributes, type Ref } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ApiError, describeError, ValidationError } from '../api/errors';
 import { useAuth } from '../auth/useAuth';
 import { Court } from '../components/Court';
+import { Field } from '../components/Field';
 import { Logo } from '../components/Logo';
 import { validateLogin, validateRegistration, type CredentialErrors } from '../lib/credentials';
 
@@ -204,42 +205,4 @@ function fieldErrors(error: unknown): CredentialErrors {
     return { username: error.message };
   }
   return {};
-}
-
-interface FieldProps {
-  label: string;
-  hint?: string;
-  error?: string;
-  inputRef: Ref<HTMLInputElement>;
-  value: string;
-  onChange: (value: string) => void;
-  name: FieldName;
-  type?: 'text' | 'email' | 'password';
-  inputMode?: InputHTMLAttributes<HTMLInputElement>['inputMode'];
-  autoComplete: string;
-}
-
-function Field({ label, hint, error, inputRef, onChange, ...input }: FieldProps) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        ref={inputRef}
-        type="text"
-        {...input}
-        onChange={(event) => onChange(event.target.value)}
-        autoCapitalize="none"
-        spellCheck={false}
-        aria-invalid={error !== undefined}
-        aria-describedby={error || hint ? `${id}-help` : undefined}
-      />
-      {(error || hint) && (
-        <p id={`${id}-help`} className={error ? 'field-error' : 'field-hint'}>
-          {error ?? hint}
-        </p>
-      )}
-    </div>
-  );
 }

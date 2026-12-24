@@ -5,6 +5,7 @@ import type {
   Credentials,
   Game,
   GameDay,
+  PasswordChange,
   PicksPage,
   Registration,
   Side,
@@ -83,6 +84,11 @@ export function logout(): Promise<void> {
 
 export function getMe(signal?: AbortSignal): Promise<User> {
   return request('/auth/me', { signal });
+}
+
+/** Ends the user's other sessions, not this one. */
+export function changePassword(change: PasswordChange): Promise<void> {
+  return request('/auth/password', { method: 'POST', body: change });
 }
 
 /** Without a date the server answers with today's games, by its own US Eastern clock. */

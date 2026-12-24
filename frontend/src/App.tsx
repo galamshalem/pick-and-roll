@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router';
 import { AuthProvider } from './auth/AuthProvider';
 import { PublicOnly, RequireAuth } from './auth/guards';
 import { Layout } from './components/Layout';
+import { AccountPage } from './pages/AccountPage';
 import { AuthPage } from './pages/AuthPage';
 import { BotPage } from './pages/BotPage';
 import { GamePage } from './pages/GamePage';
@@ -28,6 +29,7 @@ export function App() {
             <Route path="/teams/:teamId" element={<TeamPage />} />
             <Route path="/bot" element={<BotPage />} />
             <Route path="/picks" element={<MyPicksPage />} />
+            <Route path="/account" element={<AccountPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>

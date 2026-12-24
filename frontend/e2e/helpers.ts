@@ -1,24 +1,40 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import {
+  test as base,
+  expect,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import { BACKEND_DIR, WEB_URL } from './env.ts';
 
-/** Only the two servers of this run can be reached. Images from ESPN fail, as they do offline. */
-export const test = base.extend({
+export const test = base.extend<{ otherBrowser: Page }>({
   context: async ({ context }, runTest) => {
-    const refused = new Set<string>();
-    await context.route(
-      (url) => url.origin !== WEB_URL && url.protocol.startsWith('http'),
-      (route) => {
-        refused.add(new URL(route.request().url()).hostname);
-        return route.abort('internetdisconnected');
-      },
-    );
-    await runTest(context);
-    // Logos and photos are the only thing the app may ask another site for.
-    expect([...refused].filter((host) => host !== 'a.espncdn.com')).toEqual([]);
+    await withoutInternet(context, () => runTest(context));
+  },
+  /** A page in a second browser, with its own cookies. */
+  otherBrowser: async ({ browser }, runTest) => {
+    const context = await browser.newContext({ baseURL: WEB_URL });
+    await withoutInternet(context, async () => runTest(await context.newPage()));
+    await context.close();
   },
 });
+
+/** Only the two servers of this run can be reached. Images from ESPN fail, as they do offline. */
+async function withoutInternet(context: BrowserContext, runTest: () => Promise<void>) {
+  const refused = new Set<string>();
+  await context.route(
+    (url) => url.origin !== WEB_URL && url.protocol.startsWith('http'),
+    (route) => {
+      refused.add(new URL(route.request().url()).hostname);
+      return route.abort('internetdisconnected');
+    },
+  );
+  await runTest();
+  // Logos and photos are the only thing the app may ask another site for.
+  expect([...refused].filter((host) => host !== 'a.espncdn.com')).toEqual([]);
+}
 export { expect };
 
 /** The parts of a game in an API answer that the tests look at. */
@@ -50,7 +66,7 @@ export async function sampleGame(
   });
 }
 
-const PASSWORD = 'only-for-this-test';
+export const PASSWORD = 'only-for-this-test';
 
 export const emailOf = (username: string) => `${username}@example.com`;
 

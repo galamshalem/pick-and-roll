@@ -116,15 +116,19 @@ export function createMockApi(now: () => number = Date.now): MockApi {
   const sessions = new Map<string, Account>();
   let botCase: BotCase = 'ahead';
 
-  const demo = addAccount({ ...DEMO_USER, username: 'demo' });
+  const demo = addAccount({ ...DEMO_USER, username: 'demo' }, now() - 90 * 24 * HOUR);
   for (const game of games) {
     if (game.demoPick) {
       demo.picks.set(game.id, { side: game.demoPick, lockedAt: game.tipoff - 2 * HOUR });
     }
   }
 
-  function addAccount({ email, username, password }: Registration): Account {
-    const user = { id: accounts.size + 1, username, email };
+  function addAccount(
+    { email, username, password }: Registration,
+    createdAt: number = now(),
+  ): Account {
+    const created_at = new Date(createdAt).toISOString();
+    const user = { id: accounts.size + 1, username, email, created_at };
     const account = { user, password, picks: new Map() };
     accounts.set(email, account);
     return account;
@@ -251,6 +255,27 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     if (route === 'POST /auth/logout') {
       sessions.delete(session!);
       return { status: 204, session: null };
+    }
+
+    if (route === 'POST /auth/password') {
+      const input = (body ?? {}) as Record<string, unknown>;
+      const { current_password: current, new_password: next } = input;
+      const detail = [];
+      if (typeof current !== 'string' || current.length < 1 || current.length > 128) {
+        detail.push(issue('current_password', 'String should have between 1 and 128 characters'));
+      }
+      if (typeof next !== 'string' || next.length < 8 || next.length > 128) {
+        detail.push(issue('new_password', 'String should have between 8 and 128 characters'));
+      }
+      if (detail.length > 0) return { status: 422, body: { detail } };
+      if (current !== account.password) {
+        return failure(400, 'wrong_password', 'That is not your current password.');
+      }
+      account.password = next as string;
+      for (const [id, owner] of sessions) {
+        if (owner === account && id !== session) sessions.delete(id);
+      }
+      return { status: 204 };
     }
 
     if (route === 'GET /auth/me') return { status: 200, body: account.user };

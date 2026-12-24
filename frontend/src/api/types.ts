@@ -22,5 +22,7 @@ export type BotReport = Schemas['BotReport'];
 
 export type Credentials = operations['login']['requestBody']['content']['application/json'];
 export type Registration = operations['register']['requestBody']['content']['application/json'];
+export type PasswordChange =
+  operations['changePassword']['requestBody']['content']['application/json'];
 export type GameDay = operations['listGames']['responses'][200]['content']['application/json'];
 export type PicksPage = operations['listMyPicks']['responses'][200]['content']['application/json'];

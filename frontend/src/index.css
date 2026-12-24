@@ -180,9 +180,31 @@ main:focus {
   margin-left: auto;
 }
 
+.account a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-bottom: 4px solid transparent;
+  color: var(--line);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.account a:hover {
+  color: #fff;
+}
+
+.account a[aria-current='page'] {
+  border-color: var(--neon);
+  color: #fff;
+}
+
 .account-name {
   display: none;
-  color: var(--line);
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .link-button {
@@ -437,7 +459,7 @@ main:focus {
   cursor: pointer;
 }
 
-.button:hover:not(:disabled) {
+.button:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--board-shade);
 }
 
@@ -448,15 +470,16 @@ main:focus {
   font-size: 1.05rem;
 }
 
-.button-lock:hover:not(:disabled) {
+.button-lock:hover:not(:disabled, [aria-disabled='true']) {
   background: #ff9d2e;
 }
 
-.button:active:not(:disabled) {
+.button:active:not(:disabled, [aria-disabled='true']) {
   transform: translateY(1px);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   border-color: var(--board-edge);
   background: var(--board-shade);
   color: var(--ink-soft);
@@ -1672,7 +1695,8 @@ fieldset:disabled .team-choice {
   gap: 0.5rem;
 }
 
-.bot-page h2 {
+.bot-page h2,
+.account-page h2 {
   font-size: 1.35rem;
   font-stretch: 85%;
   font-weight: 800;
@@ -1922,6 +1946,62 @@ fieldset:disabled .team-choice {
   }
 }
 
+/* Account */
+.account-page {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+.account-page .board {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1.25rem;
+}
+
+.details > div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--board-edge);
+}
+
+.details dt {
+  color: var(--ink-soft);
+}
+
+.details dd {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.details-problem {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.details-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.details-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.password-form {
+  display: grid;
+  gap: 1rem;
+}
+
 /* On a phone the longer form comes first: the slogan is on the login page. */
 @media (max-width: 45.99rem) {
   .auth-register .auth-intro {
@@ -1986,6 +2066,10 @@ fieldset:disabled .team-choice {
     gap: 1rem;
   }
 
+  .account-page {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .auth {
     grid-template-columns: 1.1fr 1fr;
     margin-block: clamp(1rem, 12vh, 8rem) 2rem;
@@ -1999,7 +2083,11 @@ fieldset:disabled .team-choice {
 
 @media (min-width: 52rem) {
   .account-name {
-    display: inline;
+    display: block;
+  }
+
+  .account-short {
+    display: none;
   }
 }
 

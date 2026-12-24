@@ -7,6 +7,7 @@ import {
   logIn,
   openDay,
   openGame,
+  PASSWORD,
   signUp,
   test,
   type Matchup,
@@ -67,6 +68,40 @@ test('registers, logs out and logs in again by email, on a small phone', async (
   await expect(page.getByLabel('Email')).toBeFocused();
 });
 
+test('changes the password, which logs out the other browser', async ({ page, otherBrowser }) => {
+  const email = emailOf('new_password');
+  const newPassword = 'another-for-this-test';
+  await signUp(page, 'new_password');
+  await otherBrowser.goto('/login');
+  await logIn(otherBrowser, email);
+  await expect(otherBrowser.getByRole('heading', { name: 'Tonight' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'My account: new_password' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'My account' })).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
+  const change = page.getByRole('button', { name: 'Change password' });
+  await page.getByLabel('Current password').fill('not-the-password');
+  await page.getByLabel('New password').fill(newPassword);
+  await change.click();
+  await expect(page.getByLabel('Current password')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Current password')).toBeFocused();
+  await page.getByLabel('Current password').fill(PASSWORD);
+  await change.click();
+  await expect(page.getByText('Password changed. Other browsers were logged out.')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'My account' })).toBeVisible();
+  await otherBrowser.getByRole('link', { name: 'My picks' }).click();
+  await expect(otherBrowser.getByText(/Your session has ended/)).toBeVisible();
+
+  await page.getByRole('main').getByRole('button', { name: 'Log out' }).click();
+  await expect(page).toHaveURL('/login');
+  await logIn(page, email, PASSWORD);
+  await expect(page.getByRole('alert')).toHaveText('Wrong email or password.');
+  await logIn(page, email, newPassword);
+  await expect(page.getByRole('heading', { level: 1, name: 'My account' })).toBeVisible();
+});
+
 for (const width of [320, 1280]) {
   test(`nothing moves when a team is chosen at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 720 });
@@ -97,7 +132,8 @@ for (const width of [320, 1280]) {
 
 test('no page is wider than a 320px phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  await signUp(page, 'phone_user');
+  // As long as a username can be.
+  await signUp(page, 'phone_user_WWWWWWWWW');
   await openDay(page, 2);
   await expectNoOverflow(page.getByRole('list', { name: 'Games' }));
 
@@ -122,6 +158,9 @@ test('no page is wider than a 320px phone', async ({ page }) => {
 
   await expect(page.getByRole('heading', { level: 1, name: 'My picks' })).toBeInViewport();
   await expect(row).toBeInViewport({ ratio: 1 });
+
+  await page.getByRole('link', { name: /^My account/ }).click();
+  await expectNoOverflow(page.getByRole('region', { name: 'Your details' }));
 
   await page.goto('/teams/16');
   await expectNoOverflow(page.getByRole('table'));

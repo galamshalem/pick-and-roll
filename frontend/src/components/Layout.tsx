@@ -26,7 +26,7 @@ export function Layout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  async function handleLogout() {
+  async function leave() {
     setLeaving(true);
     setProblem(null);
     try {
@@ -34,6 +34,7 @@ export function Layout() {
     } catch (error) {
       setProblem(`You are still logged in. ${describeError(error)}`);
       setLeaving(false);
+      window.scrollTo(0, 0);
     }
   }
 
@@ -42,6 +43,8 @@ export function Layout() {
     choose: (gameId, side) => setChoices((before) => ({ ...before, [gameId]: side })),
     today,
     setToday,
+    leaving,
+    leave,
   };
 
   return (
@@ -60,12 +63,15 @@ export function Layout() {
             <NavLink to="/picks">My picks</NavLink>
           </nav>
           <div className="account">
-            <span className="account-name">{user?.username}</span>
+            <NavLink to="/account" aria-label={`My account: ${user?.username}`}>
+              <span className="account-name">{user?.username}</span>
+              <span className="account-short">Account</span>
+            </NavLink>
             <button
               type="button"
               className="link-button"
               disabled={leaving}
-              onClick={() => void handleLogout()}
+              onClick={() => void leave()}
             >
               Log out
             </button>
