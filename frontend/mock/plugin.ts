@@ -2,7 +2,8 @@ import type { IncomingMessage } from 'node:http';
 import type { Plugin } from 'vite';
 import { createMockApi } from './api.ts';
 
-const COOKIE = 'pr_session';
+// Not the backend's name: ports of localhost share cookies, so the mock would end a real login.
+const COOKIE = 'pr_mock_session';
 const DELAY_MS = 250; // Long enough to see the loading states.
 
 /** Answers /api inside the Vite dev server. `apply: 'serve'` keeps it out of builds. */
