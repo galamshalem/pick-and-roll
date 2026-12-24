@@ -34,16 +34,12 @@ export function WayBack({ first, firstOnly = false, tonightAnchor = '', children
   );
 }
 
-/** For pages that open from a game or a team: back to that, or to Tonight when opened directly. */
-export function WayBackToOrigin({ children }: { children?: ReactNode }) {
+/** For a page that opens from a game or a team: back to that, or to Tonight when opened directly. */
+export function WayBackToOrigin() {
   const { fromGame, fromTeam } = readWayBack(useLocation().state);
   // A team page needs its own way back to the game.
   const first = fromTeam ? { ...fromTeam, state: { fromGame } } : fromGame;
-  return (
-    <WayBack first={first} firstOnly>
-      {children}
-    </WayBack>
-  );
+  return <WayBack first={first} firstOnly />;
 }
 
 function Arrow() {

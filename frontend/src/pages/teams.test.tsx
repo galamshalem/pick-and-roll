@@ -69,7 +69,10 @@ describe('the list of teams', () => {
     );
     expect(await screen.findByRole('heading', { name: 'Golden State Warriors' })).toBeVisible();
     // Not opened from a game, so there is no game to go back to.
-    expect(backLinks()).toEqual(['Tonight', 'All teams']);
+    expect(backLinks()).toEqual(['Back to all teams']);
+    await user.click(screen.getByRole('link', { name: 'Back to all teams' }));
+    expect(await screen.findByRole('region', { name: 'East' })).toBeVisible();
+    expect(rows('East')).toHaveLength(15);
   });
 
   it('gives teams with the same percentage the same place, and skips the next', async () => {

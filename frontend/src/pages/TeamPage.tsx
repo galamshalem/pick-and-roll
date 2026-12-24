@@ -7,7 +7,7 @@ import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { TeamLogo } from '../components/RoundImage';
 import { RosterTable } from '../components/RosterTable';
-import { WayBackToOrigin } from '../components/WayBack';
+import { WayBack } from '../components/WayBack';
 import { formatDateTime } from '../lib/dates';
 import { matchesName, searchWords } from '../lib/playerSearch';
 import {
@@ -35,17 +35,20 @@ export function TeamPage() {
   useVisibleRefresh(refresh, TEAM_REFRESH_MS);
   // Coming back from a player: return to that row.
   useReturnToPlace(data !== undefined);
+  const { fromGame } = readWayBack(useLocation().state);
   const isUnknownTeam = error instanceof ApiError && error.status === 404;
 
   return (
     <>
       <title>{`${data?.team.name ?? 'Team'} | Pick & Roll`}</title>
       <div className="hero hero-team">
-        <WayBackToOrigin>
-          <Link className="quiet-link" to="/teams">
-            All teams
-          </Link>
-        </WayBackToOrigin>
+        <WayBack first={fromGame ?? { path: '/teams', label: 'all teams' }} firstOnly>
+          {fromGame && (
+            <Link className="quiet-link" to="/teams">
+              All teams
+            </Link>
+          )}
+        </WayBack>
         {data && (
           <>
             <div className="team-title">
