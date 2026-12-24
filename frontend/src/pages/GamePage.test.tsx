@@ -34,7 +34,7 @@ describe('the page of a game', () => {
       'href',
       '/?date=2026-12-25#game-n-1',
     );
-    expect(backLinks()).toEqual(['Back to Fri, Dec 25', 'Tonight']);
+    expect(backLinks()).toEqual(['Back to Fri, Dec 25']);
     expect((await findCard(title)).getByText(/^Sat, Dec 26, (2:00 AM|02:00)$/)).toBeVisible();
   });
 

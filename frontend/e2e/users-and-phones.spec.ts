@@ -112,7 +112,7 @@ for (const width of [320, 1280]) {
     await signUp(page, `chooser_${width}`);
     await openDay(page, 2);
     await openGame(page, GAME);
-    await expect(page.getByRole('link', { name: 'Back to Tonight' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Back to/ })).toBeVisible();
     const card = page.getByRole('article');
     const places = () =>
       card

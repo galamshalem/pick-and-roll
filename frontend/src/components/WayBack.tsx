@@ -5,6 +5,8 @@ import { readWayBack, type Place, type WayBackState } from '../lib/wayBack';
 interface Props {
   /** The page this one was opened from, when that isn't Tonight. */
   first?: Place & { state?: WayBackState };
+  /** Leaves out Tonight. For a game of another day, whose own day is the one way back. */
+  firstOnly?: boolean;
   /** The box to come back to, as #game-…, when the game is one of tonight's. */
   tonightAnchor?: string;
   /** A quieter link that is always there, such as the list of teams. */
@@ -12,7 +14,7 @@ interface Props {
 }
 
 /** The arrow buttons at the top of every page except Tonight. */
-export function WayBack({ first, tonightAnchor = '', children }: Props) {
+export function WayBack({ first, firstOnly = false, tonightAnchor = '', children }: Props) {
   return (
     <nav className="way-back" aria-label="Back">
       {first && (
@@ -21,10 +23,12 @@ export function WayBack({ first, tonightAnchor = '', children }: Props) {
           Back to {first.label}
         </Link>
       )}
-      <Link className="back-button" to={`/${tonightAnchor}`} aria-label="Back to Tonight">
-        <Arrow />
-        Tonight
-      </Link>
+      {!(first && firstOnly) && (
+        <Link className="back-button" to={`/${tonightAnchor}`} aria-label="Back to Tonight">
+          <Arrow />
+          Tonight
+        </Link>
+      )}
       {children}
     </nav>
   );

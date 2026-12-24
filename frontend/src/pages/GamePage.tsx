@@ -33,6 +33,7 @@ function GameView({ gameId }: { gameId: string }) {
       <title>{`${game ? gameTitle(game) : 'Game'} | Pick & Roll`}</title>
       <div className="hero hero-game">
         <WayBack
+          firstOnly
           first={
             game && !mayBeTonight
               ? {
