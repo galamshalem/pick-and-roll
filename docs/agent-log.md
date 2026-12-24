@@ -207,3 +207,7 @@ Both were new agents, because the earlier ones could not be continued. They star
 - backend-dev: conferences and places from the same records as the team pages, 466 tests passing.
 - frontend-dev: the two columns, 265 tests passing. It added a refresh every five minutes and a notice when a refresh fails. Nothing was
   sent back.
+
+## Turn 2, step 2.14: one arrow on team pages too (2026-12-24)
+
+- **main agent:** made this change itself, because it was a few lines. No agent was used.

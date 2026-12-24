@@ -321,6 +321,12 @@ The owner wants the Teams page in two columns, East and West, each in the order 
 and 320px with the real standings, on a copy of the database. The rule for ties already matters: Chicago and Indiana share 9th place
 in the East (13-17), and Golden State and Phoenix share 10th in the West (15-15).
 
+### Step 2.14: one arrow on team pages too (2026-12-24): done
+
+The owner asked for the same on a team page opened from a game: only the arrow back to that game. The Sixth Man's page follows the same
+rule. A page opened from the menu or the Teams list keeps "Tonight". This replaces the two arrows of step 2.7. All 265 frontend and 9
+end-to-end tests pass.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
