@@ -601,11 +601,20 @@ components:
         record: { $ref: "#/components/schemas/Record" }
     BotReport:
       type: object
-      required: [season, games, accuracy, brier_score, always_home_accuracy, better_record_accuracy]
+      required: [season, games, accuracy, brier_score, always_home_accuracy, better_record_accuracy, home_rate_brier_score, tuned_on]
       properties:
         season: { type: string, examples: [2025-26] }
         games: { type: integer, minimum: 0 }
         accuracy: { type: number, minimum: 0, maximum: 1 }
         brier_score: { type: number, minimum: 0, maximum: 1, description: Lower is better }
         always_home_accuracy: { type: number, minimum: 0, maximum: 1 }
-        better_record_accuracy: { type: number, minimum: 0, maximum: 1 }
+        better_record_accuracy: { type: number, minimum: 0, maximum: 1, description: Equal records count as the home team }
+        home_rate_brier_score:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: The Brier score of always giving the home team its win rate from the tuning seasons
+        tuned_on:
+          type: array
+          description: The seasons used to choose the bot's settings, never the tested one
+          items: { type: string, examples: [2024-25] }

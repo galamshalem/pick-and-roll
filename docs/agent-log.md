@@ -47,3 +47,10 @@ Both agents were started at the same time from the same commit.
 
 - frontend-dev: stat headings broke in half on a computer; on a phone the controls hid the players. Both fixed and
   checked in the browser.
+
+## Turn 2, step 2.2: the bot, measured (2026-12-24)
+
+- **backend-dev, part 1:** past seasons, ratings, choosing the settings on 2023-24 and 2024-25, the report command. Told not to
+  fetch or look at 2025-26.
+- **frontend-dev:** the bot report page, using mock data from the contract.
+- **Main agent:** commit the settings, then run the test once.

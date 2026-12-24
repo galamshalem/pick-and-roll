@@ -68,6 +68,27 @@ feed: 30 rosters, the averages, 108 injuries and 203 games were saved.
 
 Question 2 is only partly answered: the page fits a phone, but no NBA fan has tried it yet.
 
+### Step 2.2 in detail: how the bot is measured (decided 2026-12-24, before building)
+
+| Season | Used for |
+|---|---|
+| 2022-23 | Warm-up only: gives every team a starting rating. Not scored |
+| 2023-24 and 2024-25 | Choosing the bot's settings |
+| 2025-26 | The test, run once, after the settings are committed |
+
+- Scored games are the regular-season games that count in the standings. Playoff games and the NBA Cup final update the
+  ratings but are not scored.
+- Each forecast uses only games that tipped off on an earlier US Eastern date.
+- **Accuracy:** how often the side with the higher chance won. An exact 50% counts as picking the home team.
+- **Brier score:** the average squared distance between the chance given and what happened. Lower is better; always saying
+  50% gives 0.25.
+- **Baselines:** always the home team; the better record before the game (equal records: the home team); and for the
+  Brier score, always giving the home team its win rate from the two tuning seasons.
+- Between two versions of the bot, the simpler one is kept unless the other has a clearly better Brier score in both
+  tuning seasons.
+- If the bot loses to a baseline on 2025-26, that is the result we report. The settings are not changed afterwards to
+  improve it. Any later version needs a new, unused set of games: the current season from that day on.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
