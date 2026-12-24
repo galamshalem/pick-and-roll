@@ -36,7 +36,19 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
 });
 
-const GAME_DATE_FORMATS = { long: dayFormat, short: dayWithYearFormat, date: dateFormat };
+const buttonFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+});
+
+const GAME_DATE_FORMATS = {
+  long: dayFormat,
+  short: dayWithYearFormat,
+  date: dateFormat,
+  button: buttonFormat,
+};
 
 export function formatGameDate(
   date: string,

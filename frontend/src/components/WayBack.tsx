@@ -1,19 +1,47 @@
+import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
-import { readWayBack } from '../lib/wayBack';
+import { readWayBack, type Place, type WayBackState } from '../lib/wayBack';
 
-/** Back to where this page was opened from, and one place that is always there. */
-export function WayBack({ to, label }: { to: string; label: string }) {
-  const { fromGame, fromTeam } = readWayBack(useLocation().state);
-  const from = fromTeam ?? fromGame;
+interface Props {
+  /** The page this one was opened from, when that isn't Tonight. */
+  first?: Place & { state?: WayBackState };
+  /** The box to come back to, as #game-…, when the game is one of tonight's. */
+  tonightAnchor?: string;
+  /** A quieter link that is always there, such as the list of teams. */
+  children?: ReactNode;
+}
+
+/** The arrow buttons at the top of every page except Tonight. */
+export function WayBack({ first, tonightAnchor = '', children }: Props) {
   return (
     <nav className="way-back" aria-label="Back">
-      {from && (
-        // A team page needs its own way back to the game.
-        <Link to={from.path} state={fromTeam && { fromGame }}>
-          Back to {from.label}
+      {first && (
+        <Link className="back-button" to={first.path} state={first.state}>
+          <Arrow />
+          Back to {first.label}
         </Link>
       )}
-      <Link to={to}>{label}</Link>
+      <Link className="back-button" to={`/${tonightAnchor}`} aria-label="Back to Tonight">
+        <Arrow />
+        Tonight
+      </Link>
+      {children}
     </nav>
+  );
+}
+
+/** For pages that open from a game or a team: back to that first. */
+export function WayBackToOrigin({ children }: { children?: ReactNode }) {
+  const { fromGame, fromTeam } = readWayBack(useLocation().state);
+  // A team page needs its own way back to the game.
+  const first = fromTeam ? { ...fromTeam, state: { fromGame } } : fromGame;
+  return <WayBack first={first}>{children}</WayBack>;
+}
+
+function Arrow() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M17 10H4M10 3.5L3.5 10l6.5 6.5" />
+    </svg>
   );
 }

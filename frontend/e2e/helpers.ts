@@ -60,7 +60,8 @@ export async function signUp(page: Page, username: string) {
 
 /** From Tonight to the day that is `days` later, with the links on the page. */
 export async function openDay(page: Page, days: 1 | 2) {
-  await page.getByRole('link', { name: 'Tonight', exact: true }).click();
+  const menu = page.getByRole('navigation', { name: 'Main' });
+  await menu.getByRole('link', { name: 'Tonight' }).click();
   await expect(page.getByRole('heading', { name: 'Tonight' })).toBeVisible();
   for (let day = 1; day <= days; day += 1) {
     const before = page.url();

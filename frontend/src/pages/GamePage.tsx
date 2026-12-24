@@ -1,14 +1,16 @@
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { ApiError, describeError } from '../api/errors';
 import { DayNotes } from '../components/DayNotes';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { GameCard } from '../components/GameCard';
 import { Loading } from '../components/Loading';
 import { useLayout } from '../components/useLayout';
+import { WayBack } from '../components/WayBack';
 import { formatGameDate } from '../lib/dates';
 import { gameTitle } from '../lib/game';
 import { useGame } from '../lib/useGame';
 import { useNow } from '../lib/useNow';
+import { useToday } from '../lib/useToday';
 import { dayPath, gameAnchor } from '../lib/wayBack';
 
 export function GamePage() {
@@ -19,7 +21,10 @@ export function GamePage() {
 
 function GameView({ gameId }: { gameId: string }) {
   const { game, error, refresh, replaceGame } = useGame(gameId);
-  const { choices, choose, today } = useLayout();
+  const { choices, choose } = useLayout();
+  const today = useToday();
+  // Until the server has said which day it is, Tonight is the one way back that is always right.
+  const mayBeTonight = today === null || game?.date === today;
   const now = useNow(10_000);
   const isUnknownGame = error instanceof ApiError && error.status === 404;
 
@@ -27,15 +32,17 @@ function GameView({ gameId }: { gameId: string }) {
     <div className="game-page">
       <title>{`${game ? gameTitle(game) : 'Game'} | Pick & Roll`}</title>
       <div className="hero hero-game">
-        <nav className="way-back" aria-label="Back">
-          {game ? (
-            <Link to={`${dayPath(game.date, today)}#${gameAnchor(game.id)}`}>
-              Back to {game.date === today ? 'tonight' : formatGameDate(game.date)}
-            </Link>
-          ) : (
-            <Link to="/">Tonight</Link>
-          )}
-        </nav>
+        <WayBack
+          first={
+            game && !mayBeTonight
+              ? {
+                  path: `${dayPath(game.date, today)}#${gameAnchor(game.id)}`,
+                  label: formatGameDate(game.date, 'button'),
+                }
+              : undefined
+          }
+          tonightAnchor={game && mayBeTonight ? `#${gameAnchor(game.id)}` : ''}
+        />
         {game && <h1>{gameTitle(game)}</h1>}
       </div>
 
@@ -44,9 +51,6 @@ function GameView({ gameId }: { gameId: string }) {
         <div className="notice">
           <h1>We don't know that game</h1>
           <p>There is no game at this address.</p>
-          <Link className="button" to="/">
-            See tonight's games
-          </Link>
         </div>
       )}
       {!game && error !== null && !isUnknownGame && (

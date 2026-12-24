@@ -3,6 +3,7 @@ import { listTeams } from '../api/client';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { TeamLogo } from '../components/RoundImage';
+import { WayBack } from '../components/WayBack';
 import { useLoad } from '../lib/useLoad';
 
 export function TeamsPage() {
@@ -19,6 +20,7 @@ export function TeamsPage() {
     <>
       <title>Teams | Pick & Roll</title>
       <div className="hero">
+        <WayBack />
         <h1>Teams</h1>
         <p className="hero-date">See who is playing, how well, and who is hurt.</p>
         {teams && teams.length > 0 && (

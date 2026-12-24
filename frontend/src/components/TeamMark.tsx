@@ -1,24 +1,20 @@
-import type { Team } from '../api/types';
+import type { Game, Side, Team } from '../api/types';
+import { PlayersLink } from './PlayersLink';
 import { TeamLogo } from './RoundImage';
 
-interface Props {
-  team: Team;
-  score: number | null;
-  isMyPick: boolean;
-  isBotPick: boolean;
-  isWinner: boolean;
-}
-
 /** One team on a card. A picked team is circled, as on a coach's board, and also labelled. */
-export function TeamMark({ team, score, isMyPick, isBotPick, isWinner }: Props) {
+export function TeamMark({ game, side }: { game: Game; side: Side }) {
+  const team = game[side];
+  const score = side === 'home' ? game.home_score : game.away_score;
+  const isMyPick = game.pick?.side === side;
+  const isBotPick = game.bot?.side === side;
+  const isWinner = game.winner === side;
   return (
-    <span className="team">
+    <div className="team">
       <TeamHead team={team} isCircled={isMyPick} />
       <span className="team-name">{team.name}</span>
-      <span className="team-record">
-        <span className="visually-hidden">Record: </span>
-        {team.wins}-{team.losses}
-      </span>
+      <TeamRecord team={team} />
+      <PlayersLink game={game} side={side} />
       {score !== null && (
         <span className="team-score">
           <span className="visually-hidden">Score: </span>
@@ -32,6 +28,15 @@ export function TeamMark({ team, score, isMyPick, isBotPick, isWinner }: Props) 
           {isBotPick && <span className="tag tag-bot">Sixth Man</span>}
         </span>
       )}
+    </div>
+  );
+}
+
+export function TeamRecord({ team }: { team: Team }) {
+  return (
+    <span className="team-record">
+      <span className="visually-hidden">Record: </span>
+      {team.wins}-{team.losses}
     </span>
   );
 }

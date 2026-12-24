@@ -1,7 +1,8 @@
 import { useId } from 'react';
 import type { Game, Side } from '../api/types';
 import { sidesOf } from '../lib/game';
-import { TeamHead } from './TeamMark';
+import { PlayersLink } from './PlayersLink';
+import { TeamHead, TeamRecord } from './TeamMark';
 
 interface Props {
   game: Game;
@@ -27,22 +28,23 @@ export function PickForm(props: Props) {
       <fieldset className="matchup" disabled={saving}>
         <legend className="visually-hidden">Who wins?</legend>
         {sidesOf(game).map(([side, team]) => (
-          <label key={side} className="team team-choice">
-            <input
-              type="radio"
-              className="visually-hidden"
-              name={name}
-              value={side}
-              checked={choice === side}
-              onChange={() => onChoose(side)}
-            />
-            <TeamHead team={team} isCircled={choice === side} />
-            <span className="team-name">{team.name}</span>
-            <span className="team-record">
-              <span className="visually-hidden">Record: </span>
-              {team.wins}-{team.losses}
-            </span>
-          </label>
+          // The link is beside the label, not in it, so pressing it doesn't choose the team.
+          <div key={side} className="team-side">
+            <label className="team-choice">
+              <input
+                type="radio"
+                className="visually-hidden"
+                name={name}
+                value={side}
+                checked={choice === side}
+                onChange={() => onChoose(side)}
+              />
+              <TeamHead team={team} isCircled={choice === side} />
+              <span className="team-name">{team.name}</span>
+              <TeamRecord team={team} />
+            </label>
+            <PlayersLink game={game} side={side} />
+          </div>
         ))}
         <span className="versus" aria-hidden="true">
           {game.neutral_site ? 'vs' : 'at'}
@@ -63,6 +65,7 @@ export function PickForm(props: Props) {
             ? "Not saved yet. Lock in is final: you can't change it afterwards."
             : 'Choose the team you think will win.'}
       </p>
+      <p className="card-hint">The Sixth Man can't see injuries.</p>
     </form>
   );
 }

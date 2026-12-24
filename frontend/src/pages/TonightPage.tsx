@@ -6,6 +6,7 @@ import { DayNotes } from '../components/DayNotes';
 import { GameBox } from '../components/GameBox';
 import { useLayout } from '../components/useLayout';
 import { Loading } from '../components/Loading';
+import { WayBack } from '../components/WayBack';
 import { formatGameDate, isGameDate, shiftGameDate } from '../lib/dates';
 import { useGameDay } from '../lib/useGameDay';
 import { useNow } from '../lib/useNow';
@@ -17,13 +18,11 @@ export function TonightPage() {
 
   if (date !== null && !isGameDate(date)) {
     return (
-      <div className="notice">
+      <div className="hero">
         <title>Unknown day | Pick & Roll</title>
+        <WayBack />
         <h1>That day doesn't exist</h1>
-        <p>The date in the address should look like 2026-12-25.</p>
-        <Link className="button" to="/">
-          Go to tonight
-        </Link>
+        <p className="hero-date">The date in the address should look like 2026-12-25.</p>
       </div>
     );
   }
@@ -59,6 +58,7 @@ function GameDayView({ date }: { date: string | null }) {
     <>
       <title>{`${title} | Pick & Roll`}</title>
       <div className="hero">
+        {date !== null && <WayBack />}
         <h1>{title}</h1>
         <p className="hero-date">
           {date === null
@@ -67,7 +67,6 @@ function GameDayView({ date }: { date: string | null }) {
         </p>
         <nav className="day-nav" aria-label="Game day">
           {shown && <Link to={linkTo(shiftGameDate(shown, -1))}>Previous day</Link>}
-          {date !== null && <Link to="/">Back to tonight</Link>}
           {shown && <Link to={linkTo(shiftGameDate(shown, 1))}>Next day</Link>}
         </nav>
       </div>

@@ -33,6 +33,7 @@ describe('choosing the day', () => {
     openApp('/');
     // The test runs on December 25 local time.
     expect(await screen.findByText('Thursday, December 24')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Back' })).not.toBeInTheDocument();
     expect(server.requests).toContain('GET /games');
     expect(server.requests.some((name) => name.includes('date='))).toBe(false);
   });
@@ -49,7 +50,7 @@ describe('choosing the day', () => {
     expect(location()).toBe('/');
     await user.click(await screen.findByRole('link', { name: 'Previous day' }));
     expect(location()).toBe('/?date=2026-12-23');
-    await user.click(screen.getByRole('link', { name: 'Back to tonight' }));
+    await user.click(screen.getByRole('link', { name: 'Back to Tonight' }));
     expect(location()).toBe('/');
   });
 
@@ -163,7 +164,7 @@ describe('from a box to its game and back', () => {
       await screen.findByRole('heading', { level: 1, name: teams.join(' at ') }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: /^Back to/ }));
+    await user.click(screen.getAllByRole('link', { name: /^Back to/ })[0]!);
     expect(location()).toBe(url);
     const box = await findBox(...teams);
     await waitFor(() => expect(box).toHaveFocus());
@@ -185,7 +186,7 @@ describe('from a box to its game and back', () => {
     await user.click(screen.getByRole('button', { name: /Lock in/ }));
     await screen.findByText('You locked in Los Angeles Lakers');
     expect(location()).toBe('/games/t-scheduled');
-    await user.click(screen.getByRole('link', { name: 'Back to tonight' }));
+    await user.click(screen.getByRole('link', { name: 'Back to Tonight' }));
     expect(await findBox(...LAKERS_WARRIORS)).toHaveTextContent('Picked LAL');
   });
 });

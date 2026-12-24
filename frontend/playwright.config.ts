@@ -30,6 +30,8 @@ export default defineConfig({
     // Late games fall on the next local day there, so date mistakes show up.
     timezoneId: 'Asia/Jerusalem',
     locale: 'en-US',
+    // A missing button should fail quickly and by name.
+    actionTimeout: 10_000,
     trace: 'retain-on-failure',
   },
   webServer: [

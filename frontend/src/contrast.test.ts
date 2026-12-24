@@ -33,8 +33,9 @@ it.each([
   ['dark neon on its tint', token('neon-dark'), token('neon-tint')],
   ['soft ink on white', token('ink-soft'), WHITE],
   ['soft ink on shaded boards', token('ink-soft'), token('board-shade')],
-  ['brick on white', token('brick'), WHITE],
-  ['brick on shaded boards', token('brick'), token('board-shade')],
+  ['links on shaded boards', token('neon-dark'), token('board-shade')],
+  ["ink on the bot's orange", token('ink'), token('bot')],
+  ['white on a problem', WHITE, token('bad')],
   ['good on white', token('good'), WHITE],
   ['bad on white', token('bad'), WHITE],
   ['white on the paint', WHITE, token('court')],
@@ -50,7 +51,9 @@ it.each([
   ['focus on the paint', GREEN_FOCUS, token('court')],
   ['focus on the header', GREEN_FOCUS, token('court-deep')],
   ['neon line on the header', token('neon'), token('court-deep')],
-  ['focus on the bot panel', WHITE, token('brick')],
+  ["focus and chance bar on the bot's orange", token('ink'), token('bot')],
+  ["edge of the bot's bar on its track", token('ink'), token('board-shade')],
+  ['back button on the paint', WHITE, token('court')],
   ...strips.map((strip) => [`focus on wood ${strip}`, token('ink'), strip]),
 ] as [string, string, string][])('controls: %s is at least 3 to 1', (_name, line, background) => {
   expect(contrast(line, background)).toBeGreaterThanOrEqual(3);

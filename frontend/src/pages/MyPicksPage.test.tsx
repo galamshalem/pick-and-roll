@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import type { PicksPage } from '../api/types';
 import { location, openApp, startServer, type TestServer } from '../test/harness';
 
 let server: TestServer;
@@ -82,4 +83,38 @@ it('can retry after a failure', async () => {
   server.intercept = null;
   await user.click(screen.getByRole('button', { name: 'Try again' }));
   expect(await rows()).toHaveLength(20);
+});
+
+it('shows the points of all picks, also on and between the other pages', async () => {
+  server.logIn();
+  const body = (url: string) => server.send({ method: 'GET', url }).body as PicksPage;
+  const all = body('/me/picks?limit=100').games;
+  const points = all.reduce((sum, { pick }) => sum + (pick?.points?.total ?? 0), 0);
+  expect(points).toBeGreaterThan(100);
+
+  const { user } = openApp('/picks');
+  expect(await screen.findByText(`${points} points`)).toBeInTheDocument();
+  expect(screen.getByText('from 50 locked picks')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'My picks' })).toBeInTheDocument();
+
+  server.intercept = (name) =>
+    name.startsWith('GET /me/picks') ? new Promise(() => {}) : undefined;
+  await user.click(screen.getByRole('link', { name: 'Older picks' }));
+  expect(await screen.findByText('Loading your picks…')).toBeInTheDocument();
+  expect(screen.getByText(`${points} points`)).toBeInTheDocument();
+});
+
+it.each([
+  [0, 0, '0 points', 'from 0 locked picks'],
+  [1, 1, '1 point', 'from 1 locked pick'],
+  [1234, 120, '1,234 points', 'from 120 locked picks'],
+])('writes %i points from %i picks', async (points, total, first, second) => {
+  server.logIn();
+  server.intercept = (name) =>
+    name.startsWith('GET /me/picks')
+      ? { status: 200, body: { points, total, games: [] } }
+      : undefined;
+  openApp('/picks');
+  expect(await screen.findByText(first)).toBeInTheDocument();
+  expect(screen.getByText(second)).toBeInTheDocument();
 });

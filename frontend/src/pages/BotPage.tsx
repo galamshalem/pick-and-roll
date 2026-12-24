@@ -4,7 +4,7 @@ import { ApiError } from '../api/errors';
 import type { BotReport } from '../api/types';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
-import { WayBack } from '../components/WayBack';
+import { WayBackToOrigin } from '../components/WayBack';
 import { describeAccuracy, describeBrier, formatCount, listSeasons } from '../lib/botReport';
 import { useLoad } from '../lib/useLoad';
 
@@ -17,7 +17,7 @@ export function BotPage() {
     <>
       <title>The Sixth Man | Pick & Roll</title>
       <div className="hero hero-team">
-        <WayBack to="/" label="Tonight" />
+        <WayBackToOrigin />
         <h1>The Sixth Man</h1>
         <p className="hero-date">The bot you play against.</p>
       </div>

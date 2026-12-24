@@ -257,7 +257,9 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       }
       const picked = games.filter((game) => account.picks.has(game.id)).reverse();
       const page = picked.slice(offset, offset + limit).map((game) => view(game, account));
-      return { status: 200, body: { total: picked.length, games: page } };
+      const earned = picked.map((game) => view(game, account).pick?.points?.total ?? 0);
+      const points = earned.reduce((sum, value) => sum + value, 0);
+      return { status: 200, body: { total: picked.length, points, games: page } };
     }
 
     if (route === 'GET /bot/report') {

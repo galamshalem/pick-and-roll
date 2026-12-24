@@ -13,7 +13,6 @@ import { gameTitle } from '../lib/game';
 import { BotCall } from './BotCall';
 import { MyResult } from './MyResult';
 import { PickForm } from './PickForm';
-import { TeamLinks } from './TeamLinks';
 import { TeamMark } from './TeamMark';
 
 interface Props {
@@ -39,7 +38,7 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
   const resultRef = useRef<HTMLDivElement>(null);
   const focusResult = useRef(false);
 
-  const { status, pick, bot } = game;
+  const { status, pick } = game;
   const started = status === 'live' || status === 'final';
   const canPick = status === 'scheduled' && !pick;
 
@@ -116,21 +115,9 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
         />
       ) : (
         <div className="matchup">
-          <TeamMark
-            team={game.away}
-            score={game.away_score}
-            isMyPick={pick?.side === 'away'}
-            isBotPick={bot?.side === 'away'}
-            isWinner={game.winner === 'away'}
-          />
+          <TeamMark game={game} side="away" />
           <span className="versus">{game.neutral_site ? 'vs' : 'at'}</span>
-          <TeamMark
-            team={game.home}
-            score={game.home_score}
-            isMyPick={pick?.side === 'home'}
-            isBotPick={bot?.side === 'home'}
-            isWinner={game.winner === 'home'}
-          />
+          <TeamMark game={game} side="home" />
         </div>
       )}
       {game.neutral_site && <p className="card-note">Played on a neutral court.</p>}
@@ -157,7 +144,6 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
           {(pick || started) && <BotCall game={game} />}
         </div>
       )}
-      <TeamLinks game={game} />
     </article>
   );
 }

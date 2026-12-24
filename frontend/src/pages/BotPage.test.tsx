@@ -1,5 +1,12 @@
 import { screen, within } from '@testing-library/react';
-import { findCard, location, openApp, startServer, type TestServer } from '../test/harness';
+import {
+  backLinks,
+  findCard,
+  location,
+  openApp,
+  startServer,
+  type TestServer,
+} from '../test/harness';
 
 let server: TestServer;
 beforeEach(() => {
@@ -95,10 +102,11 @@ it('opens from a game and comes back to it', async () => {
 it('opens from a team page, and keeps the way back to both the team and the game', async () => {
   const { user } = openApp('/games/t-scheduled');
   const card = await findCard('Los Angeles Lakers at Golden State Warriors');
-  await user.click(card.getByRole('link', { name: 'Golden State Warriors' }));
+  await user.click(card.getByRole('link', { name: 'Players & injuries, Golden State Warriors' }));
   await user.click(await screen.findByRole('checkbox', { name: 'Only out or questionable' }));
   await user.click(screen.getByRole('link', { name: 'Sixth Man' }));
   await user.click(await screen.findByRole('link', { name: 'Back to Golden State Warriors' }));
   expect(location()).toBe('/teams/9?show=injured');
-  expect(await screen.findAllByRole('link', { name: 'Back to LAL at GS' })).toHaveLength(2);
+  await screen.findByRole('link', { name: 'Back to LAL at GS' });
+  expect(backLinks()).toEqual(['Back to LAL at GS', 'Tonight', 'All teams']);
 });

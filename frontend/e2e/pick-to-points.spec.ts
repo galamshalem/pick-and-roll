@@ -75,7 +75,7 @@ const CASES: Case[] = [
   },
 ];
 // 10 + 15 + 12 + 17 + 0 + 10 + 10
-const TOTAL = 74;
+const TOTAL = '74 points';
 
 const FIRST = CASES[0]!;
 const STARTED: Matchup = {
@@ -104,6 +104,17 @@ test('a pick stays final and hides the bot until it is locked, and ends in the r
     await openGame(page, FIRST);
     await expect(page.getByRole('button', { name: 'Lock in' })).toBeDisabled();
     await expect(botPanel).toHaveCount(0);
+  });
+
+  await test.step('the players of a team are one press away, and so is the game', async () => {
+    await page.getByRole('link', { name: `Players & injuries, ${FIRST.home}` }).click();
+    await expect(page.getByRole('heading', { level: 1, name: FIRST.home })).toBeVisible();
+    // The way back is kept when the page is loaded again.
+    await page.reload();
+    await page.getByRole('link', { name: 'Back to CHA at ATL' }).click();
+    await expect(page).toHaveURL(`/games/${FIRST.id}`);
+    for (const radio of await page.getByRole('radio').all()) await expect(radio).not.toBeChecked();
+    await expect(page.getByRole('radio')).toHaveCount(2);
   });
 
   await test.step('locking shows the pick and the reasons of the bot, once', async () => {
@@ -177,9 +188,8 @@ test('a pick stays final and hides the bot until it is locked, and ends in the r
     await expect(rows.getByRole('link')).toHaveText(
       CASES.map(({ away, home }) => new RegExp(`${away} at ${home}$`)).reverse(),
     );
-    const shown = await results.allTextContents();
-    const total = shown.reduce((sum, text) => sum + Number(/(\d+) points/.exec(text)![1]), 0);
-    expect(total).toBe(TOTAL);
+    await expect(page.getByText(TOTAL, { exact: true })).toBeVisible();
+    await expect(page.getByText('from 7 locked picks')).toBeVisible();
   });
 
   await test.step('the boxes say who was right', async () => {

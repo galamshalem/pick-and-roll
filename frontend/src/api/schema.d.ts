@@ -821,7 +821,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description All my picks */
                         total: number;
+                        /** @description Points from all my picks, not only this page */
+                        points: number;
                         games: components["schemas"]["Game"][];
                     };
                 };

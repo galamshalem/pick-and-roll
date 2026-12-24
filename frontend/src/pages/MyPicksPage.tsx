@@ -1,10 +1,12 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { listMyPicks } from '../api/client';
 import { describeError } from '../api/errors';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { PickRow } from '../components/PickRow';
+import { WayBack } from '../components/WayBack';
+import { formatCount } from '../lib/botReport';
 import { useLoad } from '../lib/useLoad';
 
 export const PAGE_SIZE = 20;
@@ -18,16 +20,32 @@ export function MyPicksPage() {
     [offset],
   );
   const { data, error, refresh } = useLoad(load);
+  // Both numbers are about all picks, so they stay while another page loads.
+  const [lastPage, setLastPage] = useState(data);
+  if (data && data !== lastPage) setLastPage(data);
+  const summary = data ?? lastPage;
   const linkTo = (target: number) => (target === 1 ? '/picks' : `/picks?page=${target}`);
 
   return (
     <>
       <title>My picks | Pick & Roll</title>
       <div className="hero">
-        <h1>My picks</h1>
-        <p className="hero-date">
-          {data && data.total > 0 && `${data.total} locked ${data.total === 1 ? 'pick' : 'picks'}`}
-        </p>
+        <WayBack />
+        <div className="hero-split">
+          <h1>My picks</h1>
+          <div className="hero-total">
+            {summary && (
+              <>
+                <p className="hero-points">
+                  {formatCount(summary.points)} {summary.points === 1 ? 'point' : 'points'}
+                </p>
+                <p>
+                  from {formatCount(summary.total)} locked {summary.total === 1 ? 'pick' : 'picks'}
+                </p>
+              </>
+            )}
+          </div>
+        </div>
       </div>
 
       {!data && !error && <Loading label="Loading your picks" />}

@@ -77,6 +77,12 @@ export function openApp(url = '/') {
   return { ...view, user: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }) };
 }
 
+/** The ways back at the top of the page, in order. */
+export const backLinks = () =>
+  within(screen.getByRole('navigation', { name: 'Back' }))
+    .getAllByRole('link')
+    .map((link) => link.textContent);
+
 /** Stands in for the browser's Back button. */
 export const goBack = () => act(() => screen.getByTestId('back').click());
 

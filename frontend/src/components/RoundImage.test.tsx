@@ -81,7 +81,9 @@ describe('in the app', () => {
     expect(
       card.getByRole('radio', { name: /^Los Angeles Lakers\s*Record:\s*17-12$/ }),
     ).toBeEnabled();
-    expect(card.getByRole('link', { name: 'Los Angeles Lakers' })).toBeInTheDocument();
+    expect(
+      card.getByRole('link', { name: 'Players & injuries, Los Angeles Lakers' }),
+    ).toBeInTheDocument();
     unmount();
 
     openApp('/teams');

@@ -7,7 +7,7 @@ import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { TeamLogo } from '../components/RoundImage';
 import { RosterTable } from '../components/RosterTable';
-import { WayBack } from '../components/WayBack';
+import { WayBackToOrigin } from '../components/WayBack';
 import { formatDateTime } from '../lib/dates';
 import { matchesName, searchWords } from '../lib/playerSearch';
 import {
@@ -39,7 +39,11 @@ export function TeamPage() {
     <>
       <title>{`${data?.team.name ?? 'Team'} | Pick & Roll`}</title>
       <div className="hero hero-team">
-        <WayBack to="/teams" label="All teams" />
+        <WayBackToOrigin>
+          <Link className="quiet-link" to="/teams">
+            All teams
+          </Link>
+        </WayBackToOrigin>
         {data && (
           <>
             <div className="team-title">
@@ -59,9 +63,6 @@ export function TeamPage() {
         <div className="notice">
           <h1>We don't know that team</h1>
           <p>There is no team at this address.</p>
-          <Link className="button" to="/teams">
-            See all teams
-          </Link>
         </div>
       )}
       {!data && error !== null && !isUnknownTeam && (
@@ -225,7 +226,9 @@ function Roster({ data }: { data: TeamPageData }) {
             ? `, updated ${formatDateTime(stats_updated_at)}.`
             : ', and none have loaded yet.'}
         </p>
-        <WayBack to="/teams" label="All teams" />
+        <Link className="quiet-link" to="/teams">
+          All teams
+        </Link>
       </div>
     </>
   );

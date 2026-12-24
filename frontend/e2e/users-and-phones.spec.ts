@@ -46,6 +46,13 @@ test('no page is wider than a 320px phone', async ({ page }) => {
   await openGame(page, GAME);
   const card = page.getByRole('article');
   await expectNoOverflow(card);
+  await expect(page.getByRole('button', { name: 'Lock in' })).toBeInViewport({ ratio: 1 });
+  await card.getByRole('link', { name: `Players & injuries, ${GAME.away}` }).click();
+  await expectNoOverflow(page.getByRole('table'));
+  const firstPlayer = page.getByRole('row').nth(1);
+  await expect(firstPlayer.getByRole('cell').last()).toBeInViewport({ ratio: 1 });
+  await page.getByRole('link', { name: 'Back to MIN at GS' }).click();
+  await expect(card).toBeVisible();
   await lockPick(page, GAME.away);
   await expectNoOverflow(card);
   // Without the internet the letters stand in for the logo.
@@ -53,6 +60,11 @@ test('no page is wider than a 320px phone', async ({ page }) => {
 
   await page.getByRole('link', { name: 'My picks' }).click();
   await expectNoOverflow(page.getByRole('listitem').filter({ hasText: `You picked ${GAME.away}` }));
+
+  await expect(page.getByRole('heading', { level: 1, name: 'My picks' })).toBeInViewport();
+  await expect(page.getByRole('listitem').filter({ hasText: 'You picked' })).toBeInViewport({
+    ratio: 1,
+  });
 
   await page.goto('/teams/16');
   await expectNoOverflow(page.getByRole('table'));

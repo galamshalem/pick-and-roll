@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import type { MockResponse } from '../../mock/api';
 import {
+  backLinks,
   findCard,
   goBack,
   location,
@@ -26,11 +27,24 @@ describe('the page of a game', () => {
     expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
     await waitFor(() => expect(document.title).toBe(`${title} | Pick & Roll`));
     // Opened directly, so the way back comes from the game's own date.
-    expect(screen.getByRole('link', { name: 'Back to Friday, December 25' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Back to Fri, Dec 25' })).toHaveAttribute(
       'href',
       '/?date=2026-12-25#game-n-1',
     );
+    expect(backLinks()).toEqual(['Back to Fri, Dec 25', 'Tonight']);
     expect((await findCard(title)).getByText(/^Sat, Dec 26, (2:00 AM|02:00)$/)).toBeVisible();
+  });
+
+  it("offers Tonight once for one of tonight's games, however it was opened", async () => {
+    openApp('/games/t-scheduled');
+    await findCard(LAKERS_WARRIORS);
+    await waitFor(() => expect(server.requests).toContain('GET /games'));
+    await passTime(100);
+    expect(backLinks()).toEqual(['Tonight']);
+    expect(screen.getByRole('link', { name: 'Back to Tonight' })).toHaveAttribute(
+      'href',
+      '/#game-t-scheduled',
+    );
   });
 
   it('names a game on a neutral court without a home team', async () => {
@@ -44,7 +58,7 @@ describe('the page of a game', () => {
   it('explains an unknown game', async () => {
     openApp('/games/nope');
     expect(await screen.findByRole('heading', { name: "We don't know that game" })).toBeVisible();
-    expect(screen.getByRole('link', { name: "See tonight's games" })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Back to Tonight' })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
@@ -125,6 +139,8 @@ describe('locking a pick', () => {
     await user.keyboard('{ArrowRight}');
     expect(card.getByRole('radio', { name: /Warriors/ })).toBeChecked();
     await user.tab();
+    expect(screen.getByRole('link', { name: /injuries, Golden State/ })).toHaveFocus();
+    await user.tab();
     await user.keyboard('{Enter}');
     expect(await card.findByText('You locked in Golden State Warriors')).toBeInTheDocument();
   });
@@ -171,7 +187,7 @@ describe('locking a pick', () => {
   });
 
   it('reminds the user of injuries only while there is a pick to make', async () => {
-    const hint = "The Sixth Man can't see injuries. You can:";
+    const hint = "The Sixth Man can't see injuries.";
     for (const id of ['t-live', 't-final', 't-postponed']) {
       const { unmount } = openApp(`/games/${id}`);
       await screen.findByRole('article');
