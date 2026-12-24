@@ -16,13 +16,13 @@ from app.clock import Clock
 from app.database import get_db
 from app.errors import ApiError, documented
 from app.models import LoginSession, User
-from app.schemas import Credentials, UserRead
+from app.schemas import Credentials, Registration, UserRead
 
 COOKIE = "pr_session"
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 hasher = PasswordHasher()
-# Checked when the username doesn't exist, so both failures take the same time.
+# Checked when no account has the address, so both failures take the same time.
 _UNKNOWN_USER_HASH = hasher.hash(secrets.token_urlsafe())
 
 Db = Annotated[Session, Depends(get_db)]
@@ -78,18 +78,22 @@ def _start_session(
 
 @router.post("/register", status_code=201, responses=documented(409))
 def register(
-    credentials: Credentials, db: Db, clock: ClockDep, request: Request, response: Response
+    registration: Registration, db: Db, clock: ClockDep, request: Request, response: Response
 ) -> UserRead:
     user = User(
-        username=credentials.username,
-        password_hash=hasher.hash(credentials.password),
+        email=registration.email,
+        username=registration.username,
+        password_hash=hasher.hash(registration.password),
         created_at=clock.now(),
     )
     db.add(user)
     try:
         db.flush()
-    except IntegrityError:
+    except IntegrityError:  # also when two requests arrive together: the database decides
         db.rollback()
+        if db.scalar(select(User.id).where(User.email == registration.email)):
+            message = "That email address already has an account."
+            raise ApiError(409, "email_taken", message) from None
         raise ApiError(409, "username_taken", "That username is already taken.") from None
     _start_session(db, user, clock, request, response)
     return UserRead.model_validate(user)
@@ -99,13 +103,13 @@ def register(
 def login(
     credentials: Credentials, db: Db, clock: ClockDep, request: Request, response: Response
 ) -> UserRead:
-    user = db.scalar(select(User).where(User.username == credentials.username))
+    user = db.scalar(select(User).where(User.email == credentials.email))
     try:
         hasher.verify(user.password_hash if user else _UNKNOWN_USER_HASH, credentials.password)
     except (VerificationError, InvalidHashError):
         user = None
     if user is None:
-        raise ApiError(401, "invalid_credentials", "Wrong username or password.")
+        raise ApiError(401, "invalid_credentials", "Wrong email or password.")
     _start_session(db, user, clock, request, response)
     return UserRead.model_validate(user)
 

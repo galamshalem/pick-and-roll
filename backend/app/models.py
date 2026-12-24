@@ -19,6 +19,11 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     # NOCASE: "Dana" and "dana" are the same account, so nobody can pose as somebody else.
     username: Mapped[str] = mapped_column(String(20, collation="NOCASE"), unique=True)
+    # Lower case, only for logging in. Null for accounts from before email login. Older databases
+    # get this column in database.py, which must create the same one.
+    email: Mapped[str | None] = mapped_column(
+        String(254, collation="NOCASE"), unique=True, index=True
+    )
     password_hash: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
 

@@ -9,7 +9,7 @@ from app.espn import EspnError
 from app.espn.scoreboard import import_games
 from app.models import Forecast, Game, Injury, Pick
 from app.sample import SampleError, load_sample, read_demo
-from tests.conftest import ContractClient
+from tests.conftest import ContractClient, account
 from tests.test_espn import answers
 
 
@@ -93,8 +93,7 @@ def test_setting(settings, clock):
     from app.main import create_app
 
     with ContractClient(create_app(replace(settings, sample_data=True), clock)) as client:
-        body = {"username": "dana", "password": "only-a-test-password"}
-        client.post("/api/auth/register", json=body)
+        client.post("/api/auth/register", json=account("dana"))
         assert len(client.get("/api/games").json()["games"]) == 5
 
 
@@ -144,9 +143,8 @@ def test_database_from_turn_1_still_starts(settings, clock, sample_data):
 
     app = create_app(replace(settings, sample_data=sample_data), clock)
     with ContractClient(app) as client:
-        body = {"username": "omer", "password": "only-a-test-password"}
-        assert client.post("/api/auth/register", json=body).status_code == 409
-        client.post("/api/auth/register", json={**body, "username": "dana"})
+        assert client.post("/api/auth/register", json=account("omer")).status_code == 409
+        client.post("/api/auth/register", json=account("dana"))
         assert len(client.get("/api/teams").json()) == 30
         assert bool(client.get("/api/teams/18").json()["players"]) == sample_data
 

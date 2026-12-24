@@ -27,6 +27,13 @@ from tests.contract import check_response  # noqa: E402
 
 NOW = datetime(2026, 12, 25, 15, 0, tzinfo=UTC)  # 10:00 in New York, on Christmas Day
 PASSWORD = "only-a-test-password"
+
+
+def account(username: str) -> dict[str, str]:
+    """What to send to register this user."""
+    return {"email": f"{username}@example.com", "username": username, "password": PASSWORD}
+
+
 CASES_DIR = DATA_DIR / "sample" / "cases"
 TEAMS_DIR = DATA_DIR / "sample" / "teams"
 
@@ -48,7 +55,7 @@ class FakeClock:
 
 
 class ContractClient(TestClient):
-    """Checks every answer against openapi.yaml, in every test."""
+    """Checks every answer against openapi.yaml, and for email addresses, in every test."""
 
     check_contract = True
 
@@ -56,6 +63,8 @@ class ContractClient(TestClient):
         response = super().request(*args, **kwargs)
         if self.check_contract:
             check_response(response)
+        own_account = response.request.url.path.startswith("/api/auth/") and response.is_success
+        assert own_account or "example.com" not in response.text, "An email address leaked"
         return response
 
 
@@ -103,8 +112,7 @@ def anonymous(app: FastAPI) -> ContractClient:
 def make_client(app: FastAPI) -> Callable[[str], ContractClient]:
     def make(username: str) -> ContractClient:
         client = ContractClient(app)
-        body = {"username": username, "password": PASSWORD}
-        assert client.post("/api/auth/register", json=body).status_code == 201
+        assert client.post("/api/auth/register", json=account(username)).status_code == 201
         return client
 
     return make

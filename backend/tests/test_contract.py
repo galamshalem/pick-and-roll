@@ -58,6 +58,14 @@ def test_operation(method, path):
     assert ("requestBody" in ours) == ("requestBody" in contract)
 
 
+def test_email_rules():
+    contract = CONTRACT["components"]["schemas"]["Email"]
+    for name in ("Credentials", "Registration"):
+        ours = OURS["components"]["schemas"][name]["properties"]["email"]
+        for rule in ("type", "pattern", "maxLength"):
+            assert ours[rule] == contract[rule]
+
+
 def test_health(anonymous):
     assert anonymous.get("/api/health").json() == {"status": "ok"}
 

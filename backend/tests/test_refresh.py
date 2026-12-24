@@ -13,7 +13,7 @@ from app.main import create_app
 from app.models import Game
 from app.nba import TEAMS
 from app.refresh import GameRefresher, TeamRefresher
-from tests.conftest import read_teams
+from tests.conftest import account, read_teams
 from tests.test_espn import event
 
 
@@ -175,8 +175,7 @@ def test_requests_do_not_wait_for_espn(app_with_refresh):
     with TestClient(app_with_refresh(SlowEspn())) as client:
         assert asked.wait(5)
         started = time.monotonic()
-        body = {"username": "dana", "password": "only-a-test-password"}
-        assert client.post("/api/auth/register", json=body).status_code == 201
+        assert client.post("/api/auth/register", json=account("dana")).status_code == 201
         assert client.get("/api/games").status_code == 200
         assert time.monotonic() - started < 5
         assert not release.is_set()

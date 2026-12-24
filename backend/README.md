@@ -24,6 +24,16 @@ There is no CORS setup: the frontend must call `/api` on its own address, throug
 | `COOKIE_SECURE` | `false` | Set to `true` behind HTTPS |
 | `SESSION_DAYS` | `30` | How long a login lasts |
 
+## Accounts
+
+Registering takes an email address, a username and a password; logging in takes the address and the password.
+The address is saved in lower case, so capitals don't matter. Only the user's own account answers
+(`/api/auth/register`, `/login` and `/me`) contain it, and it is never logged. The app doesn't send email, so an
+address isn't confirmed and a forgotten password can't be reset.
+
+A database from before email login is upgraded at the next start and keeps its users, picks and sessions. Its old
+accounts have no address: they stay logged in until their session ends, but can't log in again.
+
 ## Test
 
 ```bash

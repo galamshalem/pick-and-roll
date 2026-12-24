@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, computed_field
 
 from app import images
 
@@ -20,16 +20,36 @@ class Error(BaseModel):
     message: str
 
 
+def _normal_email(value: object) -> object:
+    """Upper and lower case are the same address, and a pasted one often has spaces around it."""
+    return value.strip().lower() if isinstance(value, str) else value
+
+
+Email = Annotated[
+    str,
+    Field(max_length=254, pattern=r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$"),
+    BeforeValidator(_normal_email),  # runs before the rules above
+]
+Password = Annotated[str, Field(min_length=8, max_length=128)]
+
+
 class Credentials(BaseModel):
+    email: Email
+    password: Password
+
+
+class Registration(Credentials):
     username: Annotated[str, Field(pattern=r"^[A-Za-z0-9_]{3,20}$")]
-    password: Annotated[str, Field(min_length=8, max_length=128)]
 
 
 class UserRead(BaseModel):
+    """The user's own account. The address is private: never add it to another answer."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     username: str
+    email: str | None
 
 
 class TeamSummary(BaseModel):
