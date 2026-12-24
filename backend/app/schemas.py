@@ -183,6 +183,93 @@ class TeamPage(BaseModel):
     players: list[PlayerRead]
 
 
+class Draft(BaseModel):
+    year: int
+    round: int
+    pick: int
+    team: str | None
+
+
+class CareerPeriod(BaseModel):
+    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True)
+
+    from_: Annotated[int, Field(alias="from")]
+    to: int | None
+
+
+class CareerTeam(BaseModel):
+    name: str
+    logo_url: str | None
+    periods: list[CareerPeriod]
+
+
+class Title(BaseModel):
+    season: str
+    team: str
+
+
+class Award(BaseModel):
+    name: str
+    college: bool
+    seasons: Annotated[list[str], Field(min_length=1)]
+
+
+class CareerTotals(BaseModel):
+    games: int
+    points: int
+    rebounds: int
+    assists: int
+    steals: int
+    blocks: int
+    double_doubles: int | None
+    triple_doubles: int | None
+
+
+class SeasonLine(BaseModel):
+    season: str
+    team: str | None  # null in a whole-season row for several teams
+    averages: PlayerAverages
+
+
+class CareerStats(BaseModel):
+    averages: PlayerAverages | None
+    totals: CareerTotals | None
+    seasons: list[SeasonLine]
+
+
+class Career(BaseModel):
+    """Also how a career is saved (models.PlayerCareer)."""
+
+    age: int | None
+    height_inches: int | None
+    weight_pounds: int | None
+    birthplace: str | None
+    draft: Draft | None
+    joined: int | None
+    seasons_played: int
+    teams: list[CareerTeam]
+    titles: list[Title]
+    awards: list[Award]
+    regular_season: CareerStats
+    playoffs: CareerStats
+
+
+class PlayerPage(BaseModel):
+    id: str
+    name: str
+    jersey: str | None
+    position: str | None
+    team: TeamSummary
+    availability: Availability
+    career: Career | None
+    career_updated_at: datetime | None
+
+    @computed_field
+    @property
+    def photo_url(self) -> str:
+        return images.large_photo_url(self.id)
+
+
 Share = Annotated[float, Field(ge=0, le=1)]
 
 

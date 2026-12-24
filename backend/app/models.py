@@ -2,6 +2,7 @@
 
 from datetime import date as Date
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import JSON, CheckConstraint, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -170,6 +171,17 @@ class Injury(Base):
     reason: Mapped[str | None]
     expected_return: Mapped[Date | None]
     updated_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+
+class PlayerCareer(Base):
+    """A player's career as we last fetched it (careers.py), in the shape of the API."""
+
+    __tablename__ = "player_careers"
+
+    # Not a foreign key: rosters are deleted and saved again, and a career must survive that.
+    player_id: Mapped[str] = mapped_column(primary_key=True)
+    fetched_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    career: Mapped[dict[str, Any]] = mapped_column(JSON)
 
 
 class ImportRun(Base):

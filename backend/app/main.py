@@ -6,8 +6,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app import auth, games, teams
+from app import auth, games, players, teams
 from app.bot import routes as bot
+from app.careers import Careers
 from app.clock import Clock, SystemClock
 from app.config import Settings, load_settings
 from app.database import create_tables, make_engine, make_session_factory
@@ -29,9 +30,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if settings.sample_data:
             load_sample(db, app.state.clock)
         is_sample = holds_sample_data(db)
+    client = EspnClient()
+    app.state.careers = Careers(app.state.session_factory, client, app.state.clock)
     refreshers = []
     if settings.refresh_enabled and not is_sample:
-        source = (app.state.session_factory, EspnClient(), app.state.clock)
+        source = (app.state.session_factory, client, app.state.clock)
         refreshers = [
             GameRefresher(*source, settings.refresh_seconds),
             TeamRefresher(*source),
@@ -44,6 +47,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
     for refresher in refreshers:
         refresher.stop()
+    app.state.careers.stop()
     app.state.engine.dispose()
 
 
@@ -72,6 +76,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     api.include_router(auth.router)
     api.include_router(games.router)
     api.include_router(teams.router)
+    api.include_router(players.router)
     api.include_router(bot.router)
     app.include_router(api)
     return app

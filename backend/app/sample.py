@@ -16,6 +16,9 @@ mark.
 The files in data/sample/teams/ hold every roster, the season averages and the injury list of
 Dec 24, 2026. Injury dates move as many days as the games of Christmas Day, which become today's.
 
+The files in data/sample/players/ hold the careers of a few players. Every other player page has
+none, because the sample never contacts ESPN.
+
 data/sample/forecasts.json holds the bot's forecasts for all the sample games. They were calculated
 from the real games on their real dates (scripts/make_sample_forecasts.py), so a team can look as if
 it played yesterday in the sample when it really had a day off.
@@ -39,9 +42,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from app.careers import save_career
 from app.clock import EASTERN, Clock, SystemClock, eastern_date
 from app.config import DATA_DIR, load_settings
 from app.database import create_tables, make_engine, make_session_factory
+from app.espn.players import parse_career
 from app.espn.saving import SAMPLE_KEY, holds_sample_data
 from app.espn.scoreboard import GameData, parse_scoreboard, save_games
 from app.espn.teams import (
@@ -58,6 +63,7 @@ logger = logging.getLogger(__name__)
 
 DEMO_DIR = DATA_DIR / "sample" / "demo"
 TEAMS_DIR = DATA_DIR / "sample" / "teams"
+PLAYERS_DIR = DATA_DIR / "sample" / "players"
 FORECASTS_PATH = DATA_DIR / "sample" / "forecasts.json"
 DAY_ZERO = date(2026, 12, 25)  # the real date of the games in day+0.json
 
@@ -104,6 +110,13 @@ def _load_teams(db: Session, now: datetime) -> None:
     save_injuries(db, injuries, now)
 
 
+def _load_careers(db: Session, now: datetime) -> None:
+    for path in PLAYERS_DIR.glob("*.json"):
+        raw = json.loads(path.read_text())
+        answers = (raw["athlete"], raw["bio"], raw["stats"], raw["playoffs"])
+        save_career(db, path.stem, parse_career(path.stem, *answers), now)
+
+
 def _load_forecasts(db: Session) -> None:
     """Add the forecasts that are not there yet. Existing ones are never changed."""
     saved = set(db.scalars(select(Forecast.game_id)))
@@ -121,6 +134,7 @@ def load_sample(db: Session, clock: Clock) -> int:
     saved = save_games(db, read_demo(eastern_date(clock.now())))
     _load_forecasts(db)
     _load_teams(db, clock.now())
+    _load_careers(db, clock.now())
     db.commit()
     logger.info("Loaded %s sample games, their forecasts and the team pages", saved)
     return saved

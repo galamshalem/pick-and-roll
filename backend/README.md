@@ -72,6 +72,25 @@ uv run python -m app.espn teams               # injuries, averages and rosters; 
 
 Importing again is safe. Preseason and All-Star games are left out.
 
+## Player pages
+
+`GET /api/players/{id}` answers for players on a current roster. Team, number, position and availability come from our
+own data. The career (`app/careers.py`) is fetched from ESPN on the first visit, with four requests at the same time,
+and kept for 12 hours in the table `player_careers`.
+
+- If one of the four fails, nothing is saved: the page shows the older copy with its own time, or `career: null`. That
+  player isn't asked for again for a minute.
+- One fetch per player at a time, two players at once and at most 8 running or in line. A visitor waits up to
+  12 seconds, and at most 15 visitors wait. Beyond that the page answers at once with what we have. A late answer is
+  still saved for the next visit.
+- **Titles:** ESPN doesn't have them. A player has one when he played for that season's champion in the playoffs. The
+  champions are a fixed list in `app/champions.py`: **add a line after the Finals each June.**
+- `seasons_played` counts regular seasons with a game. ESPN's "10th Season" also counts years a player missed.
+- **Awards** from college are marked `college` and come last. An award of a league we don't know counts as not college,
+  and is logged.
+- An odd detail, such as an unreadable height, becomes null. Stats that can't be read count as a failed fetch, because
+  a missing season would give wrong totals and titles. Both are logged.
+
 ## Sample data
 
 `SAMPLE_DATA=true` loads 53 real games and moves them to the days around today: results for the
@@ -112,8 +131,10 @@ the database file.
   their real dates (`scripts/make_sample_forecasts.py`). The sample moves games closer together, so a
   team can look as if it played yesterday when it really had a day off.
 - `data/sample/teams/`: rosters, season averages and the injury list, without ESPN's comments.
+- `data/sample/players/`: the careers of 9 players, such as LeBron James (1966). The sample shows them and never
+  contacts ESPN, so every other player page has `career: null`.
 - `data/sample/cases/`: special cases for the tests, such as postponed and neutral-site games.
-- `scripts/make_sample.py` and `scripts/make_team_sample.py`: made these from saved ESPN answers,
+- `scripts/make_sample.py`, `make_team_sample.py` and `make_player_sample.py`: made these from saved ESPN answers,
   keeping only the fields we use.
 
 ## The bot
@@ -165,6 +186,7 @@ After this season, its results must be added to `data/history/` before the bot c
 
 - `app/espn/` is the only package that contacts ESPN. `app/refresh.py` calls it from two threads, one
   for games and one for team pages, so requests never wait and slow rosters don't delay scores.
+  Only the first visit to a player page waits, with strict limits (see Player pages).
   Saved data stays available when ESPN fails.
 - **Availability:** a player who is not on the injury list is `available` only once a list has loaded;
   before that everyone is `unknown`. An empty list, or one with a player we can't identify, is refused

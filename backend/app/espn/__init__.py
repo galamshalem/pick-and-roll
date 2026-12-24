@@ -3,10 +3,12 @@
 - client.py: the requests
 - scoreboard.py: games
 - teams.py: rosters, season averages and injuries
+- players.py: the career of one player
 - saving.py: how an import is saved
 - __main__.py: the command, `python -m app.espn`
 
-API requests never call any of it: they read our own database.
+API requests read our own database and never wait for ESPN. The one exception is the first visit to
+a player, which has strict limits (app/careers.py).
 """
 
 from app.espn.client import EspnClient, EspnError

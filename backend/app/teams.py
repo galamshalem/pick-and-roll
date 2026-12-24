@@ -22,7 +22,7 @@ from app.schemas import (
 router = APIRouter(prefix="/teams", tags=["teams"], responses=documented(401))
 
 
-def _availability(injury: Injury | None, report_loaded: bool) -> Availability:
+def availability(injury: Injury | None, report_loaded: bool) -> Availability:
     if injury is not None:
         return Availability.model_validate(injury)
     # Not on the list means healthy, but only if there is a list.
@@ -44,7 +44,7 @@ def _players(db: Session, team_id: str, report_loaded: bool) -> list[PlayerRead]
             jersey=player.jersey,
             position=player.position,
             averages=None if averages is None else PlayerAverages.model_validate(averages),
-            availability=_availability(injury, report_loaded),
+            availability=availability(injury, report_loaded),
         )
         for player, averages, injury in rows
     ]

@@ -20,6 +20,7 @@ IMPLEMENTED = {
     ("get", "/bot/report"),
     ("get", "/teams"),
     ("get", "/teams/{team_id}"),
+    ("get", "/players/{player_id}"),
 }
 
 OURS = create_app().openapi()

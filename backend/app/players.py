@@ -1,0 +1,49 @@
+"""The player pages."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy.orm import Session
+
+from app.auth import CurrentUser, Db
+from app.careers import Careers
+from app.errors import ApiError, documented
+from app.espn.teams import INJURIES
+from app.models import ImportRun, Injury, RosterPlayer, Team
+from app.schemas import PlayerPage, TeamSummary
+from app.teams import availability
+
+router = APIRouter(prefix="/players", tags=["teams"], responses=documented(401))
+
+
+def get_careers(request: Request) -> Careers:
+    return request.app.state.careers
+
+
+def _on_a_roster(db: Session, player_id: str) -> RosterPlayer:
+    player = db.get(RosterPlayer, player_id)
+    if player is None:
+        raise ApiError(404, "not_found", "We can't find that player.")
+    return player
+
+
+@router.get("/{player_id}", responses=documented(404))
+def get_player(
+    player_id: str, _user: CurrentUser, db: Db, careers: Annotated[Careers, Depends(get_careers)]
+) -> PlayerPage:
+    _on_a_roster(db, player_id)  # before asking ESPN
+    db.close()  # hold no connection while waiting
+    saved = careers.get(player_id)
+    # Read after waiting, so a trade or an injury from just now shows.
+    report_loaded = db.get(ImportRun, INJURIES) is not None
+    player = _on_a_roster(db, player_id)
+    return PlayerPage(
+        id=player.id,
+        name=player.name,
+        jersey=player.jersey,
+        position=player.position,
+        team=TeamSummary.model_validate(db.get_one(Team, player.team_id)),
+        availability=availability(db.get(Injury, player.id), report_loaded),
+        career=saved.career if saved else None,
+        career_updated_at=saved.fetched_at if saved else None,
+    )

@@ -14,3 +14,7 @@ def logo_url(abbreviation: str) -> str:
 
 def photo_url(player_id: str) -> str:
     return f"{IMAGES_URL}/headshots/nba/players/full/{player_id}.png&w=96&h=70"
+
+
+def large_photo_url(player_id: str) -> str:
+    return f"{IMAGES_URL}/headshots/nba/players/full/{player_id}.png&w=320&h=233"
