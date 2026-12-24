@@ -333,6 +333,13 @@ Teams often say shortly before tip-off who plays, and picks close at tip-off. So
 any game starts within the hour, and every 15 minutes otherwise. After a failure in that hour the next try comes within 5 minutes too.
 471 backend tests pass; the new ones fail without the rule.
 
+### Step 2.16: playoffs, play-in, out (decided 2026-12-24, before building)
+
+The owner wants dividers in the East and West table. By the NBA's rule, places 1 to 6 go to the playoffs, 7 to 10 to the play-in, and
+11 to 15 are out. The group follows the place that the row shows. So teams that share 10th place are all in the play-in, even if that
+makes five, because we don't use the NBA's tie-break rules and can't say who would miss it. Before the season's first results there
+are no dividers, because everybody shares first place.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

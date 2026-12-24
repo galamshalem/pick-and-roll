@@ -215,3 +215,7 @@ Both were new agents, because the earlier ones could not be continued. They star
 ## Turn 2, step 2.15: injuries just before a game (2026-12-24)
 
 - **main agent:** made this change itself, because it was a few lines in one module. No agent was used.
+
+## Turn 2, step 2.16: playoffs, play-in, out (2026-12-24)
+
+- **frontend-dev:** the dividers in both columns.
