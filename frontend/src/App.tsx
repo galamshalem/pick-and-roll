@@ -16,8 +16,9 @@ export function App() {
     <AuthProvider>
       <Routes>
         <Route element={<PublicOnly />}>
-          <Route path="/login" element={<AuthPage key="login" mode="login" />} />
-          <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+          {/* No keys: the page stays while switching, and keeps the email address. */}
+          <Route path="/login" element={<AuthPage mode="login" />} />
+          <Route path="/register" element={<AuthPage mode="register" />} />
         </Route>
         <Route element={<RequireAuth />}>
           <Route element={<Layout />}>

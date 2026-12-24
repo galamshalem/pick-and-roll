@@ -1,5 +1,5 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import type { MockResponse } from '../../mock/api';
+import { DEMO_USER, type MockResponse } from '../../mock/api';
 import {
   backLinks,
   findCard,
@@ -77,8 +77,8 @@ describe('the page of a game', () => {
   it('opens from a direct link after logging in', async () => {
     server.api.expireSessions();
     const { user } = openApp('/games/t-scheduled');
-    await user.type(await screen.findByLabelText('Username'), 'demo');
-    await user.type(screen.getByLabelText('Password'), 'demo-player');
+    await user.type(await screen.findByLabelText('Email'), DEMO_USER.email);
+    await user.type(screen.getByLabelText('Password'), DEMO_USER.password);
     await user.click(screen.getByRole('button', { name: 'Log in' }));
     await findCard(LAKERS_WARRIORS);
     expect(location()).toBe('/games/t-scheduled');

@@ -6,6 +6,7 @@ import type {
   Game,
   Pick,
   Points,
+  Registration,
   Side,
   Team,
   TeamSummary,
@@ -35,8 +36,10 @@ export interface MockApi {
   expireSessions(): void;
 }
 
+const EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
+
 /** An account with a season of picks behind it. New accounts start empty. */
-export const DEMO_USER = { username: 'demo', password: 'demo-player' };
+export const DEMO_USER = { email: 'demo@example.com', password: 'demo-player' };
 
 interface MockGame {
   id: string;
@@ -108,20 +111,22 @@ const TEAMS: Record<string, [string, string, number, number]> = {
 
 export function createMockApi(now: () => number = Date.now): MockApi {
   const games = buildSchedule(now());
+  /** By email address, in lower case. */
   const accounts = new Map<string, Account>();
   const sessions = new Map<string, Account>();
   let botCase: BotCase = 'ahead';
 
-  const demo = addAccount(DEMO_USER.username, DEMO_USER.password);
+  const demo = addAccount({ ...DEMO_USER, username: 'demo' });
   for (const game of games) {
     if (game.demoPick) {
       demo.picks.set(game.id, { side: game.demoPick, lockedAt: game.tipoff - 2 * HOUR });
     }
   }
 
-  function addAccount(username: string, password: string): Account {
-    const account = { user: { id: accounts.size + 1, username }, password, picks: new Map() };
-    accounts.set(username, account);
+  function addAccount({ email, username, password }: Registration): Account {
+    const user = { id: accounts.size + 1, username, email };
+    const account = { user, password, picks: new Map() };
+    accounts.set(email, account);
     return account;
   }
 
@@ -178,17 +183,27 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     return streak >= 3 ? 2 : 0;
   }
 
-  function credentials(body: unknown): { username: string; password: string } | MockResponse {
-    const { username, password } = (body ?? {}) as Record<string, unknown>;
+  /** The body of a login, or of a registration when `withUsername` is set. */
+  function credentials(body: unknown, withUsername: boolean): Registration | MockResponse {
+    const { email, username, password } = (body ?? {}) as Record<string, unknown>;
     const detail = [];
-    if (typeof username !== 'string' || !/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+    if (typeof email !== 'string' || email.length > 254 || !EMAIL.test(email)) {
+      detail.push(issue('email', `String should match pattern '${EMAIL.source}'`));
+    }
+    if (!withUsername) {
+      // Logging in doesn't ask for it.
+    } else if (typeof username !== 'string' || !/^[A-Za-z0-9_]{3,20}$/.test(username)) {
       detail.push(issue('username', "String should match pattern '^[A-Za-z0-9_]{3,20}$'"));
     }
     if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
       detail.push(issue('password', 'String should have between 8 and 128 characters'));
     }
     if (detail.length > 0) return { status: 422, body: { detail } };
-    return { username: username as string, password: password as string };
+    return {
+      email: (email as string).toLowerCase(),
+      username: username as string,
+      password: password as string,
+    };
   }
 
   function handle({ method, url, body, session }: MockRequest): MockResponse {
@@ -209,20 +224,23 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     }
 
     if (route === 'POST /auth/register') {
-      const input = credentials(body);
+      const input = credentials(body, true);
       if ('status' in input) return input;
-      if (accounts.has(input.username)) {
+      if (accounts.has(input.email)) {
+        return failure(409, 'email_taken', 'That email address already has an account.');
+      }
+      if ([...accounts.values()].some(({ user }) => user.username === input.username)) {
         return failure(409, 'username_taken', 'That username is taken.');
       }
-      return startSession(addAccount(input.username, input.password), 201);
+      return startSession(addAccount(input), 201);
     }
 
     if (route === 'POST /auth/login') {
-      const input = credentials(body);
+      const input = credentials(body, false);
       if ('status' in input) return input;
-      const account = accounts.get(input.username);
+      const account = accounts.get(input.email);
       if (!account || account.password !== input.password) {
-        return failure(401, 'invalid_credentials', 'Wrong username or password.');
+        return failure(401, 'invalid_credentials', 'Wrong email or password.');
       }
       return startSession(account, 200);
     }

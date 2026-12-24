@@ -6,6 +6,7 @@ import type {
   Game,
   GameDay,
   PicksPage,
+  Registration,
   Side,
   TeamPage,
   TeamSummary,
@@ -68,8 +69,8 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
   return data as T;
 }
 
-export function register(credentials: Credentials): Promise<User> {
-  return request('/auth/register', { method: 'POST', body: credentials, isPublic: true });
+export function register(registration: Registration): Promise<User> {
+  return request('/auth/register', { method: 'POST', body: registration, isPublic: true });
 }
 
 export function login(credentials: Credentials): Promise<User> {

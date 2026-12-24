@@ -47,8 +47,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const user = await api.login(credentials);
         setSession({ ...LOGGED_OUT, user });
       },
-      register: async (credentials) => {
-        const user = await api.register(credentials);
+      register: async (registration) => {
+        const user = await api.register(registration);
         setSession({ ...LOGGED_OUT, user });
       },
       logout: async () => {

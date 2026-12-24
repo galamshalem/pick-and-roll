@@ -1,5 +1,5 @@
 import { createContext, use } from 'react';
-import type { Credentials, User } from '../api/types';
+import type { Credentials, Registration, User } from '../api/types';
 
 export interface Auth {
   status: 'loading' | 'error' | 'ready';
@@ -9,7 +9,7 @@ export interface Auth {
   error: unknown;
   retry: () => void;
   login: (credentials: Credentials) => Promise<void>;
-  register: (credentials: Credentials) => Promise<void>;
+  register: (registration: Registration) => Promise<void>;
   logout: () => Promise<void>;
 }
 

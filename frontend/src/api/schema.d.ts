@@ -315,9 +315,14 @@ export interface components {
         };
         /** @enum {string} */
         Side: "home" | "away";
+        /** @description Only for logging in. Upper and lower case are the same. Never shown to other users, and no email is ever sent to it */
+        Email: string;
+        /** @description My own account. No other answer contains an email address */
         User: {
             id: number;
             username: string;
+            /** @description Null for an account made before email login */
+            email: string | null;
         };
         Team: {
             id: string;
@@ -516,7 +521,7 @@ export interface components {
                 "application/json": components["schemas"]["User"];
             };
         };
-        /** @description Not logged in, or wrong username or password */
+        /** @description Not logged in, or wrong email or password */
         Unauthorized: {
             headers: {
                 [name: string]: unknown;
@@ -534,7 +539,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Code is `username_taken` */
+        /** @description Code is `username_taken` or `email_taken` */
         Conflict: {
             headers: {
                 [name: string]: unknown;
@@ -562,6 +567,16 @@ export interface components {
         Credentials: {
             content: {
                 "application/json": {
+                    email: components["schemas"]["Email"];
+                    password: string;
+                };
+            };
+        };
+        Registration: {
+            content: {
+                "application/json": {
+                    email: components["schemas"]["Email"];
+                    /** @description The name other players see */
                     username: string;
                     password: string;
                 };
@@ -603,7 +618,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["Credentials"];
+        requestBody: components["requestBodies"]["Registration"];
         responses: {
             201: components["responses"]["LoggedIn"];
             409: components["responses"]["Conflict"];

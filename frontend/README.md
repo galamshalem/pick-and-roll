@@ -43,7 +43,7 @@ registering to the points of finished games in Chromium. It needs `uv` and, once
 The mock lives in `mock/` and runs inside the Vite dev server, only with `npm run dev:mock`. The app
 itself has no mock code, so there is nothing to switch off in a production build.
 
-- Register for an empty account, or log in as `demo` / `demo-player` for one with 50 picks.
+- Register for an empty account, or log in with `demo@example.com` / `demo-player` for one with 50 picks.
 - Data is kept in memory until the dev server restarts.
 - **Today** (as `demo`) has a game box of every kind:
 

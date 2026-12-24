@@ -18,7 +18,7 @@ function answer(status: number, body: unknown) {
   return fetch;
 }
 
-const details = { username: 'ann', password: 'long-enough' };
+const details = { email: 'ann@example.com', username: 'ann', password: 'long-enough' };
 
 it('sends same-origin requests under /api and leaves the date out when asking for today', async () => {
   const fetch = answer(200, { date: '2026-12-24', games: [] });
@@ -59,7 +59,7 @@ it('turns a 422 into messages by field', async () => {
 it('reports an ended session, but not for a wrong password', async () => {
   const expired = vi.fn();
   const stop = setSessionExpiredHandler(expired);
-  answer(401, { code: 'invalid_credentials', message: 'Wrong username or password.' });
+  answer(401, { code: 'invalid_credentials', message: 'Wrong email or password.' });
 
   await expect(login(details)).rejects.toBeInstanceOf(ApiError);
   expect(expired).not.toHaveBeenCalled();

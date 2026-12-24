@@ -10,7 +10,7 @@ afterEach(() => vi.useRealTimers());
 
 it('asks for a login first, then goes to the page that was wanted', async () => {
   const { user } = openApp('/picks');
-  await user.type(await screen.findByLabelText('Username'), DEMO_USER.username);
+  await user.type(await screen.findByLabelText('Email'), DEMO_USER.email);
   expect(location()).toBe('/login');
   // Nobody was logged in, so nothing has ended.
   expect(screen.queryByText(/session has ended/)).not.toBeInTheDocument();
@@ -29,40 +29,81 @@ it('keeps a logged-in user away from the login page', async () => {
 
 it('shows a wrong password as a message and keeps what was typed', async () => {
   const { user } = openApp('/login');
-  await user.type(await screen.findByLabelText('Username'), 'demo');
+  await user.type(await screen.findByLabelText('Email'), 'nobody@example.com');
   await user.type(screen.getByLabelText('Password'), 'not-the-one');
   await user.click(screen.getByRole('button', { name: 'Log in' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Wrong username or password.');
-  expect(screen.getByLabelText('Username')).toHaveValue('demo');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Wrong email or password.');
+  expect(screen.getByLabelText('Email')).toHaveValue('nobody@example.com');
 });
 
 it('checks the contract rules before sending anything', async () => {
   const { user } = openApp('/register');
-  const username = await screen.findByLabelText('Username');
+  const email = await screen.findByLabelText('Email');
+  const username = screen.getByLabelText('Username');
+  await user.type(email, 'ann@example');
   await user.type(username, 'a b');
   await user.type(screen.getByLabelText('Password'), 'short');
   await user.click(screen.getByRole('button', { name: 'Create account' }));
 
   expect(username).toHaveAccessibleDescription('Use 3 to 20 letters, numbers or underscores.');
-  expect(username).toHaveFocus();
+  expect(email).toHaveAccessibleDescription('Enter a full email address, like name@example.com.');
+  expect(email).toHaveFocus();
   expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(
     'Use at least 8 characters.',
   );
   expect(server.count('POST /auth/register')).toBe(0);
 });
 
-it('registers, and explains a taken username', async () => {
+it('registers, and explains a taken address and a taken username at their fields', async () => {
   const { user } = openApp('/register');
-  const username = await screen.findByLabelText('Username');
+  const email = await screen.findByLabelText('Email');
+  const username = screen.getByLabelText('Username');
+  const create = screen.getByRole('button', { name: 'Create account' });
+  expect(username).toHaveAccessibleDescription(/Your friends will see it/);
+  await user.type(email, 'Demo@Example.com');
   await user.type(username, 'demo');
   await user.type(screen.getByLabelText('Password'), 'long-enough');
-  await user.click(screen.getByRole('button', { name: 'Create account' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('That username is taken.');
+  await user.click(create);
+  await waitFor(() =>
+    expect(email).toHaveAccessibleDescription('That email address already has an account.'),
+  );
+  expect(email).toHaveFocus();
+
+  await user.clear(email);
+  await user.type(email, '  new@example.com ');
+  await user.click(create);
+  await waitFor(() => expect(username).toHaveAccessibleDescription('That username is taken.'));
+  expect(username).toHaveFocus();
+  expect(email).toBeValid();
 
   await user.type(username, '_2');
-  await user.click(screen.getByRole('button', { name: 'Create account' }));
+  await user.click(create);
   expect(await screen.findByRole('heading', { name: 'Tonight' })).toBeInTheDocument();
   expect(screen.getByText('demo_2')).toBeInTheDocument();
+  expect(document.body).not.toHaveTextContent('new@example.com');
+  expect(server.send({ method: 'GET', url: '/auth/me' }).body).toMatchObject({
+    email: 'new@example.com',
+  });
+});
+
+it('keeps the email address when switching forms, but never the password', async () => {
+  const { user } = openApp('/picks');
+  await user.type(await screen.findByLabelText('Email'), DEMO_USER.email);
+  await user.type(screen.getByLabelText('Password'), DEMO_USER.password);
+  expect(screen.queryByLabelText('Username')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('link', { name: 'Create an account' }));
+
+  expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Email')).toHaveValue(DEMO_USER.email);
+  expect(screen.getByLabelText('Password')).toHaveValue('');
+  await user.type(screen.getByLabelText('Password'), 'something-else');
+  await user.click(screen.getByRole('link', { name: 'Log in' }));
+
+  expect(screen.getByLabelText('Email')).toHaveValue(DEMO_USER.email);
+  expect(screen.getByLabelText('Password')).toHaveValue('');
+  await user.type(screen.getByLabelText('Password'), DEMO_USER.password);
+  await user.click(screen.getByRole('button', { name: 'Log in' }));
+  expect(await screen.findByRole('heading', { name: 'My picks' })).toBeInTheDocument();
 });
 
 it('puts a 422 from the server on its field', async () => {
@@ -74,7 +115,8 @@ it('puts a 422 from the server on its field', async () => {
         }
       : undefined;
   const { user } = openApp('/register');
-  await user.type(await screen.findByLabelText('Username'), 'rookie');
+  await user.type(await screen.findByLabelText('Email'), 'rookie@example.com');
+  await user.type(screen.getByLabelText('Username'), 'rookie');
   await user.type(screen.getByLabelText('Password'), 'long-enough');
   await user.click(screen.getByRole('button', { name: 'Create account' }));
   await waitFor(() =>

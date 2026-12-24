@@ -31,7 +31,11 @@ export function startServer() {
     intercept: null as ((name: string) => Answer | undefined) | null,
     logIn: () => send({ method: 'POST', url: '/auth/login', body: DEMO_USER }),
     signUp: (username = 'rookie') =>
-      send({ method: 'POST', url: '/auth/register', body: { username, password: 'long-enough' } }),
+      send({
+        method: 'POST',
+        url: '/auth/register',
+        body: { email: `${username}@example.com`, username, password: 'long-enough' },
+      }),
     game: (id: string) => send({ method: 'GET', url: `/games/${id}` }).body as Game,
     count: (name: string) => requests.filter((other) => other === name).length,
   };

@@ -1,8 +1,10 @@
 import {
   apiGame,
   boxOf,
+  emailOf,
   expect,
   lockPick,
+  logIn,
   openDay,
   openGame,
   signUp,
@@ -35,6 +37,34 @@ test("a pick, and the bot's answer to it, are only for the user who made it", as
   await expect(page.getByRole('radio')).toHaveCount(2);
   await expect(page.getByRole('region', { name: "The Sixth Man's pick" })).toHaveCount(0);
   expect(await apiGame(page, GAME)).toMatchObject({ pick: null, bot: null });
+});
+
+test('registers, logs out and logs in again by email, on a small phone', async ({ page }) => {
+  await signUp(page, 'by_email');
+  await expect(page.getByText('by_email', { exact: true })).toBeVisible();
+  await expect(page.getByText(emailOf('by_email'))).toHaveCount(0);
+  // The header leaves out the username on a phone.
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page).toHaveURL('/login');
+
+  await expect(page.getByLabel('Username')).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('button', { name: 'Log in' })).toBeInViewport({ ratio: 1 });
+  await logIn(page, emailOf('by_email'), 'not-the-password');
+  await expect(page.getByRole('alert')).toHaveText('Wrong email or password.');
+  // Upper and lower case are the same.
+  await logIn(page, emailOf('By_Email'));
+  await expect(page.getByRole('heading', { name: 'Tonight' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await page.getByRole('link', { name: 'Create an account' }).click();
+  await page.getByLabel('Email').fill(emailOf('by_email'));
+  await page.getByLabel('Username').fill('someone_else');
+  await page.getByLabel('Password', { exact: true }).fill('long-enough');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Email')).toBeFocused();
 });
 
 for (const width of [320, 1280]) {

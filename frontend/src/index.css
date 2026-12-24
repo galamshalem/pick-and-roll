@@ -1803,7 +1803,7 @@ fieldset:disabled .team-choice {
 
 .auth-form {
   display: grid;
-  gap: 1.1rem;
+  gap: 1rem;
   align-self: center;
   padding: 1.5rem 1.25rem;
 }
@@ -1919,6 +1919,17 @@ fieldset:disabled .team-choice {
     flex-direction: column;
     align-items: flex-end;
     text-align: right;
+  }
+}
+
+/* On a phone the longer form comes first: the slogan is on the login page. */
+@media (max-width: 45.99rem) {
+  .auth-register .auth-intro {
+    padding-block: 0.75rem;
+  }
+
+  .auth-register .auth-intro > p {
+    display: none;
   }
 }
 

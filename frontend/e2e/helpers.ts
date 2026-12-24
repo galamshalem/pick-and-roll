@@ -50,12 +50,23 @@ export async function sampleGame(
   });
 }
 
+const PASSWORD = 'only-for-this-test';
+
+export const emailOf = (username: string) => `${username}@example.com`;
+
 export async function signUp(page: Page, username: string) {
   await page.goto('/register');
+  await page.getByLabel('Email').fill(emailOf(username));
   await page.getByLabel('Username').fill(username);
-  await page.getByLabel('Password', { exact: true }).fill('only-for-this-test');
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('heading', { name: 'Tonight' })).toBeVisible();
+}
+
+export async function logIn(page: Page, email: string, password = PASSWORD) {
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Log in' }).click();
 }
 
 /** From Tonight to the day that is `days` later, with the links on the page. */
