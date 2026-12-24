@@ -5,7 +5,7 @@ import { readWayBack, type Place, type WayBackState } from '../lib/wayBack';
 interface Props {
   /** The page this one was opened from, when that isn't Tonight. */
   first?: Place & { state?: WayBackState };
-  /** Leaves out Tonight. For a game of another day, whose own day is the one way back. */
+  /** Leaves out Tonight when there is a `first`, so that a page has one arrow. */
   firstOnly?: boolean;
   /** The box to come back to, as #game-…, when the game is one of tonight's. */
   tonightAnchor?: string;
@@ -34,12 +34,16 @@ export function WayBack({ first, firstOnly = false, tonightAnchor = '', children
   );
 }
 
-/** For pages that open from a game or a team: back to that first. */
+/** For pages that open from a game or a team: back to that, or to Tonight when opened directly. */
 export function WayBackToOrigin({ children }: { children?: ReactNode }) {
   const { fromGame, fromTeam } = readWayBack(useLocation().state);
   // A team page needs its own way back to the game.
   const first = fromTeam ? { ...fromTeam, state: { fromGame } } : fromGame;
-  return <WayBack first={first}>{children}</WayBack>;
+  return (
+    <WayBack first={first} firstOnly>
+      {children}
+    </WayBack>
+  );
 }
 
 function Arrow() {

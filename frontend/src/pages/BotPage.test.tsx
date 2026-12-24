@@ -108,5 +108,5 @@ it('opens from a team page, and keeps the way back to both the team and the game
   await user.click(await screen.findByRole('link', { name: 'Back to Golden State Warriors' }));
   expect(location()).toBe('/teams/9?show=injured');
   await screen.findByRole('link', { name: 'Back to LAL at GS' });
-  expect(backLinks()).toEqual(['Back to LAL at GS', 'Tonight', 'All teams']);
+  expect(backLinks()).toEqual(['Back to LAL at GS', 'All teams']);
 });

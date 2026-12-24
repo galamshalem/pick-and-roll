@@ -379,7 +379,7 @@ describe('between a game and its teams', () => {
     await user.click(sortButton(/REB/));
     await user.type(screen.getByRole('searchbox'), 'a');
 
-    expect(backLinks()).toEqual(['Back to BOS at PHI', 'Tonight', 'All teams']);
+    expect(backLinks()).toEqual(['Back to BOS at PHI', 'All teams']);
     await user.click(screen.getByRole('link', { name: 'Back to BOS at PHI' }));
     const again = await findCard('Boston Celtics at Philadelphia 76ers');
     expect(location()).toBe('/games/n-1');
