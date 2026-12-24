@@ -162,7 +162,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All 30 teams, ordered by name */
+        /** All 30 teams with their place in the conference, East first, then by rank and name */
         get: operations["listTeams"];
         put?: never;
         post?: never;
@@ -372,6 +372,25 @@ export interface components {
              * @description The team logo at our data source. Show the abbreviation if it does not load
              */
             logo_url: string;
+        };
+        TeamStanding: {
+            /** @description The same id as in Team */
+            id: string;
+            abbreviation: string;
+            name: string;
+            /**
+             * Format: uri
+             * @description The team logo at our data source. Show the abbreviation if it does not load
+             */
+            logo_url: string;
+            /** @enum {string} */
+            conference: "east" | "west";
+            /** @description Place in the conference by winning percentage. Equal percentages share a place, and the next place is skipped (1, 2, 2, 4) */
+            rank: number;
+            /** @description Season wins now */
+            wins: number;
+            /** @description Season losses now */
+            losses: number;
         };
         TeamPage: {
             team: components["schemas"]["TeamSummary"];
@@ -849,7 +868,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TeamSummary"][];
+                    "application/json": components["schemas"]["TeamStanding"][];
                 };
             };
             401: components["responses"]["Unauthorized"];

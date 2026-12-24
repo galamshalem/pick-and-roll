@@ -430,6 +430,7 @@ main:focus {
 .board,
 .pick-list,
 .team-list,
+.conference,
 .auth-form {
   --focus: var(--ink);
   border-radius: var(--radius);
@@ -1295,10 +1296,6 @@ fieldset:disabled .team-choice {
   overflow: hidden;
 }
 
-.team-list:empty {
-  display: none;
-}
-
 .team-list a {
   display: flex;
   align-items: center;
@@ -1325,6 +1322,97 @@ fieldset:disabled .team-choice {
   width: 3.7rem;
   padding: 0;
   font-size: 1.8rem;
+}
+
+/* East and West stay side by side, also on the smallest phone. */
+.conferences {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.conference {
+  overflow: hidden;
+}
+
+.conference h2,
+.conference > p {
+  padding: 0.5rem;
+}
+
+.conference h2 {
+  font-size: 1.3rem;
+  font-stretch: 80%;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.conference > p {
+  color: var(--ink-soft);
+}
+
+.conference > p,
+.conference li {
+  border-top: 1px solid var(--board-edge);
+}
+
+.conference a {
+  --round: 1.5rem;
+
+  display: grid;
+  grid-template-columns: 1.1rem auto minmax(0, 1fr) auto;
+  gap: 0.3rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.4rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.conference a:hover {
+  background: var(--board-shade);
+}
+
+.conference a:focus-visible {
+  outline-offset: -4px;
+}
+
+.standing-place {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.standing-name {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.conference .team-code {
+  font-size: 1.2rem;
+}
+
+.standing-record {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Phones have room for the letters only. The name is still there for screen readers. */
+@media (max-width: 45.99rem) {
+  .standing-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* Kept short, so a phone shows the first player without scrolling. */
@@ -2083,6 +2171,34 @@ fieldset:disabled .team-choice {
 
   .hero-game {
     padding: 0.5rem 1.75rem 1.5rem;
+  }
+
+  .conferences {
+    gap: 1rem;
+  }
+
+  .conference h2,
+  .conference > p {
+    padding: 0.75rem 1rem;
+  }
+
+  .conference a {
+    --round: 2.25rem;
+
+    grid-template-columns: 1.4rem auto minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    min-height: 3.25rem;
+    padding: 0.35rem 1rem;
+  }
+
+  .conference .team-code {
+    display: none;
+  }
+
+  .standing-place,
+  .standing-record {
+    font-size: 1rem;
+    font-stretch: 100%;
   }
 
   .game-grid {

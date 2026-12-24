@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react';
-import type { TeamPage } from '../api/types';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { TeamPage, TeamStanding } from '../api/types';
 import {
   backLinks,
   findCard,
@@ -32,23 +32,84 @@ const findRow = (name: string) => screen.findByRole('row', { name: new RegExp(`^
 const sortButton = (name: RegExp) => screen.getByRole('button', { name });
 
 describe('the list of teams', () => {
+  const search = () => screen.getByLabelText('Find a team');
+  const conference = (name: 'East' | 'West') => within(screen.getByRole('region', { name }));
+  const rows = (name: 'East' | 'West') =>
+    conference(name)
+      .queryAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+  const openTeams = async (url = '/teams') => {
+    const app = openApp(url);
+    await screen.findByRole('list', { name: 'East' });
+    return app;
+  };
+  const isShown = (state: DocumentVisibilityState) => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+    fireEvent(document, new Event('visibilitychange'));
+  };
+
   it('finds one of the 30 teams from the navigation', async () => {
     const { user } = openApp('/');
     await user.click(await screen.findByRole('link', { name: 'Teams' }));
-    const list = within(await screen.findByRole('list'));
-    expect(list.getAllByRole('link')).toHaveLength(30);
-
-    await user.type(screen.getByLabelText('Find a team'), 'ny');
-    expect(list.getAllByRole('link').map((link) => link.textContent)).toContain(
-      'NYNew York Knicks',
+    await screen.findByRole('list', { name: 'East' });
+    expect(rows('East')).toHaveLength(15);
+    expect(rows('West')).toHaveLength(15);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'East',
+      'West',
+    ]);
+    expect(screen.getByText(/^Ordered by winning percentage\./)).toHaveTextContent(
+      "Teams with the same percentage share a place; the NBA's own tie-break rules are not used.",
     );
-    await user.clear(screen.getByLabelText('Find a team'));
-    await user.type(screen.getByLabelText('Find a team'), 'state WAR');
+
+    await user.type(search(), 'state WAR');
     expect(screen.getByText('1 of 30 teams')).toBeInTheDocument();
-    await user.click(list.getByRole('link', { name: 'Golden State Warriors' }));
+    await user.click(
+      screen.getByRole('link', { name: 'Place 8 Golden State Warriors Record 15-15' }),
+    );
     expect(await screen.findByRole('heading', { name: 'Golden State Warriors' })).toBeVisible();
     // Not opened from a game, so there is no game to go back to.
     expect(backLinks()).toEqual(['Tonight', 'All teams']);
+  });
+
+  it('gives teams with the same percentage the same place, and skips the next', async () => {
+    await openTeams();
+    const names = conference('East')
+      .getAllByRole('link')
+      .slice(6, 11)
+      .map((link) => link.querySelector('.standing-place')?.lastChild?.textContent);
+    expect(names).toEqual(['7', '8', '8', '10', '11']);
+    expect(
+      conference('East').getByRole('link', { name: 'Place 8 Atlanta Hawks Record 15-15' }),
+    ).toBeInTheDocument();
+    expect(
+      conference('East').getByRole('link', { name: 'Place 8 Milwaukee Bucks Record 14-14' }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the server's order and places without working them out again", async () => {
+    const teams = server.send({ method: 'GET', url: '/teams' }).body as TeamStanding[];
+    const [first, second] = teams as [TeamStanding, TeamStanding];
+    const body = [{ ...second, rank: 4 }, { ...first, rank: 9 }, ...teams.slice(2)];
+    server.intercept = (name) => (name === 'GET /teams' ? { status: 200, body } : undefined);
+    await openTeams();
+    expect(rows('East').slice(0, 2)).toEqual([`/teams/${second.id}`, `/teams/${first.id}`]);
+    expect(conference('East').getAllByRole('link')[0]).toHaveAccessibleName(/^Place 4 /);
+  });
+
+  it('searches both columns, keeps the real places and says where nothing matches', async () => {
+    const { user } = await openTeams();
+    await user.type(search(), 'or');
+    expect(rows('East')).toEqual(['/teams/18', '/teams/28', '/teams/19', '/teams/30']);
+    expect(conference('East').getAllByRole('link')[2]).toHaveAccessibleName(/^Place 6 Orlando/);
+    expect(rows('West').length).toBeGreaterThan(0);
+
+    await user.clear(search());
+    await user.type(search(), 'ny');
+    expect(rows('East')).toEqual(['/teams/18']);
+    expect(conference('West').getByText('No match')).toBeInTheDocument();
+    expect(conference('West').queryByRole('list')).not.toBeInTheDocument();
+    expect(conference('East').queryByText('No match')).not.toBeInTheDocument();
   });
 
   it('says when nothing matches, and can retry a failure', async () => {
@@ -58,6 +119,45 @@ describe('the list of teams', () => {
     server.intercept = null;
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(/No team matches/)).toBeInTheDocument();
+    expect(screen.queryByText('No match')).not.toBeInTheDocument();
+  });
+
+  it('loads the new order when the tab is shown again, and keeps the old one offline', async () => {
+    await openTeams();
+    const teams = server.send({ method: 'GET', url: '/teams' }).body as TeamStanding[];
+    const [first, second] = teams as [TeamStanding, TeamStanding];
+    const body = [{ ...second, rank: 1 }, { ...first, rank: 2 }, ...teams.slice(2)];
+    server.intercept = (name) => (name === 'GET /teams' ? { status: 200, body } : undefined);
+
+    isShown('hidden');
+    await passTime(10 * 60_000);
+    expect(server.count('GET /teams')).toBe(1);
+    isShown('visible');
+    await waitFor(() => expect(rows('East')[0]).toBe(`/teams/${second.id}`));
+    expect(server.count('GET /teams')).toBe(2);
+
+    server.intercept = () => 'offline';
+    isShown('visible');
+    expect(await screen.findByText(/This page may be out of date/)).toBeInTheDocument();
+    expect(rows('East')).toHaveLength(15);
+  });
+
+  it('shows the plain list for a backend without standings', async () => {
+    const teams = server.send({ method: 'GET', url: '/teams' }).body as TeamStanding[];
+    const body = teams.map(({ id, abbreviation, name, logo_url }) => ({
+      id,
+      abbreviation,
+      name,
+      logo_url,
+    }));
+    server.intercept = (name) => (name === 'GET /teams' ? { status: 200, body } : undefined);
+    const { user } = openApp('/teams');
+    const list = within(await screen.findByRole('list'));
+    expect(list.getAllByRole('link')).toHaveLength(30);
+    expect(screen.queryByRole('heading', { name: 'East' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/winning percentage/)).not.toBeInTheDocument();
+    await user.type(search(), 'ny');
+    expect(list.getByRole('link', { name: 'New York Knicks' })).toBeInTheDocument();
   });
 });
 

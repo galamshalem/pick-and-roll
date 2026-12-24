@@ -87,9 +87,9 @@ describe('in the app', () => {
     unmount();
 
     openApp('/teams');
-    await screen.findByRole('link', { name: 'Utah Jazz' });
+    await screen.findByRole('link', { name: /Utah Jazz/ });
     breakImages();
-    expect(screen.getByRole('link', { name: 'Utah Jazz' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Utah Jazz/ })).toBeInTheDocument();
   });
 
   it('says on every page that the project is not connected to the NBA', async () => {

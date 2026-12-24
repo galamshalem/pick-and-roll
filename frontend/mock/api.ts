@@ -9,6 +9,7 @@ import type {
   Registration,
   Side,
   Team,
+  TeamStanding,
   TeamSummary,
   User,
 } from '../src/api/types';
@@ -108,6 +109,8 @@ const TEAMS: Record<string, [string, string, number, number]> = {
   MEM: ['29', 'Memphis Grizzlies', 14, 15],
   CHA: ['30', 'Charlotte Hornets', 10, 20],
 };
+
+const EAST = 'ATL BKN BOS CHA CHI CLE DET IND MIA MIL NY ORL PHI TOR WSH'.split(' ');
 
 export function createMockApi(now: () => number = Date.now): MockApi {
   const games = buildSchedule(now());
@@ -319,10 +322,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     }
 
     if (route === 'GET /teams') {
-      const teams = Object.keys(TEAMS)
-        .map(teamSummary)
-        .sort((a, b) => a.name.localeCompare(b.name));
-      return { status: 200, body: teams };
+      return { status: 200, body: [...standings('east'), ...standings('west')] };
     }
 
     const teamId = /^\/teams\/([^/]+)$/.exec(pathname)?.[1];
@@ -532,6 +532,21 @@ function team(abbreviation: string): Team {
 function teamSummary(abbreviation: string): TeamSummary {
   const { id, name, logo_url } = team(abbreviation);
   return { id, abbreviation, name, logo_url };
+}
+
+/** One conference in order. Equal percentages share a place: 1, 2, 2, 4. */
+function standings(conference: TeamStanding['conference']): TeamStanding[] {
+  const share = ({ wins, losses }: Team) => wins / (wins + losses);
+  const teams = Object.keys(TEAMS)
+    .filter((key) => EAST.includes(key) === (conference === 'east'))
+    .map(team);
+  return teams
+    .map((one) => ({
+      ...one,
+      conference,
+      rank: 1 + teams.filter((other) => share(other) > share(one)).length,
+    }))
+    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
 }
 
 /** The same links as the backend's, except for Utah: that one is broken to show the fallback. */

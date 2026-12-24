@@ -11,6 +11,7 @@ import type {
   Registration,
   Side,
   TeamPage,
+  TeamStanding,
   TeamSummary,
   User,
 } from './types';
@@ -110,7 +111,8 @@ export function lockPick(gameId: string, side: Side): Promise<Game> {
   return request(`/games/${encodeURIComponent(gameId)}/pick`, { method: 'POST', body: { side } });
 }
 
-export function listTeams(signal?: AbortSignal): Promise<TeamSummary[]> {
+/** A backend from before the standings answers without conference, rank and record. */
+export function listTeams(signal?: AbortSignal): Promise<TeamStanding[] | TeamSummary[]> {
   return request('/teams', { signal });
 }
 

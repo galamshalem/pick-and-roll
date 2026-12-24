@@ -9,6 +9,7 @@ export type Team = Schemas['Team'];
 export type Game = Schemas['Game'];
 export type Pick = Schemas['Pick'];
 export type TeamSummary = Schemas['TeamSummary'];
+export type TeamStanding = Schemas['TeamStanding'];
 export type TeamPage = Schemas['TeamPage'];
 export type Player = Schemas['Player'];
 export type PlayerAverages = Schemas['PlayerAverages'];

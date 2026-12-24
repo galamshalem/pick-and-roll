@@ -81,6 +81,9 @@ Forecasts to check on the pages of today's games, after locking a pick where one
 | Bulls at Bucks           | A pick against the higher-rated team                     |
 | Trail Blazers at Nuggets | No forecast                                              |
 
+The Teams page (`/teams`) has the East and the West side by side. The Hawks (15-15) and the Bucks (14-14) share
+place 8 in the East, so the next place is 10. Search for `ny` to see a column without a match.
+
 All 30 teams have a page. The players are invented, with drawn portraits. The logos come from ESPN and need the internet. These teams show the special cases:
 
 | Team                   | Address      | Shows                                                                                                                                                                                                                                |
@@ -113,6 +116,8 @@ these addresses in the browser and go back to the page. Every number is made up.
 - `src/lib/useGameDay.ts` loads a day and refreshes it every 30 seconds while a game is live or due.
   `src/lib/useGame.ts` does the same for one game, and also waits for the forecast after a pick
 - `src/lib/gameLine.ts` is the line on a game box. It never uses the bot's pick
+- `src/pages/TeamsPage.tsx` shows the places and the order of `GET /teams` as they come, and loads them again when
+  the tab is shown again. For an older backend without `conference` it falls back to one plain list
 - `src/lib/playerSearch.ts` finds players by name, whatever the accents and punctuation
 - `src/lib/roster.ts` has the stat columns, sorting and the injury summary. Phones show one group of
   columns at a time, chosen in a select; from 1024px every column is visible

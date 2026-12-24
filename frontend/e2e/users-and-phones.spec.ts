@@ -134,6 +134,55 @@ for (const width of [320, 1280]) {
   });
 }
 
+for (const width of [320, 1280]) {
+  test(`shows the East beside the West, in the server's order, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 720 });
+    await signUp(page, `standings_${width}`);
+    await page.getByRole('link', { name: 'Teams' }).click();
+    const [east, west] = ['East', 'West'].map((name) => page.getByRole('region', { name }));
+    const rows = (column = page.getByRole('main')) =>
+      column.getByRole('listitem').getByRole('link');
+    await expect(rows(east)).toHaveCount(15);
+    await expect(rows(west)).toHaveCount(15);
+
+    const answer = await page.request.get('/api/teams');
+    const teams = (await answer.json()) as {
+      name: string;
+      rank: number;
+      wins: number;
+      losses: number;
+    }[];
+    const expected = teams.map(
+      ({ name, rank, wins, losses }) => `Place ${rank} ${name} Record ${wins}-${losses}`,
+    );
+    for (const [index, name] of expected.entries()) {
+      await expect(rows().nth(index)).toHaveAccessibleName(name);
+    }
+
+    await page.evaluate(() => document.fonts.ready);
+    const [left, right] = [(await east!.boundingBox())!, (await west!.boundingBox())!];
+    expect(left.x + left.width).toBeLessThan(right.x);
+    expect(left.y).toBe(right.y);
+    const heights = await rows().evaluateAll((links) =>
+      links.map((link) => link.getBoundingClientRect().height),
+    );
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+    // Every row has one line: nothing is squeezed onto a second one.
+    expect(new Set(heights).size).toBe(1);
+
+    // The same place as before the search.
+    await page.getByLabel('Find a team').fill('new york');
+    await expect(rows()).toHaveCount(1);
+    const knicks = expected.find((name) => name.includes('New York Knicks'))!;
+    await expect(rows()).toHaveAccessibleName(knicks);
+    await expect(west!.getByText('No match')).toBeVisible();
+    // Anywhere on the row, such as the record at its end.
+    const box = (await rows().boundingBox())!;
+    await rows().click({ position: { x: box.width - 4, y: 4 } });
+    await expect(page.getByRole('heading', { level: 1, name: 'New York Knicks' })).toBeVisible();
+  });
+}
+
 test('no page is wider than a 320px phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   // As long as a username can be.
@@ -166,6 +215,9 @@ test('no page is wider than a 320px phone', async ({ page }) => {
 
   await page.getByRole('link', { name: /^My account/ }).click();
   await expectNoOverflow(page.getByRole('region', { name: 'Your details' }));
+
+  await page.getByRole('link', { name: 'Teams' }).click();
+  await expectNoOverflow(page.getByRole('list', { name: 'East' }));
 
   await page.goto('/teams/16');
   await expectNoOverflow(page.getByRole('table'));
