@@ -359,6 +359,12 @@ seasons, his teams with years, titles and big awards.
 - **When it is fetched:** on the first visit to a player, then kept for 12 hours. 530 players in the background would be too many
   requests. If ESPN doesn't answer, the saved copy is shown; without one, the page still shows what we know and says the rest is missing.
 
+**2.17 Player pages (2026-12-24): done.** 530 backend, 290 frontend and 10 end-to-end tests pass. Tried with six real players on a
+copy of the database, at 1280 and 320px: a first visit took under a second. Added while building: ESPN mixes college awards into
+its list, so the contract marks them and the page shows them apart.
+
+**Every June** the new champion must be added to `backend/app/champions.py`.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
