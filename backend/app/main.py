@@ -65,8 +65,9 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     api = APIRouter(prefix="/api")
 
     @api.get("/health")
-    def health() -> Health:
-        return Health()
+    def health(db: auth.Db) -> Health:
+        # The mark in the database, because a sample file can also be opened without SAMPLE_DATA.
+        return Health(sample_data=holds_sample_data(db))
 
     api.include_router(auth.router)
     api.include_router(games.router)

@@ -97,6 +97,20 @@ def test_setting(settings, clock):
         assert len(client.get("/api/games").json()["games"]) == 5
 
 
+def test_health_tells_what_the_database_holds(settings, clock):
+    from dataclasses import replace
+
+    from app.main import create_app
+
+    def sample_data(asked):
+        with ContractClient(create_app(replace(settings, sample_data=asked), clock)) as client:
+            return client.get("/api/health").json()["sample_data"]
+
+    assert sample_data(False) is False
+    assert sample_data(True) is True
+    assert sample_data(False) is True  # the same file, started without SAMPLE_DATA
+
+
 def test_team_pages_work_offline(client, db, clock):
     load_sample(db, clock)
     teams = client.get("/api/teams").json()
@@ -216,7 +230,8 @@ def test_from_pick_to_points(client, db, clock, command):
     code, output = command("start", right, 51, 48)
     assert (code, "is live" in output) == (0, True)
     live = client.get(f"/api/games/{right}").json()
-    assert live == {**before, "status": "live", "away_score": 51, "home_score": 48}
+    changed = {"status": "live", "picks_open": False, "away_score": 51, "home_score": 48}
+    assert live == {**before, **changed}
     assert live["pick"]["result"] == "pending"
 
     assert command("finish", right, 112, 104)[0] == 0

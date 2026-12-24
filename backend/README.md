@@ -103,7 +103,8 @@ scheduled, without scores or a winner. Picks and forecasts stay, so its picks wa
 your results after a restart, start the app on the same file without `SAMPLE_DATA`:
 `DATABASE_PATH=data/sample.db`.
 
-A database holds either sample or real games, never both. To start over, stop the app and delete
+`/api/health` answers `sample_data: true` for a database with sample games, also when the app was started without
+`SAMPLE_DATA`. A database holds either sample or real games, never both. To start over, stop the app and delete
 the database file.
 
 - `data/sample/demo/`: the demo games. `day-1.json` is yesterday, `day+1.json` tomorrow.

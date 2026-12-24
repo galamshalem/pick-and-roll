@@ -24,6 +24,7 @@ def test_game_shape(client, add_game):
         "date": "2026-12-25",
         "tipoff_at": "2026-12-25T17:00:00Z",
         "status": "scheduled",
+        "picks_open": True,
         "neutral_site": True,
         "home": {
             "id": "18", "abbreviation": "NY", "name": "New York Knicks", "wins": 0, "losses": 0,
@@ -214,3 +215,46 @@ def test_my_picks(client, make_client, add_game):
 @pytest.mark.parametrize("params", [{"limit": 0}, {"limit": 101}, {"offset": -1}])
 def test_bad_page(client, params):
     assert client.get("/api/me/picks", params=params).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("status", "seconds", "is_open"),
+    [
+        ("scheduled", -1, True),
+        ("scheduled", 0, False),
+        ("scheduled", 1, False),
+        ("live", -1, False),
+        ("live", 1, False),
+        ("final", 1, False),
+        ("postponed", -1, False),
+        ("postponed", 1, False),
+        ("cancelled", -1, False),
+        ("cancelled", 1, False),
+    ],
+)
+def test_picks_open_is_what_a_pick_meets(
+    client, make_client, add_game, clock, status, seconds, is_open
+):
+    winner = "home" if status == "final" else None
+    game = add_game(status=status, winner=winner)
+    other = make_client("omer")
+    clock.time = game.tipoff_at + timedelta(seconds=seconds)
+    url = f"/api/games/{game.id}"
+    assert client.get(url).json()["picks_open"] is is_open
+    day = client.get("/api/games", params={"date": str(game.date)}).json()["games"]
+    assert [listed["picks_open"] for listed in day] == [is_open]
+
+    response = pick(client, game)
+    assert response.status_code == (201 if is_open else 409)
+    if is_open:  # the same for who picked and who didn't
+        assert response.json()["picks_open"] is True
+        assert client.get(url).json()["picks_open"] is True
+        assert client.get("/api/me/picks").json()["games"][0]["picks_open"] is True
+    assert other.get(url).json()["picks_open"] is is_open
+
+
+def test_a_picked_game_closes_at_tipoff(client, add_game, clock):
+    game = add_game()
+    pick(client, game)
+    clock.time = game.tipoff_at
+    assert client.get("/api/me/picks").json()["games"][0]["picks_open"] is False

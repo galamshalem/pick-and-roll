@@ -13,6 +13,7 @@ GameStatus = Literal["scheduled", "live", "final", "postponed", "cancelled"]
 
 class Health(BaseModel):
     status: Literal["ok"] = "ok"
+    sample_data: bool
 
 
 class Error(BaseModel):
@@ -103,6 +104,7 @@ class GameRead(BaseModel):
     date: date
     tipoff_at: datetime
     status: GameStatus
+    picks_open: bool
     neutral_site: bool
     home: TeamRead
     away: TeamRead

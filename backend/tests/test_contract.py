@@ -68,7 +68,7 @@ def test_email_rules():
 
 
 def test_health(anonymous):
-    assert anonymous.get("/api/health").json() == {"status": "ok"}
+    assert anonymous.get("/api/health").json() == {"status": "ok", "sample_data": False}
 
 
 def test_other_errors_have_the_same_shape(anonymous):
@@ -82,7 +82,7 @@ def test_other_errors_have_the_same_shape(anonymous):
 def test_crash_reveals_nothing(app, monkeypatch):
     from fastapi.testclient import TestClient
 
-    monkeypatch.setattr("app.main.Health", lambda: 1 / 0)
+    monkeypatch.setattr("app.main.Health", lambda **_: 1 / 0)
     response = TestClient(app, raise_server_exceptions=False).get("/api/health")
     assert response.status_code == 500
     assert response.json() == {

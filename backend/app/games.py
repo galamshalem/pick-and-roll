@@ -102,6 +102,7 @@ def present(db: Session, games: list[Game], picks: list[Pick], now: datetime) ->
                 date=game.date,
                 tipoff_at=game.tipoff_at,
                 status=game.status,
+                picks_open=is_open(game, now),
                 neutral_site=game.neutral_site,
                 home=_team(game.home, records.get((game.id, game.home_team_id), Record())),
                 away=_team(game.away, records.get((game.id, game.away_team_id), Record())),
