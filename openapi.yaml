@@ -425,20 +425,22 @@ components:
         username: { type: string }
     Team:
       type: object
-      required: [id, abbreviation, name, wins, losses]
+      required: [id, abbreviation, name, logo_url, wins, losses]
       properties:
         id: { type: string }
         abbreviation: { type: string, examples: [NY] }
         name: { type: string, examples: [New York Knicks] }
+        logo_url: { type: string, format: uri, description: The team logo at our data source. Show the abbreviation if it does not load }
         wins: { type: integer, minimum: 0, description: Season wins before this game }
         losses: { type: integer, minimum: 0, description: Season losses before this game }
     TeamSummary:
       type: object
-      required: [id, abbreviation, name]
+      required: [id, abbreviation, name, logo_url]
       properties:
         id: { type: string, description: The same id as in Team }
         abbreviation: { type: string }
         name: { type: string }
+        logo_url: { type: string, format: uri, description: The team logo at our data source. Show the abbreviation if it does not load }
     TeamPage:
       type: object
       required: [team, wins, losses, stats_updated_at, injuries_updated_at, players]
@@ -459,10 +461,11 @@ components:
           items: { $ref: "#/components/schemas/Player" }
     Player:
       type: object
-      required: [id, name, jersey, position, averages, availability]
+      required: [id, name, photo_url, jersey, position, averages, availability]
       properties:
         id: { type: string }
         name: { type: string }
+        photo_url: { type: string, format: uri, description: The portrait at our data source. A few players have none, so show initials if it does not load }
         jersey: { type: [string, "null"], description: 'Text, because "0" and "00" are different' }
         position: { type: [string, "null"], examples: [G] }
         averages:

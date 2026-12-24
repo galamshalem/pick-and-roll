@@ -94,3 +94,8 @@ Both agents were started at the same time from the same commit.
 **Sent back**
 
 - backend-dev, while it was working: reasons must be short, because long ones filled a phone screen.
+
+## Turn 2, step 2.5: new look (2026-12-24)
+
+- **backend-dev:** `logo_url` for teams and `photo_url` for players.
+- **frontend-dev:** parquet floor, neon orange, new app logo, team logos and player photos with fallbacks.

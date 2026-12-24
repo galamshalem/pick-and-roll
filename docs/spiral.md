@@ -164,6 +164,21 @@ pick and stayed hidden for the other games.
 **Still open for 2.4:** see the bot make its picks by itself on a real game day, end a game in a test, and ask an NBA fan
 questions 2 and 3.
 
+### Step 2.5: new look (decided 2026-12-24, before building)
+
+After using the app, its owner asked for a look closer to an NBA broadcast. Three floors, four accent colors and four logos were
+drawn first; the choice was honey parquet, neon orange, and a P whose bowl is a basketball.
+
+- **Floor.** A honey parquet drawn in code, with painted court lines, behind every page. Text sits on solid panels or cards,
+  never directly on the wood.
+- **Accent.** Neon orange `#ff8a00`, with dark text on it. Orange text on white would be hard to read, so text uses a darker shade.
+- **Team logos** in a circle on the left of each team, and **player photos** in a circle on the left of each name.
+- **Image rights.** Logos and photos belong to the NBA, its teams and the photographers. The app links to them at ESPN and the
+  repository holds no copies. The README says that the project is not connected to the NBA. If an image doesn't load, the
+  abbreviation or initials appear.
+
+Finished when: contrast is at least 4.5:1 for text, nothing scrolls sideways at 320px, and every page works without the images.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

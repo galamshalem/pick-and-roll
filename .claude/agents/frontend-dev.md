@@ -49,7 +49,8 @@ React, TypeScript (strict), Vite, Vitest with React Testing Library, ESLint and 
   24 hours ago.
 - `averages: null` shows "No games yet", never zeros. On phones the stats table must stay readable without
   the whole page scrolling sideways.
-- Use team names and abbreviations, not NBA or team logos.
+- Team logos and player photos come only from `logo_url` and `photo_url` in the API. Never save them in the repository, and
+  always show the team or player name as text too.
 
 ## Done means
 
