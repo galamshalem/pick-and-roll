@@ -29,9 +29,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [status]
+                required: [status, sample_data]
                 properties:
                   status: { type: string, const: ok }
+                  sample_data: { type: boolean, description: True when the database holds the sample games }
   /auth/register:
     post:
       tags: [auth]
@@ -553,7 +554,7 @@ components:
           description: When the source last changed this player's status; null if not listed
     Game:
       type: object
-      required: [id, date, tipoff_at, status, neutral_site, home, away, home_score, away_score, winner, pick, bot]
+      required: [id, date, tipoff_at, status, picks_open, neutral_site, home, away, home_score, away_score, winner, pick, bot]
       properties:
         id: { type: string }
         date: { type: string, format: date }
@@ -561,6 +562,7 @@ components:
         status:
           type: string
           enum: [scheduled, live, final, postponed, cancelled]
+        picks_open: { type: boolean, description: "Whether picks are accepted now, by the server's clock. The same for everybody, also after I picked" }
         neutral_site: { type: boolean }
         home: { $ref: "#/components/schemas/Team" }
         away: { $ref: "#/components/schemas/Team" }

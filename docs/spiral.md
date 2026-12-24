@@ -288,6 +288,16 @@ The owner couldn't find their account information: only the username was shown, 
 320px. The end-to-end test changes a password with two browsers open: the first stays logged in and the second is logged out.
 Building it also showed that a login already under way during a password change could have survived it; that is closed.
 
+### Step 2.11: which games are these, and are they open? (decided 2026-12-24, before building)
+
+The owner opened Spurs at Knicks in the sample version, took it for tomorrow's real game, and couldn't pick. The sample had moved it
+to today and its tip-off had passed. Nothing on the page said that, and "Lock in" stayed there even after the server refused the pick.
+
+- With sample data, every page shows a "Sample games" sign that says these are real games moved to the days around today. The login and
+  registration pages show it too, because the sample version has its own accounts.
+- The server says whether a game is open for picks. When it isn't, the page shows "Picks are closed" instead of the form. A page left
+  open past tip-off, and a refused pick, both lead there without a reload.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

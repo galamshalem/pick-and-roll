@@ -180,3 +180,8 @@ Both agents were started at the same time from the same commit.
 
 - backend-dev: the password change and the join date, 449 tests passing. It also closed a timing gap in login that wasn't in the task.
 - frontend-dev: the account page and its header link, 234 tests passing. Nothing was sent back.
+
+## Turn 2, step 2.11: sample sign and closed games (2026-12-24)
+
+- **backend-dev:** say whether the database holds sample games, and whether each game is open for picks.
+- **frontend-dev:** the "Sample games" sign, and a closed state instead of a form that can't work.
