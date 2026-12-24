@@ -632,9 +632,10 @@ components:
         team: { type: string, examples: [Miami Heat] }
     Award:
       type: object
-      required: [name, seasons]
+      required: [name, college, seasons]
       properties:
         name: { type: string, examples: [MVP] }
+        college: { type: boolean, description: "True for an award from before the NBA, for example the Wooden Award. These come last" }
         seasons:
           type: array
           minItems: 1
