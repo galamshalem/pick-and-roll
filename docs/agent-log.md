@@ -24,3 +24,10 @@ Both agents were started at the same time from the same commit.
 **Sent back**
 
 - backend-dev: refuse new picks on postponed games; use port 8200 in the README. Fixed, 173 tests passing.
+
+## Turn 2, step 2.1: team pages (2026-12-24)
+
+Both agents were started at the same time from the same commit.
+
+- **backend-dev:** rosters, player averages and injuries from ESPN, the two team endpoints, offline sample.
+- **frontend-dev:** team list, team page and links from game cards, using mock data from the contract.

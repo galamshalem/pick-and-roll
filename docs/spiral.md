@@ -24,10 +24,37 @@ data: register, pick and My picks worked.
 | Two ports were used for the backend | Development uses 8200 |
 | Sample games never finish | Turn 2 needs a way to end a game in a test |
 
-## Turn 2: the bot and team pages (planned)
+## Turn 2: team pages and the bot (started 2026-12-24)
 
-**Questions to answer:** Is the bot better than "always pick the home team"? Do players' availability and stats
-help someone decide, or are they too much on a phone?
+### Specify
+
+**Goal.** Before locking a pick, a user can see who is playing and how well. After locking it, they see what the
+Sixth Man chose and why.
+
+**Questions to answer**
+
+1. Is the bot better than "always pick the home team" and "always pick the better record"?
+2. Do players' stats and availability help someone decide, or are they too much on a phone?
+3. Can a user understand why the bot chose a team from its reasons alone?
+
+**Steps.** Each one is built, checked and committed before the next begins.
+
+| Step | Backend agent | Frontend agent | Finished when |
+|---|---|---|---|
+| 2.1 Team pages | Import rosters, averages and injuries; `/teams` and `/teams/{id}`; offline sample | Team list, team page, links from game cards | A user can go from a game to a team and back without losing the chosen team |
+| 2.2 Bot, measured | Import past seasons; ratings; `/bot/report` | Bot report page | The test on 2025-26 has been run once and its result is written here |
+| 2.3 Bot, playing | A stored forecast for each upcoming game, with reasons | Check the reveal with real forecasts; say the bot ignores injuries | Every scheduled game with two known teams has a forecast before tip-off |
+| 2.4 Evaluate | A safe way to end a sample game in a test | Fixes | An end-to-end test covers pick, game ends, points appear; the questions above are answered |
+
+**Decided in advance**
+
+- The bot's settings are chosen on 2023-24 and 2024-25 only. The result on 2025-26 is reported even if a baseline wins.
+- If nobody can read the team table comfortably at 320px, we show fewer numbers instead of smaller text.
+- When no injury report has loaded, everyone is "Unknown". We never guess "Available".
+
+### Build, evaluate, change
+
+Written as each step finishes.
 
 ## Turn 3: leagues and stats (planned)
 
