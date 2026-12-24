@@ -251,6 +251,11 @@ checked in the browser at 1280 and 320px. The end-to-end test now reads the tota
 | The total first replaced the title "My picks", which nobody had asked for | Title and total stand side by side |
 | Two shades of orange differ mostly in lightness (contrast 1.5:1) | The bot's parts also have a dark outline and a label |
 
+### Step 2.8: labels instead of the circle (decided 2026-12-24, before building)
+
+The owner doesn't like the hand-drawn circle around the picked team. It goes away everywhere. A small label to the right of the
+team says "Your pick", and another says "Sixth Man", in My picks and on the game page.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
