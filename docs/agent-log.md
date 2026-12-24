@@ -175,3 +175,8 @@ Both agents were started at the same time from the same commit.
 
 - **backend-dev:** changing the password, and the day the account was made.
 - **frontend-dev:** the account page, its link in the header, and the password form.
+
+**Returned**
+
+- backend-dev: the password change and the join date, 449 tests passing. It also closed a timing gap in login that wasn't in the task.
+- frontend-dev: the account page and its header link, 234 tests passing. Nothing was sent back.

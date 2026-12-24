@@ -284,6 +284,10 @@ The owner couldn't find their account information: only the username was shown, 
   password is a 400, not a 401, because a 401 would end the session.
 - It isn't a password reset: whoever forgets the current password still can't get in.
 
+**2.10 Account page (2026-12-24): done.** 449 backend, 234 frontend and 7 end-to-end tests pass; checked in the browser at 1280 and
+320px. The end-to-end test changes a password with two browsers open: the first stays logged in and the second is logged out.
+Building it also showed that a login already under way during a password change could have survived it; that is closed.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
