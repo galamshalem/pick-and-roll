@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router';
 import { AuthProvider } from './auth/AuthProvider';
 import { PublicOnly, RequireAuth } from './auth/guards';
 import { Layout } from './components/Layout';
+import { SampleSign } from './components/SampleSign';
 import { AccountPage } from './pages/AccountPage';
 import { AuthPage } from './pages/AuthPage';
 import { BotPage } from './pages/BotPage';
@@ -15,6 +16,7 @@ import { TonightPage } from './pages/TonightPage';
 export function App() {
   return (
     <AuthProvider>
+      <SampleSign />
       <Routes>
         <Route element={<PublicOnly />}>
           {/* No keys: the page stays while switching, and keeps the email address. */}

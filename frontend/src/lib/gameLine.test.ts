@@ -27,3 +27,11 @@ it('does not call a pick wrong before the server has scored it', () => {
 it('leaves out a score that is missing', () => {
   expect(line('t-live', { home_score: null, away_score: null })).toEqual(['Live', 'No pick']);
 });
+
+it('says that a game is open or closed as the server does, not as this clock does', () => {
+  expect(line('t-scheduled', { picks_open: false })).toEqual(['Due to start', 'No pick']);
+  expect(line('t-due', { picks_open: true })[1]).toBe('Not picked');
+  // An older server doesn't say.
+  expect(line('t-due', { picks_open: undefined })).toEqual(['Due to start', 'No pick']);
+  expect(line('t-scheduled', { picks_open: undefined })[1]).toBe('Not picked');
+});

@@ -1,5 +1,6 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { DEMO_USER, type MockResponse } from '../../mock/api';
+import type { Game } from '../api/types';
 import {
   backLinks,
   findCard,
@@ -19,6 +20,8 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 const LAKERS_WARRIORS = 'Los Angeles Lakers at Golden State Warriors';
+const MAVERICKS_THUNDER = 'Dallas Mavericks at Oklahoma City Thunder';
+const NETS_MAGIC = 'Brooklyn Nets at Orlando Magic';
 
 describe('the page of a game', () => {
   it('has a title, the tip-off time and the way back to its day', async () => {
@@ -95,7 +98,9 @@ describe('the page of a game', () => {
   });
 
   it.each([
-    ['t-postponed', ['Postponed', 'This game has been moved']],
+    ['t-postponed', ['Postponed', 'Picks are closed.', 'This game has been postponed']],
+    ['t-cancelled', ['Cancelled', 'Picks are closed.', 'This game was cancelled']],
+    ['t-due', ['Tip-off', 'Picks are closed.', 'Tip-off time has passed.']],
     ['y-correct', ['Correct', '+10 points']],
     ['y-upset', ['+15 points', 'Correct pick +10', 'Upset bonus +5', 'The Sixth Man was wrong.']],
     ['y-heat', ['Heat Check +2']],
@@ -124,6 +129,7 @@ describe('the labels beside the teams', () => {
     ['t-live', [[], ['Sixth Man']]],
     ['t-picked', [['Your pick', 'Sixth Man'], []]],
     ['t-postponed', [[], []]],
+    ['t-due', [[], ['Sixth Man']]],
   ])('says who picked whom on %s', async (id, expected) => {
     openApp(`/games/${id}`);
     await screen.findByRole('article');
@@ -250,7 +256,9 @@ describe('locking a pick', () => {
     // Past tip-off, before the page has refreshed itself.
     vi.setSystemTime(Date.now() + 2.5 * 60_000);
     await user.click(card.getByRole('button', { name: /Lock in/ }));
-    expect(await card.findByRole('alert')).toHaveTextContent("your pick wasn't saved");
+    expect(await card.findByRole('alert')).toHaveTextContent(
+      "Picks closed before your pick arrived, so it wasn't saved.",
+    );
     expect(card.getByText('Live')).toBeInTheDocument();
     expect(card.queryByRole('radio')).not.toBeInTheDocument();
   });
@@ -306,8 +314,12 @@ describe('refreshing', () => {
   });
 
   it('keeps an unlocked choice while refreshing and when visiting other pages', async () => {
+    // The server has the last word: open, although this clock says that tip-off has passed.
+    const open = { ...server.game('t-due'), picks_open: true, bot: null };
+    server.intercept = (name) =>
+      name === 'GET /games/t-due' ? { status: 200, body: open } : undefined;
     const { user } = openApp('/games/t-due');
-    const card = await findCard('Brooklyn Nets at Orlando Magic');
+    const card = await findCard(NETS_MAGIC);
     await user.click(card.getByRole('radio', { name: /Brooklyn/ }));
     const before = server.count('GET /games/t-due');
     await passTime(31_000);
@@ -321,13 +333,12 @@ describe('refreshing', () => {
     expect(server.game('t-due').pick).toBeNull();
   });
 
-  it('warns that tip-off has passed before the server says so', async () => {
+  it('keeps the last good version when the server is away at tip-off', async () => {
     openApp('/games/t-soon');
-    const card = await findCard('Dallas Mavericks at Oklahoma City Thunder');
+    const card = await findCard(MAVERICKS_THUNDER);
     server.intercept = (name) => (name.startsWith('GET /games') ? 'offline' : undefined);
     await passTime(2.5 * 60_000);
-    expect(card.getByText(/Tip-off time has passed/)).toBeInTheDocument();
-    // The last good version stays on screen.
+    expect(card.getAllByRole('radio')).toHaveLength(2);
     expect(screen.getByText(/This game may be out of date/)).toBeInTheDocument();
   });
 
@@ -360,5 +371,120 @@ describe('refreshing', () => {
     await card.findByText('You locked in Los Angeles Lakers');
     await act(async () => answerLate(old));
     expect(card.getByText('You locked in Los Angeles Lakers')).toBeInTheDocument();
+  });
+});
+
+describe('when picks close', () => {
+  /**
+   * t-soon, with tip-off after 100 seconds: between two of the slow refreshes, which come every 30.
+   * From then on the server gives these changes.
+   */
+  function atTipoff(changes: Partial<Game>) {
+    const tipoff = Date.now() + 100_000;
+    const game = { ...server.game('t-soon'), tipoff_at: new Date(tipoff).toISOString() };
+    server.intercept = (name) =>
+      name === 'GET /games/t-soon'
+        ? { status: 200, body: Date.now() < tipoff ? game : { ...game, ...changes } }
+        : undefined;
+  }
+
+  it('asks the server at tip-off and closes by itself, keeping the keyboard on the card', async () => {
+    atTipoff({ picks_open: false });
+    const { user } = openApp('/games/t-soon');
+    const card = await findCard(MAVERICKS_THUNDER);
+    await user.click(card.getByRole('radio', { name: /Dallas/ }));
+    expect(card.getByText('Selected')).toBeInTheDocument();
+    const before = server.count('GET /games/t-soon');
+    await passTime(101_000);
+
+    expect(server.count('GET /games/t-soon')).toBe(before + 1);
+    const closed = card.getByText('Picks are closed.');
+    expect(card.getByText('Tip-off time has passed.')).toBeInTheDocument();
+    expect(card.queryByRole('radio')).not.toBeInTheDocument();
+    expect(card.queryByRole('button', { name: /Lock in/ })).not.toBeInTheDocument();
+    expect(card.queryByText('Selected')).not.toBeInTheDocument();
+    expect(closed.closest('[tabindex="-1"]')).toHaveFocus();
+    expect(card.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('leaves the focus alone when it was somewhere else', async () => {
+    atTipoff({ picks_open: false });
+    openApp('/games/t-soon');
+    const card = await findCard(MAVERICKS_THUNDER);
+    const link = screen.getByRole('link', { name: 'My picks' });
+    act(() => link.focus());
+    await passTime(101_000);
+    expect(card.getByText('Picks are closed.')).toBeInTheDocument();
+    expect(link).toHaveFocus();
+  });
+
+  it('believes a server that is still open, and does not keep asking', async () => {
+    atTipoff({ picks_open: true });
+    openApp('/games/t-soon');
+    const card = await findCard(MAVERICKS_THUNDER);
+    const before = server.count('GET /games/t-soon');
+    await passTime(101_000);
+    expect(server.count('GET /games/t-soon')).toBe(before + 1);
+    await passTime(10_000);
+    expect(server.count('GET /games/t-soon')).toBe(before + 1);
+    // Only the slow refresh goes on.
+    await passTime(50_000);
+    expect(server.count('GET /games/t-soon')).toBe(before + 3);
+    expect(card.getAllByRole('radio')).toHaveLength(2);
+  });
+
+  it.each([
+    ['the answer of a server that says so', false],
+    ['the refusal of an older one', undefined],
+  ])('closes after %s', async (_name, picks_open) => {
+    // Still open on the page, and by this clock.
+    const game = { ...server.game('t-scheduled') };
+    let isClosed = false;
+    server.intercept = (name) => {
+      if (name === 'GET /games/t-scheduled') {
+        return { status: 200, body: { ...game, picks_open: isClosed ? picks_open : true } };
+      }
+      if (!name.endsWith('/pick')) return undefined;
+      isClosed = true;
+      return { status: 409, body: { code: 'game_locked', message: 'Locked.' } };
+    };
+    const { user } = openApp('/games/t-scheduled');
+    const card = await findCard(LAKERS_WARRIORS);
+    await user.click(card.getByRole('radio', { name: /Lakers/ }));
+    await user.click(card.getByRole('button', { name: /Lock in/ }));
+
+    expect(await card.findByRole('alert')).toHaveTextContent(
+      "Picks closed before your pick arrived, so it wasn't saved.",
+    );
+    expect(card.queryByRole('radio')).not.toBeInTheDocument();
+    expect(card.queryByRole('button', { name: /Lock in/ })).not.toBeInTheDocument();
+    expect(card.getByText('Picks are closed.').closest('[tabindex="-1"]')).toHaveFocus();
+  });
+
+  it('closes after a refusal even if the game cannot be loaded again', async () => {
+    const { user } = openApp('/games/t-scheduled');
+    const card = await findCard(LAKERS_WARRIORS);
+    await user.click(card.getByRole('radio', { name: /Lakers/ }));
+    server.intercept = (name) =>
+      name.endsWith('/pick')
+        ? { status: 409, body: { code: 'game_locked', message: 'Locked.' } }
+        : 'offline';
+    await user.click(card.getByRole('button', { name: /Lock in/ }));
+    expect(await card.findByRole('alert')).toHaveTextContent(/it wasn't saved.*couldn't load/);
+    expect(card.getByText('Picks are closed.')).toBeInTheDocument();
+    expect(card.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['t-scheduled', LAKERS_WARRIORS, 2],
+    ['t-due', NETS_MAGIC, 0],
+  ])('goes by status and time when an older server does not say: %s', async (id, title, radios) => {
+    const game = { ...server.game(id), picks_open: undefined };
+    server.intercept = (name) =>
+      name === `GET /games/${id}` ? { status: 200, body: game } : undefined;
+    openApp(`/games/${id}`);
+    const card = await findCard(title);
+    expect(card.queryAllByRole('radio')).toHaveLength(radios);
+    expect(card.queryAllByText('Picks are closed.')).toHaveLength(radios === 0 ? 1 : 0);
   });
 });

@@ -444,6 +444,8 @@ export interface components {
             tipoff_at: string;
             /** @enum {string} */
             status: "scheduled" | "live" | "final" | "postponed" | "cancelled";
+            /** @description Whether picks are accepted now, by the server's clock. The same for everybody, also after I picked */
+            picks_open: boolean;
             neutral_site: boolean;
             home: components["schemas"]["Team"];
             away: components["schemas"]["Team"];
@@ -628,6 +630,8 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "ok";
+                        /** @description True when the database holds the sample games */
+                        sample_data: boolean;
                     };
                 };
             };

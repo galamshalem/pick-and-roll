@@ -5,9 +5,21 @@ export const REFRESH_MS = 30_000;
 /** While a picked game waits for the bot, which picks once on game day. */
 export const FORECAST_REFRESH_MS = 2 * 60_000;
 
-/** Live, or due to have started. */
-export function isMoving({ status, tipoff_at }: Game): boolean {
-  return status === 'live' || (status === 'scheduled' && Date.parse(tipoff_at) <= Date.now());
+/** The server's answer. `now`, the browser's clock, only counts for a backend that doesn't say. */
+export function arePicksOpen(game: Game, now: number): boolean {
+  const { picks_open: answer }: Partial<Game> = game;
+  return answer ?? (game.status === 'scheduled' && !isPastTipoff(game, now));
+}
+
+export function isPastTipoff({ tipoff_at }: Game, now: number): boolean {
+  return Date.parse(tipoff_at) <= now;
+}
+
+/** Live, or due to have started by the server's clock or this one. */
+export function isMoving(game: Game): boolean {
+  if (game.status !== 'scheduled') return game.status === 'live';
+  const now = Date.now();
+  return isPastTipoff(game, now) || !arePicksOpen(game, now);
 }
 
 /** For example "New York Knicks at Boston Celtics". */

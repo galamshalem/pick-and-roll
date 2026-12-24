@@ -144,7 +144,10 @@ test('a pick stays final and hides the bot until it is locked, and ends in the r
     // It starts while the page is open, so the button is still there.
     await sampleGame('start', STARTED, 0, 0);
     await page.getByRole('button', { name: `Lock in ${STARTED.home}` }).click();
-    await expect(page.getByRole('alert')).toContainText("your pick wasn't saved");
+    await expect(page.getByRole('alert')).toHaveText(
+      "Picks closed before your pick arrived, so it wasn't saved.",
+    );
+    await expect(page.getByRole('button', { name: /^Lock in/ })).toHaveCount(0);
     await expect(page.getByRole('radio')).toHaveCount(0);
     await expect(botPanel).toBeVisible();
 

@@ -17,6 +17,8 @@
   --neon-tint: #fff3e2;
   /* The bot. Always filled and with ink on it: on white it is too light for text and lines. */
   --bot: #ffc078;
+  /* Only the sign that these are sample games. */
+  --sign: #ffe27a;
   --good: #14663f;
   --bad: #a8261c;
   --focus: var(--ink);
@@ -106,6 +108,23 @@ main:focus {
 
 .skip-link:focus {
   top: 0.5rem;
+}
+
+/* Above the header, on every page of the sample version */
+.sample-sign {
+  padding: 0.3rem 0.5rem;
+  background: var(--sign);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-stretch: 78%;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.sample-sign strong {
+  margin-right: 0.3rem;
+  font-weight: 800;
 }
 
 /* Header */
@@ -2009,6 +2028,11 @@ fieldset:disabled .team-choice {
   }
 
   .auth-register .auth-intro > p {
+    display: none;
+  }
+
+  /* The sign takes the room of this text, so Log in still fits on a small phone. */
+  .sample-sign + .court .auth-intro > p:last-child {
     display: none;
   }
 }

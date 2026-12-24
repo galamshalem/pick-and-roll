@@ -6,7 +6,15 @@ export function MyResult({ game }: { game: Game }) {
   const { pick, status } = game;
 
   if (!pick) {
-    return <p className="my-result">{NO_PICK[status]}</p>;
+    if (status === 'live' || status === 'final') {
+      return <p className="my-result">{NO_PICK[status]}</p>;
+    }
+    return (
+      <div className="my-result">
+        <p className="verdict">Picks are closed.</p>
+        <p>{NO_PICK[status]}</p>
+      </div>
+    );
   }
   const team = game[pick.side].name;
 
@@ -39,11 +47,11 @@ export function MyResult({ game }: { game: Game }) {
 }
 
 const NO_PICK: Record<Game['status'], string> = {
-  scheduled: '',
+  scheduled: 'Tip-off time has passed.',
   live: "You didn't pick this game, and it has started.",
   final: "You didn't pick this game.",
-  postponed: 'This game has been moved. You can pick it when it is back on the schedule.',
-  cancelled: "This game won't be played.",
+  postponed: 'This game has been postponed. You can pick it when it is back on the schedule.',
+  cancelled: "This game was cancelled and won't be played.",
 };
 
 const PENDING: Record<Game['status'], string> = {

@@ -9,7 +9,7 @@ import {
 } from '../api/errors';
 import type { Game, Side } from '../api/types';
 import { formatDateTime } from '../lib/dates';
-import { gameLabels, gameTitle, sidesOf } from '../lib/game';
+import { arePicksOpen, gameLabels, gameTitle, sidesOf } from '../lib/game';
 import { BotCall } from './BotCall';
 import { MyResult } from './MyResult';
 import { PickForm } from './PickForm';
@@ -42,14 +42,14 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
   const started = status === 'live' || status === 'final';
   // Two labels don't fit beside a team, so then both teams have them below.
   const hasCrowdedTeam = sidesOf(game).some(([side]) => gameLabels(game, side).length > 1);
-  const canPick = status === 'scheduled' && !pick;
+  const canPick = !pick && arePicksOpen(game, now);
 
-  // The Lock in button is gone after a pick, so move keyboard focus to what replaced it.
+  // The form is gone after a pick or when picks close, so move keyboard focus to what replaced it.
   useEffect(() => {
-    if (!focusResult.current || !pick) return;
+    if (!focusResult.current || canPick) return;
     focusResult.current = false;
     resultRef.current?.focus();
-  }, [pick]);
+  });
 
   async function lock(side: Side) {
     setSaving(true);
@@ -68,13 +68,16 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
   /** The pick failed, or we lost the answer. The server knows which, so ask for the game. */
   async function recover(error: unknown, side: Side) {
     const lostAnswer = error instanceof NetworkError || error instanceof ServerError;
+    const isRefused = error instanceof ApiError && error.code === 'game_locked';
     try {
       const fresh = await getGame(game.id);
-      onGame(fresh);
-      focusResult.current = fresh.pick !== null;
+      // An older backend doesn't say that picks are closed, but it has just refused one.
+      onGame(isRefused ? { ...fresh, picks_open: fresh.picks_open ?? false } : fresh);
+      focusResult.current = isRefused || fresh.pick !== null || !arePicksOpen(fresh, Date.now());
       if (!(lostAnswer && fresh.pick?.side === side)) setProblem(explain(error));
     } catch {
-      focusResult.current = false;
+      if (isRefused) onGame({ ...game, picks_open: false });
+      focusResult.current = isRefused;
       setProblem(
         lostAnswer
           ? "We lost the connection, so we don't know if your pick was saved. Check the game before you go on."
@@ -87,7 +90,10 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
   async function reload() {
     setSaving(true);
     try {
-      onGame(await getGame(game.id));
+      const fresh = await getGame(game.id);
+      onGame(fresh);
+      // "Check the game" goes away too.
+      focusResult.current = fresh.pick !== null || !arePicksOpen(fresh, Date.now());
       setProblem(null);
       setOutdated(false);
     } catch (error) {
@@ -111,9 +117,9 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
           game={game}
           choice={choice}
           saving={saving}
-          tipoffPassed={Date.parse(game.tipoff_at) <= now}
           onChoose={onChoose}
           onLock={(side) => void lock(side)}
+          onFocusLost={() => (focusResult.current = true)}
         />
       ) : (
         <div className={hasCrowdedTeam ? 'matchup matchup-crowded' : 'matchup'}>
@@ -143,7 +149,7 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
       {!canPick && (
         <div ref={resultRef} tabIndex={-1} className="card-result">
           <MyResult game={game} />
-          {(pick || started) && <BotCall game={game} />}
+          {(pick || started || game.bot) && <BotCall game={game} />}
         </div>
       )}
     </article>
@@ -152,7 +158,7 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
 
 function explain(error: unknown): string {
   if (error instanceof ApiError && error.code === 'game_locked') {
-    return "This game is closed for picks, so your pick wasn't saved.";
+    return "Picks closed before your pick arrived, so it wasn't saved.";
   }
   if (error instanceof ApiError && error.code === 'already_picked') {
     return 'You had already locked a pick for this game. The first one counts.';

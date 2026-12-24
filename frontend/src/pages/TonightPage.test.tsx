@@ -108,7 +108,7 @@ describe('a game box', () => {
     // 9:30 PM in New York is the next morning in the test's time zone.
     ['Los Angeles Lakers', 'Golden State Warriors', /Fri (4:30 AM|04:30) ·, Not picked$/],
     ['Houston Rockets', 'Memphis Grizzlies', /Fri (4:40 AM|04:40) ·, Picked HOU$/],
-    ['Brooklyn Nets', 'Orlando Magic', /Due to start ·, Not picked$/],
+    ['Brooklyn Nets', 'Orlando Magic', /Due to start ·, No pick$/],
     ['Chicago Bulls', 'Milwaukee Bucks', /Live \d+-\d+ ·, No pick$/],
     ['Miami Heat', 'Philadelphia 76ers', /Final 105-97 ·, No pick$/],
     ['Detroit Pistons', 'Indiana Pacers', /Final 121-99 ·, Correct$/],

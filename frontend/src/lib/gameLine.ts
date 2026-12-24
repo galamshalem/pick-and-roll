@@ -1,5 +1,6 @@
 import type { Game } from '../api/types';
 import { formatTipoff } from './dates';
+import { arePicksOpen, isPastTipoff } from './game';
 
 /** `open`: a pick can still be made. */
 export type LineTone = 'open' | 'plain' | 'correct' | 'wrong';
@@ -17,10 +18,11 @@ export function gameLine(game: Game, now: number): GameLine {
 
   switch (status) {
     case 'scheduled': {
-      const isDue = Date.parse(game.tipoff_at) <= now;
+      const isOpen = arePicksOpen(game, now);
+      const isDue = !isOpen || isPastTipoff(game, now);
       return {
         state: isDue ? 'Due to start' : formatTipoff(game.tipoff_at, game.date),
-        mine: picked ?? { text: 'Not picked', tone: isDue ? 'plain' : 'open' },
+        mine: picked ?? (isOpen ? { text: 'Not picked', tone: 'open' } : plain('No pick')),
       };
     }
     case 'live':

@@ -140,9 +140,14 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     return { status, body: account.user, session };
   }
 
+  function isOpen(game: MockGame): boolean {
+    return statusAt(game, now()) === 'scheduled' && now() < game.tipoff;
+  }
+
   function view(game: MockGame, account: Account): Game {
     const status = statusAt(game, now());
     const started = status === 'live' || status === 'final';
+    const isDue = status === 'scheduled' && !isOpen(game);
     const picked = account.picks.get(game.id);
     const [homeScore, awayScore] = scoreAt(game, now());
     return {
@@ -150,6 +155,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       date: game.date,
       tipoff_at: new Date(game.tipoff).toISOString(),
       status,
+      picks_open: isOpen(game),
       neutral_site: game.neutral ?? false,
       home: team(game.home),
       away: team(game.away),
@@ -157,7 +163,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       away_score: started ? awayScore : null,
       winner: status === 'final' ? winnerOf(game) : null,
       pick: picked ? pickView(game, picked, account) : null,
-      bot: (picked || started) && now() >= game.forecastAt ? game.forecast : null,
+      bot: (picked || started || isDue) && now() >= game.forecastAt ? game.forecast : null,
     };
   }
 
@@ -214,7 +220,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     const { pathname, searchParams } = new URL(url, 'http://mock.test');
     const route = `${method} ${pathname}`;
 
-    if (route === 'GET /health') return { status: 200, body: { status: 'ok' } };
+    if (route === 'GET /health') return { status: 200, body: { status: 'ok', sample_data: true } };
 
     // Not in the contract: opening this address picks which bot report the mock gives.
     const wanted = /^GET \/mock\/bot\/(.+)$/.exec(route)?.[1];
@@ -345,7 +351,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       if (account.picks.has(game.id)) {
         return failure(409, 'already_picked', 'You already picked this game.');
       }
-      if (statusAt(game, now()) !== 'scheduled' || now() >= game.tipoff) {
+      if (!isOpen(game)) {
         return failure(409, 'game_locked', 'This game is locked.');
       }
       account.picks.set(game.id, { side, lockedAt: now() });

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import {
   apiGame,
   boxOf,
@@ -40,6 +41,8 @@ test("a pick, and the bot's answer to it, are only for the user who made it", as
   expect(await apiGame(page, GAME)).toMatchObject({ pick: null, bot: null });
 });
 
+const sampleSign = (page: Page) => page.getByRole('complementary', { name: 'About these games' });
+
 test('registers, logs out and logs in again by email, on a small phone', async ({ page }) => {
   await signUp(page, 'by_email');
   await expect(page.getByText('by_email', { exact: true })).toBeVisible();
@@ -50,6 +53,7 @@ test('registers, logs out and logs in again by email, on a small phone', async (
   await expect(page).toHaveURL('/login');
 
   await expect(page.getByLabel('Username')).toHaveCount(0);
+  await expect(sampleSign(page)).toContainText('This version has its own accounts.');
   await page.evaluate(() => document.fonts.ready);
   await expect(page.getByRole('button', { name: 'Log in' })).toBeInViewport({ ratio: 1 });
   await logIn(page, emailOf('by_email'), 'not-the-password');
@@ -135,6 +139,7 @@ test('no page is wider than a 320px phone', async ({ page }) => {
   // As long as a username can be.
   await signUp(page, 'phone_user_WWWWWWWWW');
   await openDay(page, 2);
+  await expect(sampleSign(page)).toContainText('Sample games');
   await expectNoOverflow(page.getByRole('list', { name: 'Games' }));
 
   await openGame(page, GAME);
@@ -176,7 +181,11 @@ test('no page is wider than a 320px phone', async ({ page }) => {
       await page.evaluate(() => {
         const width = document.documentElement.clientWidth;
         // The floor cuts off what sticks out, so look for that as well as for a scroll bar.
-        const outside = [...document.querySelectorAll('header *, main, main *, footer')]
+        const outside = [
+          ...document.querySelectorAll(
+            '.sample-sign, .sample-sign *, header *, main, main *, footer',
+          ),
+        ]
           .filter((element) => !element.closest('.visually-hidden, svg'))
           .filter((element) => {
             const { left, right } = element.getBoundingClientRect();

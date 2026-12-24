@@ -5,6 +5,7 @@ import type {
   Credentials,
   Game,
   GameDay,
+  Health,
   PasswordChange,
   PicksPage,
   Registration,
@@ -28,7 +29,7 @@ interface Options {
   method?: 'GET' | 'POST';
   body?: unknown;
   signal?: AbortSignal;
-  /** Login and register: a 401 means wrong details, not an ended session. */
+  /** Needs no session: a 401 means wrong details, not an ended session. */
   isPublic?: boolean;
 }
 
@@ -68,6 +69,10 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
   }
   if (!response.ok) throw errorFromBody(response.status, data);
   return data as T;
+}
+
+export function getHealth(signal?: AbortSignal): Promise<Health> {
+  return request('/health', { signal, isPublic: true });
 }
 
 export function register(registration: Registration): Promise<User> {

@@ -44,6 +44,7 @@ The mock lives in `mock/` and runs inside the Vite dev server, only with `npm ru
 itself has no mock code, so there is nothing to switch off in a production build.
 
 - Register for an empty account, or log in with `demo@example.com` / `demo-player` for one with 50 picks.
+- Every page has the "Sample games" sign, because the mock's games aren't real either.
 - `/account` shows the account. A changed password lasts until the dev server restarts.
 - Data is kept in memory until the dev server restarts.
 - **Today** (as `demo`) has a game box of every kind:
@@ -57,6 +58,7 @@ itself has no mock code, so there is nothing to switch off in a production build
   | Mavericks vs Thunder, Lakers vs Warriors, Blazers vs Nuggets, Spurs vs Suns | Scheduled and not picked                                        |
   | Jazz vs Timberwolves, Wizards vs Hornets                                    | Postponed, cancelled                                            |
 
+  Nets at Magic, `/games/t-due`, shows "Picks are closed." and why.
   Mavericks at Thunder tips off two minutes after the server starts and is final three minutes later.
   A game's address is `/games/` and its id in `mock/api.ts`, such as `/games/t-scheduled`. Any other id
   shows an unknown game.
