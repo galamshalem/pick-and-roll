@@ -108,3 +108,7 @@ Both agents were started at the same time from the same commit.
 **Sent back after the main agent's browser check**
 
 - frontend-dev: the logo didn't read as a P, a stray green strip, a heading out of line. All fixed.
+
+## Turn 2, step 2.6: small game boxes and player search (2026-12-24)
+
+- **frontend-dev:** a clearer "&", a small box per game that opens a game page, and a player search on team pages.

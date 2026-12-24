@@ -188,6 +188,19 @@ Finished when: contrast is at least 4.5:1 for text, nothing scrolls sideways at 
 | The painted key showed as a stray green strip between title and cards | The key is white lines only |
 | The "Availability" heading was out of line, which no test noticed | Aligned with its column |
 
+### Step 2.6: small game boxes and player search (decided 2026-12-24, before building)
+
+Asked for by the owner after using the new look; the versions were drawn first.
+
+- **Name.** The "&" in the app's name becomes a plain, clear white one. The old one looked like an "8".
+- **Game boxes.** A day shows one small box per game: each team's logo, name and record, and one line with the time or score and
+  whether I picked. Pressing a box opens the game's own page, with everything the big card had. The box never hints at the bot's
+  pick.
+- **Player search** by name on every team page.
+
+Finished when: a user can see which games still need a pick without opening any, picking works on the game page, the back button
+returns to the same box, and nothing scrolls sideways at 320px.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
