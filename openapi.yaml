@@ -1,0 +1,611 @@
+openapi: 3.1.0
+info:
+  title: Pick and Roll API
+  version: 0.1.0
+  description: |
+    The contract between the backend and the frontend. Only the main agent edits this file.
+    All timestamps are UTC (ISO 8601). A game `date` is the US Eastern calendar date.
+    Request validation errors are 422 in FastAPI's default format; other errors use `Error`.
+servers:
+  - url: /api
+security:
+  - session: []
+tags:
+  - name: auth
+  - name: games
+  - name: teams
+  - name: me
+  - name: leagues
+  - name: bot
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      security: []
+      responses:
+        "200":
+          description: The service is running
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      security: []
+      requestBody: { $ref: "#/components/requestBodies/Credentials" }
+      responses:
+        "201": { $ref: "#/components/responses/LoggedIn" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      security: []
+      requestBody: { $ref: "#/components/requestBodies/Credentials" }
+      responses:
+        "200": { $ref: "#/components/responses/LoggedIn" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      responses:
+        "204": { description: Logged out }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      responses:
+        "200":
+          description: The logged-in user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /games:
+    get:
+      tags: [games]
+      operationId: listGames
+      summary: Games on one day, ordered by tip-off then id
+      parameters:
+        - name: date
+          in: query
+          description: US Eastern date. Defaults to today in US Eastern time.
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: The day's games; an empty list if there are none
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, games]
+                properties:
+                  date: { type: string, format: date }
+                  games:
+                    type: array
+                    items: { $ref: "#/components/schemas/Game" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /games/{game_id}:
+    parameters:
+      - $ref: "#/components/parameters/GameId"
+    get:
+      tags: [games]
+      operationId: getGame
+      responses:
+        "200":
+          description: One game
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Game" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /games/{game_id}/pick:
+    parameters:
+      - $ref: "#/components/parameters/GameId"
+    post:
+      tags: [games]
+      operationId: lockPick
+      summary: Lock in a pick. It is final.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [side]
+              properties:
+                side: { $ref: "#/components/schemas/Side" }
+      responses:
+        "201":
+          description: Pick locked; the game now includes the bot's forecast
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Game" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Code is `already_picked` or `game_locked` (started, finished or cancelled)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /teams:
+    get:
+      tags: [teams]
+      operationId: listTeams
+      summary: All 30 teams, ordered by name
+      responses:
+        "200":
+          description: The teams
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TeamSummary" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /teams/{team_id}:
+    parameters:
+      - $ref: "#/components/parameters/TeamId"
+    get:
+      tags: [teams]
+      operationId: getTeam
+      summary: The roster with season averages and availability
+      responses:
+        "200":
+          description: One team, players ordered by points per game, players without stats last
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /me/picks:
+    get:
+      tags: [me]
+      operationId: listMyPicks
+      summary: Games I picked, newest tip-off first
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        "200":
+          description: One page of picked games
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, games]
+                properties:
+                  total: { type: integer, minimum: 0 }
+                  games:
+                    type: array
+                    items: { $ref: "#/components/schemas/Game" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /me/stats:
+    get:
+      tags: [me]
+      operationId: getMyStats
+      responses:
+        "200":
+          description: My results, and the bot's on the same games
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Stats" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /leagues:
+    get:
+      tags: [leagues]
+      operationId: listMyLeagues
+      responses:
+        "200":
+          description: Leagues I belong to
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/League" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [leagues]
+      operationId: createLeague
+      summary: Create a league and join it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 50 }
+      responses:
+        "201":
+          description: League created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/League" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /leagues/join:
+    post:
+      tags: [leagues]
+      operationId: joinLeague
+      summary: Join with an invite code. Joining twice returns the league again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invite_code]
+              properties:
+                invite_code: { type: string, minLength: 1, maxLength: 20 }
+      responses:
+        "200":
+          description: Now a member
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/League" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /leagues/{league_id}/standings:
+    parameters:
+      - $ref: "#/components/parameters/LeagueId"
+    get:
+      tags: [leagues]
+      operationId: getStandings
+      responses:
+        "200":
+          description: The table, best first, including the bot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [league, rows]
+                properties:
+                  league: { $ref: "#/components/schemas/League" }
+                  rows:
+                    type: array
+                    items: { $ref: "#/components/schemas/StandingRow" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /leagues/{league_id}/games/{game_id}/picks:
+    parameters:
+      - $ref: "#/components/parameters/LeagueId"
+      - $ref: "#/components/parameters/GameId"
+    get:
+      tags: [leagues]
+      operationId: listLeaguePicks
+      summary: What league members picked, available after tip-off
+      responses:
+        "200":
+          description: Members who picked this game
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [username, side]
+                  properties:
+                    username: { type: string }
+                    side: { $ref: "#/components/schemas/Side" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Code is `not_started`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /bot/report:
+    get:
+      tags: [bot]
+      operationId: getBotReport
+      summary: How the bot did on a past season it was not tuned on
+      responses:
+        "200":
+          description: Test results
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BotReport" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: pr_session
+      description: httpOnly session cookie set by register and login
+  parameters:
+    GameId:
+      name: game_id
+      in: path
+      required: true
+      schema: { type: string }
+    TeamId:
+      name: team_id
+      in: path
+      required: true
+      schema: { type: string }
+    LeagueId:
+      name: league_id
+      in: path
+      required: true
+      schema: { type: integer }
+  requestBodies:
+    Credentials:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [username, password]
+            properties:
+              username: { type: string, pattern: "^[A-Za-z0-9_]{3,20}$" }
+              password: { type: string, minLength: 8, maxLength: 128 }
+  responses:
+    LoggedIn:
+      description: Logged in; sets the session cookie
+      headers:
+        Set-Cookie:
+          schema: { type: string }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/User" }
+    Unauthorized:
+      description: Not logged in, or wrong username or password
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: Does not exist, or is a league the user is not in
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: Code is `username_taken`
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Invalid:
+      description: The request failed validation
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ValidationError" }
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, description: Stable identifier for the frontend }
+        message: { type: string, description: Text that is safe to show the user }
+    ValidationError:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: array
+          items:
+            type: object
+            required: [loc, msg, type]
+            properties:
+              loc:
+                type: array
+                items: { type: [string, integer] }
+              msg: { type: string }
+              type: { type: string }
+    Side:
+      type: string
+      enum: [home, away]
+    User:
+      type: object
+      required: [id, username]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+    Team:
+      type: object
+      required: [id, abbreviation, name, wins, losses]
+      properties:
+        id: { type: string }
+        abbreviation: { type: string, examples: [NY] }
+        name: { type: string, examples: [New York Knicks] }
+        wins: { type: integer, minimum: 0, description: Season wins before this game }
+        losses: { type: integer, minimum: 0, description: Season losses before this game }
+    TeamSummary:
+      type: object
+      required: [id, abbreviation, name]
+      properties:
+        id: { type: string, description: The same id as in Team }
+        abbreviation: { type: string }
+        name: { type: string }
+    TeamPage:
+      type: object
+      required: [team, wins, losses, stats_updated_at, injuries_updated_at, players]
+      properties:
+        team: { $ref: "#/components/schemas/TeamSummary" }
+        wins: { type: integer, minimum: 0 }
+        losses: { type: integer, minimum: 0 }
+        stats_updated_at:
+          type: [string, "null"]
+          format: date-time
+          description: Last successful stats import, or null if there was none
+        injuries_updated_at:
+          type: [string, "null"]
+          format: date-time
+          description: Last successful injury import, or null if there was none
+        players:
+          type: array
+          items: { $ref: "#/components/schemas/Player" }
+    Player:
+      type: object
+      required: [id, name, jersey, position, averages, availability]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        jersey: { type: [string, "null"], description: 'Text, because "0" and "00" are different' }
+        position: { type: [string, "null"], examples: [G] }
+        averages:
+          description: This season's per-game averages, or null if the player has not played
+          oneOf:
+            - $ref: "#/components/schemas/PlayerAverages"
+            - type: "null"
+        availability: { $ref: "#/components/schemas/Availability" }
+    PlayerAverages:
+      type: object
+      required: [games, minutes, points, rebounds, assists, steals, blocks, field_goal_pct, three_point_pct, free_throw_pct]
+      properties:
+        games: { type: integer, minimum: 1 }
+        minutes: { type: number, minimum: 0 }
+        points: { type: number, minimum: 0 }
+        rebounds: { type: number, minimum: 0 }
+        assists: { type: number, minimum: 0 }
+        steals: { type: number, minimum: 0 }
+        blocks: { type: number, minimum: 0 }
+        field_goal_pct: { type: [number, "null"], minimum: 0, maximum: 100, description: Null if no attempts }
+        three_point_pct: { type: [number, "null"], minimum: 0, maximum: 100, description: Null if no attempts }
+        free_throw_pct: { type: [number, "null"], minimum: 0, maximum: 100, description: Null if no attempts }
+    Availability:
+      type: object
+      required: [status, reason, expected_return, updated_at]
+      properties:
+        status:
+          type: string
+          enum: [available, questionable, out, unknown]
+        reason: { type: [string, "null"], examples: [Left groin] }
+        expected_return:
+          type: [string, "null"]
+          format: date
+          description: An estimate, not a promise
+        updated_at:
+          type: [string, "null"]
+          format: date-time
+          description: When the source last changed this player's status; null if not listed
+    Game:
+      type: object
+      required: [id, date, tipoff_at, status, neutral_site, home, away, home_score, away_score, winner, pick, bot]
+      properties:
+        id: { type: string }
+        date: { type: string, format: date }
+        tipoff_at: { type: string, format: date-time }
+        status:
+          type: string
+          enum: [scheduled, live, final, postponed, cancelled]
+        neutral_site: { type: boolean }
+        home: { $ref: "#/components/schemas/Team" }
+        away: { $ref: "#/components/schemas/Team" }
+        home_score: { type: [integer, "null"], description: Null before tip-off }
+        away_score: { type: [integer, "null"], description: Null before tip-off }
+        winner:
+          description: Null until the game is final
+          oneOf:
+            - $ref: "#/components/schemas/Side"
+            - type: "null"
+        pick:
+          description: My pick, or null
+          oneOf:
+            - $ref: "#/components/schemas/Pick"
+            - type: "null"
+        bot:
+          description: Null until I lock a pick or the game starts, or if there is no forecast
+          oneOf:
+            - $ref: "#/components/schemas/BotForecast"
+            - type: "null"
+    Pick:
+      type: object
+      required: [side, locked_at, result, points]
+      properties:
+        side: { $ref: "#/components/schemas/Side" }
+        locked_at: { type: string, format: date-time }
+        result:
+          type: string
+          enum: [pending, correct, wrong, void]
+        points:
+          description: Null while the result is pending
+          oneOf:
+            - $ref: "#/components/schemas/Points"
+            - type: "null"
+    Points:
+      type: object
+      required: [base, upset, heat_check, total]
+      properties:
+        base: { type: integer, enum: [0, 10] }
+        upset: { type: integer, enum: [0, 5] }
+        heat_check: { type: integer, enum: [0, 2] }
+        total: { type: integer, minimum: 0, maximum: 17 }
+    BotForecast:
+      type: object
+      required: [side, home_win_probability, reasons]
+      properties:
+        side: { $ref: "#/components/schemas/Side" }
+        home_win_probability: { type: number, minimum: 0, maximum: 1 }
+        reasons:
+          type: array
+          description: Short sentences, most important first
+          items: { type: string }
+    Record:
+      type: object
+      required: [correct, wrong, points, accuracy]
+      properties:
+        correct: { type: integer, minimum: 0 }
+        wrong: { type: integer, minimum: 0 }
+        points: { type: integer, minimum: 0 }
+        accuracy:
+          type: [number, "null"]
+          minimum: 0
+          maximum: 1
+          description: Null when no picks are scored yet
+    Stats:
+      type: object
+      required: [me, bot_same_games, current_streak, best_streak, best_team]
+      properties:
+        me: { $ref: "#/components/schemas/Record" }
+        bot_same_games: { $ref: "#/components/schemas/Record" }
+        current_streak: { type: integer, minimum: 0 }
+        best_streak: { type: integer, minimum: 0 }
+        best_team:
+          type: [string, "null"]
+          description: Abbreviation of the team I pick best (at least 3 scored picks), or null
+    League:
+      type: object
+      required: [id, name, invite_code, member_count, created_at]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        invite_code: { type: string }
+        member_count: { type: integer, minimum: 1, description: People only, not the bot }
+        created_at: { type: string, format: date-time }
+    StandingRow:
+      type: object
+      required: [rank, username, is_bot, is_me, record]
+      properties:
+        rank: { type: integer, minimum: 1, description: Equal points share a rank }
+        username: { type: string, description: The bot is "Sixth Man" }
+        is_bot: { type: boolean }
+        is_me: { type: boolean }
+        record: { $ref: "#/components/schemas/Record" }
+    BotReport:
+      type: object
+      required: [season, games, accuracy, brier_score, always_home_accuracy, better_record_accuracy]
+      properties:
+        season: { type: string, examples: [2025-26] }
+        games: { type: integer, minimum: 0 }
+        accuracy: { type: number, minimum: 0, maximum: 1 }
+        brier_score: { type: number, minimum: 0, maximum: 1, description: Lower is better }
+        always_home_accuracy: { type: number, minimum: 0, maximum: 1 }
+        better_record_accuracy: { type: number, minimum: 0, maximum: 1 }

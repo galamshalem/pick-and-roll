@@ -1,0 +1,23 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Backend
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+*.db
+*.db-*
+*.sqlite3*
+
+# Frontend
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+test-results/
+playwright-report/

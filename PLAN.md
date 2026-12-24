@@ -1,0 +1,125 @@
+# Pick and Roll
+
+Predict tonight's NBA games, compete with friends, and try to beat the bot (the "Sixth Man").
+Points only: no money, no betting odds.
+
+## Rules of the game
+
+1. Each game day shows the NBA schedule. You choose a winner and press **Lock in**.
+2. A locked pick is final. It must be locked before tip-off, by the server's clock.
+3. The bot's pick, win chance and reasons appear only after you lock in, or after tip-off.
+   This stops people from copying the bot.
+4. Friends' picks are visible only after tip-off.
+
+| Event | Points |
+|---|---|
+| Correct pick | 10 |
+| Upset bonus: correct, and the bot gave your team less than a 40% chance | +5 |
+| Heat Check: third correct pick in a row, and every correct one after it | +2 |
+| Wrong pick, or no pick | 0 |
+
+- Streaks follow tip-off time, then game id. A wrong pick ends a streak; a skipped game does not.
+- Cancelled games are void: no points and no effect on streaks. A postponed game keeps its
+  picks and is scored when it is played.
+- **You vs. the bot** compares only games you picked, so skipping games is fair.
+- League tables count games that tip off after the league was created. The bot has its own row.
+
+## Team pages
+
+Open any team, from the team list or by pressing its name on a game card, to see every player on the roster:
+
+- **Season averages:** games, minutes, points, rebounds, assists, steals, blocks, and FG / 3P / FT percentages.
+  A player who hasn't played yet shows "No games yet", not zeros.
+- **Availability**, with the reason, expected return and time of the last update:
+
+| We show | ESPN's label | Meaning |
+|---|---|---|
+| Available | not on the injury list | Expected to play |
+| Questionable | Day-To-Day | Might play; decided close to the game |
+| Out | Out | Not playing: injured, ill or personal reasons |
+| Unknown | anything else, or no injury report loaded yet | We don't know, so we don't guess |
+
+You can check this before locking a pick. The first version of the bot does not use injuries, because we have
+no past injury reports to test it on. That is your edge over the bot, and the app should say so.
+
+## Technology
+
+- Backend: Python, FastAPI, SQLite, pytest, ruff, managed with uv
+- Frontend: React, TypeScript, Vite, Vitest, Playwright
+- Docker Compose to run everything
+
+## Who does what
+
+| | Folder | Owns |
+|---|---|---|
+| `backend-dev` agent | `backend/` | Data import, bot, scoring, accounts, leagues, API tests |
+| `frontend-dev` agent | `frontend/` | All screens, mock API, component tests |
+| Main agent (you + Claude) | everything else | `openapi.yaml`, Docker, end-to-end tests, integration |
+
+`openapi.yaml` is the contract. Neither sub-agent edits it: they report the change they need, the
+main agent updates the file and tells both.
+
+## Data source (checked 2026-12-24)
+
+| Source | Result |
+|---|---|
+| ESPN scoreboard feed | Works without a key: past, live and upcoming games. **Main source** |
+| balldontlie | Needs a free key; the free tier is reported as 5 requests a minute. **Backup** |
+| NBA.com feeds | Refused or timed out from this computer. Not used |
+
+`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=YYYYMMDD`
+
+- For past seasons, ask for a whole month: `?dates=202601&limit=300` returned 237 games. Date ranges
+  (`20260101-20260131`) fail with a 400.
+- Team pages (all checked, no key):
+  - Rosters: `.../nba/teams/{id}/roster`
+  - Injuries, whole league in one request: `.../nba/injuries`
+  - Player averages, whole league in one request: `https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete?limit=1000&season=2027&seasontype=2&isqualified=false`.
+    Without `isqualified=false`, players with few games are missing. `season` is the year the season ends.
+  - Refresh injuries every 15 minutes, and rosters and averages a few times a day.
+  - A roster's own `status` says "Active" even for injured players. Use the injury list instead.
+  - Build the reason from the short fields (side, body part). Don't copy ESPN's written news comments.
+- The ESPN feed is unofficial and undocumented, so it can change without warning. Before relying on
+  it, check ESPN's terms and whether the class allows it.
+- Only one backend module talks to ESPN. Everything else reads our own database.
+- A saved sample set (`backend/data/sample/`) lets the tests and the class demo run offline.
+- **Trap:** the win-loss record on a finished game already includes that game. Using it to test the
+  bot would leak the answer. Work records out from earlier games only.
+- Times are in UTC. An NBA "game day" is the US Eastern date, so late games fall on the next day in
+  UTC. The app shows tip-off in the user's own time zone.
+
+## The bot
+
+Start simple, then improve only if the numbers get better.
+
+1. An Elo rating per team, updated after each game, pulled partly back to average between seasons.
+2. A home-court bonus (none at neutral sites).
+3. A rest adjustment, including playing on back-to-back nights.
+
+Tune on the 2023-24 and 2024-25 seasons, then test **once** on 2025-26. Report accuracy and Brier score
+(how good the percentages are) against two baselines: always pick the home team, and always pick the
+team with the better record so far. The bot's forecast is stored before tip-off and never rewritten.
+
+## Phases
+
+Each phase ends with its checks passing and a commit from each agent involved.
+
+1. **Setup (main agent):** git repository, folders, review of `openapi.yaml`.
+2. **Core, in parallel**
+   - Backend: accounts, ESPN import, sample data, games, picks, scoring.
+   - Frontend: login, Tonight page and pick cards, using mock data from the contract.
+3. **First integration (main agent):** connect both sides; one end-to-end test of
+   register, pick, game ends, points appear.
+4. **Compete, in parallel**
+   - Backend: team pages data, the bot, its test report, leagues, stats.
+   - Frontend: team pages, bot reveal, leagues, stats and bot report pages.
+5. **Finish (main agent):** Docker, end-to-end tests, README, offline demo.
+
+**If there's time:** live scores, badges (Triple Double), a Crunch Time countdown, a bot that
+uses injuries (needs injury reports saved from now on).
+
+## Proof of the two-agent work
+
+- Keep both agent files in the repository.
+- Prefix commits with `backend:`, `frontend:` or `main:`.
+- Keep `docs/agent-log.md`: each task given to an agent, what it returned, and any fixes sent back.
