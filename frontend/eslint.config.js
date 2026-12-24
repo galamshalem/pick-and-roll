@@ -5,7 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'src/api/schema.d.ts'] },
+  { ignores: ['dist', 'e2e/dist', 'coverage', 'test-results', 'src/api/schema.d.ts'] },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
@@ -30,7 +30,10 @@ export default tseslint.config(
     },
   },
   { files: ['src/api/client.ts'], rules: { 'no-restricted-globals': 'off' } },
-  { files: ['vite.config.ts', 'mock/**'], languageOptions: { globals: globals.node } },
+  {
+    files: ['vite.config.ts', 'playwright.config.ts', 'mock/**', 'e2e/**'],
+    languageOptions: { globals: globals.node },
+  },
   {
     files: ['src/**/*.test.tsx', 'src/test/**'],
     rules: { 'react-refresh/only-export-components': 'off' },

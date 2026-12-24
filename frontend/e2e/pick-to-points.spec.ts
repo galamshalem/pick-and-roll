@@ -1,0 +1,194 @@
+import {
+  apiGame,
+  boxOf,
+  expect,
+  lockPick,
+  openDay,
+  openGame,
+  sampleGame,
+  signUp,
+  test,
+  type ApiGame,
+  type Matchup,
+} from './helpers.ts';
+
+interface Case extends Matchup {
+  /** Days after today. No game of today is used, so the time of day never matters. */
+  day: 1 | 2;
+  pick: 'away' | 'home';
+  /** What the bot must give the picked team, in percent, for the case to mean what it says. */
+  chance: [atLeast: number, below: number];
+  score: [away: number, home: number];
+  result: 'Correct' | 'Wrong';
+  points: string;
+  bonuses?: string;
+}
+
+// In order of tip-off, which is the order streaks follow. The points are worked out by hand from the
+// rules in PLAN.md: 10 for a correct pick, 5 more if the bot gave the team less than 40%, and 2 more
+// from the third correct pick in a row.
+const CASES: Case[] = [
+  {
+    // A normal win: 10.
+    ...{ id: '401910188', away: 'Charlotte Hornets', home: 'Atlanta Hawks', day: 1 },
+    ...{ pick: 'home', chance: [40, 100], score: [101, 110], result: 'Correct' },
+    points: '+10 points',
+  },
+  {
+    // An upset by the home team: 10 + 5.
+    ...{ id: '401910189', away: 'Indiana Pacers', home: 'Utah Jazz', day: 1 },
+    ...{ pick: 'home', chance: [0, 40], score: [99, 104], result: 'Correct' },
+    points: '+15 points',
+    bonuses: 'upset +5',
+  },
+  {
+    // The third in a row, no upset: 10 + 2.
+    ...{ id: '401910190', away: 'New Orleans Pelicans', home: 'Brooklyn Nets', day: 1 },
+    ...{ pick: 'home', chance: [40, 100], score: [95, 120], result: 'Correct' },
+    points: '+12 points',
+    bonuses: 'Heat Check +2',
+  },
+  {
+    // The fourth in a row, and an upset by the away team: 10 + 5 + 2.
+    ...{ id: '401910191', away: 'Toronto Raptors', home: 'Orlando Magic', day: 1 },
+    ...{ pick: 'away', chance: [0, 40], score: [118, 117], result: 'Correct' },
+    points: '+17 points',
+    bonuses: 'upset +5, Heat Check +2',
+  },
+  {
+    // A wrong pick: 0, and the streak ends.
+    ...{ id: '401910192', away: 'Detroit Pistons', home: 'Chicago Bulls', day: 1 },
+    ...{ pick: 'away', chance: [40, 100], score: [100, 108], result: 'Wrong' },
+    points: '0 points',
+  },
+  {
+    // The first of a new streak: 10.
+    ...{ id: '401910195', away: 'Oklahoma City Thunder', home: 'Houston Rockets', day: 2 },
+    ...{ pick: 'home', chance: [40, 100], score: [107, 111], result: 'Correct' },
+    points: '+10 points',
+  },
+  {
+    // The bot's underdog, but not under 40%, and the second in a row: 10.
+    ...{ id: '401910200', away: 'Utah Jazz', home: 'Sacramento Kings', day: 2 },
+    ...{ pick: 'away', chance: [40, 50], score: [125, 119], result: 'Correct' },
+    points: '+10 points',
+  },
+];
+// 10 + 15 + 12 + 17 + 0 + 10 + 10
+const TOTAL = 74;
+
+const FIRST = CASES[0]!;
+const STARTED: Matchup = {
+  id: '401910187',
+  away: 'Portland Trail Blazers',
+  home: 'Washington Wizards',
+};
+
+test('a pick stays final and hides the bot until it is locked, and ends in the right points', async ({
+  page,
+}) => {
+  const botPanel = page.getByRole('region', { name: "The Sixth Man's pick" });
+
+  await signUp(page, 'point_guard');
+  await openDay(page, 1);
+  await expect(boxOf(page, FIRST)).toContainText('Not picked');
+
+  await test.step('nothing gives the bot away before the pick', async () => {
+    const before = await apiGame(page, FIRST);
+    expect(before).toMatchObject({ status: 'scheduled', pick: null, bot: null });
+    const day = await page.request.get(`/api/games?date=${before.date}`);
+    const { games } = (await day.json()) as { games: ApiGame[] };
+    expect(games.length).toBeGreaterThanOrEqual(5);
+    expect(games.map(({ bot }) => bot)).toEqual(games.map(() => null));
+
+    await openGame(page, FIRST);
+    await expect(page.getByRole('button', { name: 'Lock in' })).toBeDisabled();
+    await expect(botPanel).toHaveCount(0);
+  });
+
+  await test.step('locking shows the pick and the reasons of the bot, once', async () => {
+    await lockPick(page, FIRST.home);
+    await expect(botPanel).toContainText(`The Sixth Man picks ${FIRST.home}`);
+    const { bot } = await apiGame(page, FIRST);
+    expect(bot!.reasons.length).toBeGreaterThan(0);
+    await expect(botPanel.getByRole('list', { name: 'Reasons' }).getByRole('listitem')).toHaveText(
+      bot!.reasons,
+    );
+
+    await expect(page.getByRole('radio')).toHaveCount(0);
+    const again = await page.request.post(`/api/games/${FIRST.id}/pick`, {
+      data: { side: 'away' },
+    });
+    expect(again.status()).toBe(409);
+    expect(await again.json()).toMatchObject({ code: 'already_picked' });
+    expect((await apiGame(page, FIRST)).pick).toMatchObject({ side: 'home' });
+  });
+
+  await test.step('a game that has started is closed, and shows the bot', async () => {
+    await openDay(page, 1);
+    await openGame(page, STARTED);
+    await expect(page.getByRole('radio')).toHaveCount(2);
+    await page.getByRole('group', { name: 'Who wins?' }).getByText(STARTED.home).click();
+
+    // It starts while the page is open, so the button is still there.
+    await sampleGame('start', STARTED, 0, 0);
+    await page.getByRole('button', { name: `Lock in ${STARTED.home}` }).click();
+    await expect(page.getByRole('alert')).toContainText("your pick wasn't saved");
+    await expect(page.getByRole('radio')).toHaveCount(0);
+    await expect(botPanel).toBeVisible();
+
+    const late = await page.request.post(`/api/games/${STARTED.id}/pick`, {
+      data: { side: 'home' },
+    });
+    expect(late.status()).toBe(409);
+    expect(await late.json()).toMatchObject({ code: 'game_locked' });
+    expect((await apiGame(page, STARTED)).pick).toBeNull();
+  });
+
+  await test.step('the other picks', async () => {
+    for (const game of CASES.slice(1)) {
+      await openDay(page, game.day);
+      await openGame(page, game);
+      expect((await apiGame(page, game)).bot).toBeNull();
+      await lockPick(page, game[game.pick]);
+    }
+    for (const game of CASES) {
+      const home = (await apiGame(page, game)).bot!.home_win_probability * 100;
+      const chance = game.pick === 'home' ? home : 100 - home;
+      const [atLeast, below] = game.chance;
+      expect(chance, `${game[game.pick]}: does this case still fit?`).toBeGreaterThanOrEqual(
+        atLeast,
+      );
+      expect(chance, `${game[game.pick]}: does this case still fit?`).toBeLessThan(below);
+    }
+  });
+
+  await test.step('the games end, and My picks has the points', async () => {
+    for (const game of CASES) await sampleGame('finish', game, ...game.score);
+
+    await page.getByRole('link', { name: 'My picks' }).click();
+    const rows = page.getByRole('main').getByRole('listitem');
+    await expect(rows).toHaveCount(CASES.length);
+    const results = rows.locator('.pick-result');
+    // Newest first.
+    await expect(results).toHaveText(
+      CASES.map(({ result, points, bonuses = '' }) => `${result}${points}${bonuses}`).reverse(),
+    );
+    await expect(rows.getByRole('link')).toHaveText(
+      CASES.map(({ away, home }) => new RegExp(`${away} at ${home}$`)).reverse(),
+    );
+    const shown = await results.allTextContents();
+    const total = shown.reduce((sum, text) => sum + Number(/(\d+) points/.exec(text)![1]), 0);
+    expect(total).toBe(TOTAL);
+  });
+
+  await test.step('the boxes say who was right', async () => {
+    for (const day of [1, 2] as const) {
+      await openDay(page, day);
+      for (const game of CASES.filter((other) => other.day === day)) {
+        await expect(boxOf(page, game)).toContainText(`Final ${game.score.join('-')}`);
+        await expect(boxOf(page, game)).toContainText(game.result);
+      }
+    }
+  });
+});

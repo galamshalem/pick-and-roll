@@ -15,6 +15,7 @@ API_PROXY_TARGET=http://localhost:9000 npm run dev   # another backend
 npm run lint        # ESLint and Prettier (npm run format fixes the formatting)
 npm run typecheck
 npm test
+npm run test:e2e    # the whole app in a real browser, see below
 npm run build       # production build in dist/
 npm run api:types   # regenerate src/api/schema.d.ts after openapi.yaml changes
 npm run api:check   # fails if schema.d.ts no longer matches openapi.yaml
@@ -22,6 +23,20 @@ npm run api:check   # fails if schema.d.ts no longer matches openapi.yaml
 
 `/api` is forwarded with its path unchanged (`/api/games` stays `/api/games`). In production, serve
 `dist/` and the API from one origin, and answer unknown paths with `index.html`.
+
+## The end-to-end test
+
+`npm run test:e2e` starts the real backend with its sample data and the production build, and goes from
+registering to the points of finished games in Chromium. It needs `uv` and, once,
+`npx playwright install chromium`. After that it works without the internet.
+
+- It uses ports 5217 (web) and 8207 (API) and a new temporary database each time, so it can run while the app
+  is open. It stops if one of these ports is taken.
+- Games are ended with the backend's own command, `python -m app.sample`.
+- The expected points in `e2e/pick-to-points.spec.ts` are worked out by hand from `../PLAN.md`. If the sample
+  data or the forecasts change, the test says which case no longer fits.
+- After a failure, `test-results/` has a recording. Open it with `npx playwright show-trace`.
+- `E2E_BACKEND_DIR` tests another copy of the backend, for example one broken on purpose.
 
 ## The mock
 
