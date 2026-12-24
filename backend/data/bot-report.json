@@ -1,0 +1,38 @@
+{
+  "report": {
+    "season": "2025-26",
+    "games": 1230,
+    "accuracy": 0.6805,
+    "brier_score": 0.2065,
+    "always_home_accuracy": 0.5545,
+    "better_record_accuracy": 0.6699,
+    "home_rate_brier_score": 0.2472,
+    "tuned_on": [
+      "2023-24",
+      "2024-25"
+    ]
+  },
+  "setup": {
+    "test_season": "2025-26",
+    "warm_up_season": "2022-23",
+    "tuning_seasons": [
+      "2023-24",
+      "2024-25"
+    ],
+    "settings": {
+      "k": 20,
+      "home_court": 40,
+      "carry_over": 0.7,
+      "back_to_back": 80,
+      "rest_day": 0,
+      "margin": true
+    }
+  },
+  "home_win_rate_when_tuning": 0.5435,
+  "files": {
+    "2022-23.csv": "470e956bb291e76c09bc4744f558eebde8fc543218917d3ec852b88123626b46",
+    "2023-24.csv": "2f15e244c09a6446a18096bae48d6690aa645a1524e05c541f59bb26c668b9c0",
+    "2024-25.csv": "8526541b31c11c63318e30afe572197274b67825453d831f72d3bdb84b173a4e",
+    "2025-26.csv": "51513415659754bd235a96963041cf18e849512532852ac4e2270451eb3bbc15"
+  }
+}
