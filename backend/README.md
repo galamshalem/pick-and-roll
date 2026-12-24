@@ -56,13 +56,13 @@ The running app keeps everything up to date:
 | Today's games | every `REFRESH_SECONDS` |
 | The months around today | every 6 hours, and at midnight in New York |
 | This season's earlier months | once, then every week for corrected results |
-| Injuries | every 15 minutes |
+| Injuries | every 15 minutes, and every 5 in the hour before a tip-off |
 | Season averages, and the 30 rosters | every 6 hours, 2 seconds between requests |
 
 Months are imported one at a time, 2 seconds apart. Restarting doesn't ask for months or team data
 again before they are due. After a failure the app waits 1 minute,
 then 2, 4 and so on, up to an hour (15 minutes for months and
-injuries). To import once (dates are US Eastern):
+injuries, 5 for injuries in the hour before a tip-off). To import once (dates are US Eastern):
 
 ```bash
 uv run python -m app.espn 2026-12-25          # a day

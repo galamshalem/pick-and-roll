@@ -248,6 +248,46 @@ def test_team_schedule(team_refresher, team_espn, clock):
     assert run_until_idle(team_refresher, team_espn) == ["injuries", "averages", *ROSTERS]
 
 
+def minutes_asked(refresher, espn, clock, minutes):
+    """After how many minutes something was asked, checking every minute."""
+    asked = []
+    for minute in range(1, minutes + 1):
+        clock.time += timedelta(minutes=1)
+        if run_until_idle(refresher, espn):
+            asked.append(minute)
+    return asked
+
+
+def test_injuries_are_asked_more_often_in_the_hour_before_a_game(
+    team_refresher, team_espn, clock, add_game
+):
+    run_until_idle(team_refresher, team_espn)
+    add_game(tipoff_at=clock.time + timedelta(minutes=90))
+    # 60 minutes before tip-off is minute 30. At tip-off, minute 90, picks are closed.
+    expected = [15, 30, *range(35, 90, 5), 100, 115]
+    assert minutes_asked(team_refresher, team_espn, clock, 115) == expected
+
+
+@pytest.mark.parametrize("status", ["live", "postponed", "cancelled"])
+def test_only_a_game_that_is_still_to_start_counts(
+    team_refresher, team_espn, clock, add_game, status
+):
+    run_until_idle(team_refresher, team_espn)
+    add_game(tipoff_at=clock.time + timedelta(minutes=40), status=status)
+    assert minutes_asked(team_refresher, team_espn, clock, 30) == [15, 30]
+
+
+def test_a_failure_is_not_waited_out_when_a_game_is_near(
+    team_refresher, team_espn, clock, add_game
+):
+    run_until_idle(team_refresher, team_espn)
+    team_espn.broken = {"injuries"}
+    add_game(tipoff_at=clock.time + timedelta(minutes=120))
+    asked = minutes_asked(team_refresher, team_espn, clock, 119)
+    # 1, 2, 4, 8 and 15 minutes after each failure, but never more than 5 in the last hour.
+    assert asked == [15, 16, 18, 22, 30, 45, *range(60, 120, 5)]
+
+
 def test_requests_are_spaced(team_refresher):
     assert [team_refresher.refresh() for _ in range(33)] == [2] * 32 + [30]
 

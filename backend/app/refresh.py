@@ -39,6 +39,9 @@ MONTH_PAUSE_SECONDS = 2
 RETRY_MONTH_MOST = timedelta(minutes=15)  # short, because the bot waits for a complete season
 
 INJURIES_EVERY = timedelta(minutes=15)
+# In the last hour before a tip-off, when teams say who plays and picks are still open.
+GAME_SOON = timedelta(hours=1)
+INJURIES_EVERY_BEFORE_GAME = timedelta(minutes=5)
 STATS_EVERY = timedelta(hours=6)  # averages and rosters
 RETRY_FIRST = timedelta(minutes=1)
 RETRY_MOST = timedelta(hours=1)
@@ -98,17 +101,19 @@ class _Retry:
 
     longest: timedelta
     wait: timedelta = timedelta()
-    not_before: datetime | None = None
+    failed_at: datetime | None = None
 
     def failed(self, now: datetime) -> None:
         self.wait = min(max(self.wait * 2, RETRY_FIRST), self.longest)
-        self.not_before = now + self.wait
+        self.failed_at = now
 
     def succeeded(self) -> None:
-        self.wait, self.not_before = timedelta(), None
+        self.wait, self.failed_at = timedelta(), None
 
-    def may_run(self, now: datetime) -> bool:
-        return self.not_before is None or now >= self.not_before
+    def may_run(self, now: datetime, every: timedelta | None = None) -> bool:
+        """Never waits longer than `every`, how often the job runs when all is well."""
+        wait = self.wait if every is None else min(self.wait, every)
+        return self.failed_at is None or now >= self.failed_at + wait
 
 
 class GameRefresher(Refresher):
@@ -207,7 +212,8 @@ class _Job:
 
 
 class TeamRefresher(Refresher):
-    """Injuries every 15 minutes, averages and rosters every 6 hours; one request at a time.
+    """Injuries every 15 minutes, and every 5 in the hour before a game. Averages and rosters every
+    6 hours. One request at a time.
 
     The times of the last imports are read from the database, so restarting the app doesn't
     ask for everything again.
@@ -260,17 +266,26 @@ class TeamRefresher(Refresher):
         try:
             with self._session_factory() as db:
                 done = {run.name: run.succeeded_at for run in db.scalars(select(ImportRun))}
+                game_soon = select(Game.id).where(
+                    Game.status == "scheduled",
+                    Game.tipoff_at > now,
+                    Game.tipoff_at <= now + GAME_SOON,
+                )
+                is_game_soon = db.scalar(game_soon.limit(1)) is not None
         except Exception:
             logger.exception("Could not read the last import times")
             return None
 
-        def is_due(job: _Job) -> bool:
+        def is_ready(job: _Job) -> bool:
+            is_urgent = is_game_soon and job.name == INJURIES
+            every = INJURIES_EVERY_BEFORE_GAME if is_urgent else job.every
             # A time in the future means the computer's clock was wrong: import again.
             last = done.get(job.name)
-            return last is None or not timedelta() <= now - last < job.every
+            is_due = last is None or not timedelta() <= now - last < every
+            return is_due and job.retry.may_run(now, every)
 
         # Injuries first, as the most urgent; the others in the order of the list.
-        ready = [job for job in self._jobs if job.retry.may_run(now) and is_due(job)]
+        ready = [job for job in self._jobs if is_ready(job)]
         return min(ready, key=lambda job: job.name != INJURIES, default=None)
 
 
