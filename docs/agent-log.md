@@ -211,3 +211,7 @@ Both were new agents, because the earlier ones could not be continued. They star
 ## Turn 2, step 2.14: one arrow on team pages too (2026-12-24)
 
 - **main agent:** made this change itself, because it was a few lines. No agent was used.
+
+## Turn 2, step 2.15: injuries just before a game (2026-12-24)
+
+- **main agent:** made this change itself, because it was a few lines in one module. No agent was used.

@@ -76,7 +76,7 @@ main agent updates the file and tells both.
   - Injuries, whole league in one request: `.../nba/injuries`
   - Player averages, whole league in one request: `https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete?limit=1000&season=2027&seasontype=2&isqualified=false`.
     Without `isqualified=false`, players with few games are missing. `season` is the year the season ends.
-  - Refresh injuries every 15 minutes, and rosters and averages a few times a day.
+  - Refresh injuries every 15 minutes, every 5 in the hour before a tip-off, and rosters and averages a few times a day.
   - A roster's own `status` says "Active" even for injured players. Use the injury list instead.
   - Build the reason from the short fields (side, body part). Don't copy ESPN's written news comments.
 - The ESPN feed is unofficial and undocumented, so it can change without warning. Before relying on

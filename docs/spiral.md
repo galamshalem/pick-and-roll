@@ -327,6 +327,12 @@ The owner asked for the same on a team page opened from a game: only the arrow b
 rule. A page opened from the menu or the Teams list keeps "Tonight". This replaces the two arrows of step 2.7. All 265 frontend and 9
 end-to-end tests pass.
 
+### Step 2.15: injuries just before a game (2026-12-24): done
+
+Teams often say shortly before tip-off who plays, and picks close at tip-off. So the injury list is now asked for every 5 minutes while
+any game starts within the hour, and every 15 minutes otherwise. After a failure in that hour the next try comes within 5 minutes too.
+471 backend tests pass; the new ones fail without the rule.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
