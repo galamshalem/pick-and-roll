@@ -11,16 +11,23 @@ from app.auth import hasher
 from app.config import Settings
 from app.main import create_app
 from app.models import LoginSession, User
-from tests.conftest import NOW, PASSWORD, ContractClient, account
+from tests.conftest import NOW, NOW_TEXT, PASSWORD, ContractClient, account
 
 DANA = account("dana")
+DANA_READ = {
+    "id": 1, "username": "dana", "email": "dana@example.com", "created_at": NOW_TEXT,
+}  # fmt: skip
 LOGIN = {"email": DANA["email"], "password": PASSWORD}
+
+
+NEW_PASSWORD = "another-test-password"
+CHANGE = {"current_password": PASSWORD, "new_password": NEW_PASSWORD}
 
 
 def test_register_logs_in(anonymous):
     response = anonymous.post("/api/auth/register", json=DANA)
     assert response.status_code == 201
-    assert response.json() == {"id": 1, "username": "dana", "email": "dana@example.com"}
+    assert response.json() == DANA_READ
     assert anonymous.get("/api/auth/me").json() == response.json()
 
 
@@ -135,7 +142,7 @@ def test_login(client, app: FastAPI, email):
     other_browser = ContractClient(app)
     response = other_browser.post("/api/auth/login", json={**LOGIN, "email": email})
     assert response.status_code == 200
-    assert response.json() == {"id": 1, "username": "dana", "email": "dana@example.com"}
+    assert response.json() == DANA_READ
     assert other_browser.get("/api/auth/me").status_code == 200
 
 
@@ -210,6 +217,128 @@ def test_logout_ends_the_session_on_the_server(client, anonymous):
     assert anonymous.get("/api/auth/me").status_code == 401
 
 
+def accounts(db):
+    """Everything saved about users and their sessions."""
+    db.rollback()
+    return [
+        sorted(tuple(row) for row in db.execute(select(*model.__table__.columns)))
+        for model in (User, LoginSession)
+    ]
+
+
+def test_change_password(client, app, db, make_client):
+    other_browser, omer = ContractClient(app), make_client("omer")
+    assert other_browser.post("/api/auth/login", json=LOGIN).status_code == 200
+    token = client.cookies["pr_session"]
+
+    response = client.post("/api/auth/password", json=CHANGE)
+    assert response.status_code == 204
+    assert "set-cookie" not in response.headers
+    assert client.cookies["pr_session"] == token
+    assert client.get("/api/auth/me").json() == DANA_READ
+    assert other_browser.get("/api/auth/me").status_code == 401
+    assert omer.get("/api/auth/me").status_code == 200
+
+    assert other_browser.post("/api/auth/login", json=LOGIN).status_code == 401
+    login = {**LOGIN, "password": NEW_PASSWORD}
+    assert other_browser.post("/api/auth/login", json=login).status_code == 200
+    # Another user with the same old password keeps it.
+    login = {"email": "omer@example.com", "password": PASSWORD}
+    assert other_browser.post("/api/auth/login", json=login).status_code == 200
+    for password_hash in db.scalars(select(User.password_hash)):
+        assert password_hash.startswith("$argon2id$")
+
+
+def test_wrong_current_password_changes_nothing(client, app, db):
+    ContractClient(app).post("/api/auth/login", json=LOGIN)
+    before = accounts(db)
+    response = client.post("/api/auth/password", json={**CHANGE, "current_password": "x"})
+    assert response.status_code == 400
+    assert response.json() == {
+        "code": "wrong_password",
+        "message": "Your current password is wrong.",
+    }
+    assert accounts(db) == before
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"current_password": ""},
+        {"current_password": None},
+        {"current_password": NEW_PASSWORD * 7},
+        {"new_password": "short-7"},
+        {"new_password": NEW_PASSWORD * 7},
+        {"new_password": [NEW_PASSWORD]},
+        {"new_password": None},
+    ],
+)
+def test_invalid_password_change(client, db, changes):
+    before = accounts(db)
+    response = client.post("/api/auth/password", json={**CHANGE, **changes})
+    assert response.status_code == 422
+    for text_ in (PASSWORD, NEW_PASSWORD, "short-7", "input"):
+        assert text_ not in response.text
+    assert accounts(db) == before
+
+
+def test_failure_halfway_changes_nothing_and_logs_no_password(client, app, db, caplog):
+    caplog.set_level(logging.DEBUG)
+    ContractClient(app).post("/api/auth/login", json=LOGIN)
+    before = accounts(db)
+    # Ending the other sessions fails, after the new password was written.
+    stop = (
+        "CREATE TRIGGER stop BEFORE DELETE ON login_sessions BEGIN SELECT RAISE(ABORT, 'no'); END"
+    )
+    db.execute(text(stop))
+    db.commit()
+    browser = ContractClient(app, raise_server_exceptions=False, cookies=client.cookies)
+    browser.check_contract = False
+    assert browser.post("/api/auth/password", json=CHANGE).status_code == 500
+    assert accounts(db) == before
+    assert "IntegrityError" in caplog.text
+    for secret in (PASSWORD, NEW_PASSWORD, "$argon2id$", client.cookies["pr_session"]):
+        assert secret not in caplog.text
+
+
+def test_two_changes_together(client, app):
+    """Only one can win: the other checked a password that is no longer the current one."""
+    browsers = [ContractClient(app) for _ in range(4)]
+    for browser in browsers:
+        browser.post("/api/auth/login", json=LOGIN)
+
+    def change(number):
+        body = {**CHANGE, "new_password": f"{NEW_PASSWORD}-{number}"}
+        return browsers[number].post("/api/auth/password", json=body).status_code
+
+    with ThreadPoolExecutor(4) as pool:
+        codes = list(pool.map(change, range(4)))
+    assert codes.count(204) == 1
+    assert set(codes) <= {204, 400, 401}
+    winner = codes.index(204)
+    alive = [browser.get("/api/auth/me").status_code == 200 for browser in browsers]
+    assert alive == [number == winner for number in range(4)]
+    login = {**LOGIN, "password": f"{NEW_PASSWORD}-{winner}"}
+    assert client.post("/api/auth/login", json=login).status_code == 200
+
+
+def test_login_during_a_password_change(client, app, monkeypatch):
+    """The old password was still right when it was checked, but not when the session starts."""
+
+    class SlowHasher:
+        def verify(self, password_hash, password):
+            monkeypatch.setattr("app.auth.hasher", hasher)
+            result = hasher.verify(password_hash, password)
+            assert client.post("/api/auth/password", json=CHANGE).status_code == 204
+            return result
+
+    monkeypatch.setattr("app.auth.hasher", SlowHasher())
+    late = ContractClient(app)
+    response = late.post("/api/auth/login", json=LOGIN)
+    assert (response.status_code, response.json()["code"]) == (401, "invalid_credentials")
+    assert "pr_session" not in late.cookies
+
+
 def test_session_expires(client, clock):
     clock.time += timedelta(days=29)
     assert client.get("/api/auth/me").status_code == 200
@@ -222,6 +351,7 @@ def test_session_expires(client, clock):
     [
         ("POST", "/api/auth/logout"),
         ("GET", "/api/auth/me"),
+        ("POST", "/api/auth/password"),
         ("GET", "/api/games"),
         ("GET", "/api/games/1"),
         ("POST", "/api/games/1/pick"),
@@ -233,7 +363,8 @@ def test_session_expires(client, clock):
     ],
 )
 def test_login_is_required(anonymous, method, path):
-    body = {"side": "home"} if path.endswith("pick") else None
+    bodies = {"/api/games/1/pick": {"side": "home"}, "/api/auth/password": CHANGE}
+    body = bodies.get(path)
     response = anonymous.request(method, path, json=body)
     assert response.status_code == 401
     assert response.json()["code"] == "not_logged_in"

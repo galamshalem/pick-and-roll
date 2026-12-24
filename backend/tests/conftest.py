@@ -26,6 +26,7 @@ from app.models import Forecast, Game  # noqa: E402
 from tests.contract import check_response  # noqa: E402
 
 NOW = datetime(2026, 12, 25, 15, 0, tzinfo=UTC)  # 10:00 in New York, on Christmas Day
+NOW_TEXT = "2026-12-25T15:00:00Z"
 PASSWORD = "only-a-test-password"
 
 
@@ -65,6 +66,7 @@ class ContractClient(TestClient):
             check_response(response)
         own_account = response.request.url.path.startswith("/api/auth/") and response.is_success
         assert own_account or "example.com" not in response.text, "An email address leaked"
+        assert PASSWORD not in response.text
         return response
 
 

@@ -9,7 +9,7 @@ import pytest
 
 from app.database import create_tables, make_engine
 from app.main import create_app
-from tests.conftest import PASSWORD, ContractClient, account
+from tests.conftest import NOW_TEXT, PASSWORD, ContractClient, account
 
 OLD_DATABASE = Path(__file__).parent / "before-email-login.sql"
 
@@ -38,10 +38,19 @@ def test_old_account_after_the_upgrade(old_path, settings, clock):
     for _ in range(2):  # starting again changes nothing
         with ContractClient(create_app(settings, clock)) as client:
             client.cookies.set("pr_session", "old-session")
-            me = {"id": 1, "username": "omer", "email": None}
+            me = {"id": 1, "username": "omer", "email": None, "created_at": NOW_TEXT}
             assert client.get("/api/auth/me").json() == me
             assert client.get("/api/games/old").json()["pick"]["side"] == "home"
         assert {name: read(old_path, query) for name, query in kept.items()} == before
+
+
+def test_old_account_can_change_its_password(old_path, settings, clock):
+    with ContractClient(create_app(settings, clock)) as client:
+        client.cookies.set("pr_session", "old-session")
+        body = {"current_password": PASSWORD, "new_password": "another-test-password"}
+        assert client.post("/api/auth/password", json=body).status_code == 204
+        assert client.post("/api/auth/password", json=body).status_code == 400
+        assert client.get("/api/auth/me").status_code == 200
 
 
 def test_no_address_never_matches_a_login(old_path, settings, clock):

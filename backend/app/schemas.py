@@ -42,6 +42,11 @@ class Registration(Credentials):
     username: Annotated[str, Field(pattern=r"^[A-Za-z0-9_]{3,20}$")]
 
 
+class PasswordChange(BaseModel):
+    current_password: Annotated[str, Field(min_length=1, max_length=128)]
+    new_password: Password
+
+
 class UserRead(BaseModel):
     """The user's own account. The address is private: never add it to another answer."""
 
@@ -50,6 +55,7 @@ class UserRead(BaseModel):
     id: int
     username: str
     email: str | None
+    created_at: datetime
 
 
 class TeamSummary(BaseModel):

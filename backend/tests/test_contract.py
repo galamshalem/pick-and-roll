@@ -12,6 +12,7 @@ IMPLEMENTED = {
     ("post", "/auth/login"),
     ("post", "/auth/logout"),
     ("get", "/auth/me"),
+    ("post", "/auth/password"),
     ("get", "/games"),
     ("get", "/games/{game_id}"),
     ("post", "/games/{game_id}/pick"),
