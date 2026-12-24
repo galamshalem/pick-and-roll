@@ -139,3 +139,12 @@ Both agents were started at the same time from the same commit.
 
 - **backend-dev:** the total of points in `/me/picks`.
 - **frontend-dev:** back arrows, a light orange Sixth Man, links under each team's record, the total in My picks.
+
+**Returned**
+
+- backend-dev: the total over all picks, using the existing scoring, 396 tests passing.
+- frontend-dev: the other four notes and the total on the page, 201 tests passing.
+
+**Sent back after the main agent's browser check**
+
+- frontend-dev: "My picks" had disappeared as a visible title; it is back beside the points.

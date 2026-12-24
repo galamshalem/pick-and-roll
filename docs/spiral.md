@@ -243,6 +243,14 @@ bot always visible, and a page wider than a phone.
 | "Players & injuries under each team's record" | One link under each team's record, instead of a separate section at the bottom |
 | "The number of points I accumulated in My picks" | A total over all picks, calculated by the server because the page shows 20 at a time |
 
+**2.7 The owner's notes (2026-12-24): done.** 396 backend, 201 frontend and 3 end-to-end tests pass, and all five changes were
+checked in the browser at 1280 and 320px. The end-to-end test now reads the total of 74 points from the page.
+
+| We learned | Change |
+|---|---|
+| The total first replaced the title "My picks", which nobody had asked for | Title and total stand side by side |
+| Two shades of orange differ mostly in lightness (contrast 1.5:1) | The bot's parts also have a dark outline and a label |
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
