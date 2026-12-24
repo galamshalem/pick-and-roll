@@ -527,7 +527,7 @@ components:
             - $ref: "#/components/schemas/Pick"
             - type: "null"
         bot:
-          description: Null until I lock a pick or the game starts, or if there is no forecast
+          description: Null until I lock a pick or the game starts, and while there is no forecast (it is made on game day)
           oneOf:
             - $ref: "#/components/schemas/BotForecast"
             - type: "null"

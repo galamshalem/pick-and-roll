@@ -125,6 +125,22 @@ record: 13 more correct picks, below our limit of about 38, so this could be luc
 | A rule against looking at the test data must exist before the first download | The exposure in turn 1 is written down above; any later version is tested only on new games |
 | Playing two days in a row helped the forecasts in both seasons, more days of rest did not | The bot and its description use back-to-back games only |
 
+### Step 2.3 in detail: the bot plays (decided 2026-12-24, before building)
+
+- The bot uses the locked settings, all past seasons in `backend/data/history/`, and this season's results.
+- **When.** A forecast is made on the game's own US Eastern date, once every game of earlier dates is finished, postponed or
+  cancelled. That is the information it had in the test. If an earlier game is still unresolved one hour before tip-off,
+  the forecast is made without it.
+- **Once.** A forecast is saved before tip-off and never changed or added later. If the app was off, the game has no forecast.
+  A postponed game keeps the forecast it had.
+- **Only with complete history.** If part of this season's results could not be loaded, the bot makes no forecast. A missing
+  forecast is better than a wrong one.
+- **Picking early.** Someone who locks a pick for a later day sees "The Sixth Man picks on game day", and the forecast appears
+  then. The upset bonus works the same way.
+- **Reasons.** Two or three short sentences made from the parts of the calculation, the most important first. They must
+  agree with the numbers, and also say what speaks for the other team when that matters.
+- **Sample data** has forecasts calculated the same way for the real games it was made from.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

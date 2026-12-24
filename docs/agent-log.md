@@ -72,3 +72,8 @@ Both agents were started at the same time from the same commit.
 
 - backend-dev: use the error code `not_measured`; document the result.
 - frontend-dev: describe only back-to-back games, because the tuning dropped other days of rest.
+
+## Turn 2, step 2.3: the bot, playing (2026-12-24)
+
+- **backend-dev:** forecasts for real upcoming games with reasons, made on game day; forecasts for the sample data.
+- **frontend-dev:** what the card says before the bot has picked, and that the bot can't see injuries.

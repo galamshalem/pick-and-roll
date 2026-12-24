@@ -98,7 +98,8 @@ Start simple, then improve only if the numbers get better.
 
 Tune on the 2023-24 and 2024-25 seasons, then test **once** on 2025-26. Report accuracy and Brier score
 (how good the percentages are) against two baselines: always pick the home team, and always pick the
-team with the better record so far. The bot's forecast is stored before tip-off and never rewritten.
+team with the better record so far. The bot's forecast is made on game day, stored before tip-off and never rewritten;
+the exact rules are in `docs/spiral.md`, step 2.3.
 
 ## Schedule
 
