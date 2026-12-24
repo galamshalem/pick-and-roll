@@ -256,6 +256,9 @@ checked in the browser at 1280 and 320px. The end-to-end test now reads the tota
 The owner doesn't like the hand-drawn circle around the picked team. It goes away everywhere. A small label to the right of the
 team says "Your pick", and another says "Sixth Man", in My picks and on the game page.
 
+**2.8 Labels instead of the circle (2026-12-24): done.** 209 frontend and 5 end-to-end tests pass; checked in the browser at 1280 and
+320px. A new test checks that nothing on the page moves when a team is chosen.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
