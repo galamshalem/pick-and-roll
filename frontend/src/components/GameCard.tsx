@@ -9,7 +9,7 @@ import {
 } from '../api/errors';
 import type { Game, Side } from '../api/types';
 import { formatDateTime } from '../lib/dates';
-import { gameTitle } from '../lib/game';
+import { gameLabels, gameTitle, sidesOf } from '../lib/game';
 import { BotCall } from './BotCall';
 import { MyResult } from './MyResult';
 import { PickForm } from './PickForm';
@@ -40,6 +40,8 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
 
   const { status, pick } = game;
   const started = status === 'live' || status === 'final';
+  // Two labels don't fit beside a team, so then both teams have them below.
+  const hasCrowdedTeam = sidesOf(game).some(([side]) => gameLabels(game, side).length > 1);
   const canPick = status === 'scheduled' && !pick;
 
   // The Lock in button is gone after a pick, so move keyboard focus to what replaced it.
@@ -114,7 +116,7 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
           onLock={(side) => void lock(side)}
         />
       ) : (
-        <div className="matchup">
+        <div className={hasCrowdedTeam ? 'matchup matchup-crowded' : 'matchup'}>
           <TeamMark game={game} side="away" />
           <span className="versus">{game.neutral_site ? 'vs' : 'at'}</span>
           <TeamMark game={game} side="home" />

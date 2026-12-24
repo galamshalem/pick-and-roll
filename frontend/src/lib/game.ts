@@ -23,6 +23,22 @@ export function sidesOf<T>(value: { home: T; away: T }): [Side, T][] {
   ];
 }
 
+export type LabelKind = 'winner' | 'mine' | 'bot' | 'selected';
+
+/** Who picked this team. The bot's side is only there once the server may reveal it. */
+export function pickLabels({ pick, bot }: Game, side: Side): LabelKind[] {
+  const labels: LabelKind[] = [];
+  if (pick?.side === side) labels.push('mine');
+  if (bot?.side === side) labels.push('bot');
+  return labels;
+}
+
+/** The same with the winner first, for the game's own page. */
+export function gameLabels(game: Game, side: Side): LabelKind[] {
+  const labels = pickLabels(game, side);
+  return game.winner === side ? ['winner', ...labels] : labels;
+}
+
 export function formatPoints(total: number): string {
   return total > 0 ? `+${total} points` : '0 points';
 }

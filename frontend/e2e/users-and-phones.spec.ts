@@ -37,6 +37,34 @@ test("a pick, and the bot's answer to it, are only for the user who made it", as
   expect(await apiGame(page, GAME)).toMatchObject({ pick: null, bot: null });
 });
 
+for (const width of [320, 1280]) {
+  test(`nothing moves when a team is chosen at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 720 });
+    await signUp(page, `chooser_${width}`);
+    await openDay(page, 2);
+    await openGame(page, GAME);
+    await expect(page.getByRole('link', { name: 'Back to Tonight' })).toBeVisible();
+    const card = page.getByRole('article');
+    const places = () =>
+      card
+        .locator('.team-head, .team-name, .team-record, .players-link, .button-lock, .card-hint')
+        .evaluateAll((parts) =>
+          parts.map((part) => {
+            const { x, y, width, height } = part.getBoundingClientRect();
+            return [part.className, x, y, width, height].join(' ');
+          }),
+        );
+    await page.evaluate(() => document.fonts.ready);
+    const before = await places();
+    for (const team of [GAME.away, GAME.home]) {
+      await page.getByRole('group', { name: 'Who wins?' }).getByText(team).click();
+      await expect(card.getByText('Selected')).toBeVisible();
+      await expect(card.getByText('Your pick')).toHaveCount(0);
+      expect(await places()).toEqual(before);
+    }
+  });
+}
+
 test('no page is wider than a 320px phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await signUp(page, 'phone_user');
@@ -59,12 +87,11 @@ test('no page is wider than a 320px phone', async ({ page }) => {
   await expect(card.locator('.round-fallback').first()).toHaveText('MIN');
 
   await page.getByRole('link', { name: 'My picks' }).click();
-  await expectNoOverflow(page.getByRole('listitem').filter({ hasText: `You picked ${GAME.away}` }));
+  const row = page.getByRole('main').getByRole('listitem');
+  await expectNoOverflow(row.filter({ hasText: `${GAME.away}Your pick` }));
 
   await expect(page.getByRole('heading', { level: 1, name: 'My picks' })).toBeInViewport();
-  await expect(page.getByRole('listitem').filter({ hasText: 'You picked' })).toBeInViewport({
-    ratio: 1,
-  });
+  await expect(row).toBeInViewport({ ratio: 1 });
 
   await page.goto('/teams/16');
   await expectNoOverflow(page.getByRole('table'));

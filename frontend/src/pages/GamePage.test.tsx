@@ -111,6 +111,35 @@ describe('the page of a game', () => {
   });
 });
 
+describe('the labels beside the teams', () => {
+  const labels = () =>
+    [...document.querySelectorAll('.team, .team-choice')].map((team) =>
+      [...team.querySelectorAll('.label')].map((label) => label.textContent),
+    );
+
+  it.each([
+    ['y-correct', [[], ['Winner', 'Your pick', 'Sixth Man']]],
+    ['y-upset', [['Winner', 'Your pick'], ['Sixth Man']]],
+    ['t-live-picked', [['Your pick'], ['Sixth Man']]],
+    ['t-live', [[], ['Sixth Man']]],
+    ['t-picked', [['Your pick', 'Sixth Man'], []]],
+    ['t-postponed', [[], []]],
+  ])('says who picked whom on %s', async (id, expected) => {
+    openApp(`/games/${id}`);
+    await screen.findByRole('article');
+    expect(labels()).toEqual(expected);
+  });
+
+  it('says "Selected" until the pick is locked', async () => {
+    const { user } = openApp('/games/t-scheduled');
+    await user.click(await screen.findByRole('radio', { name: /Lakers/ }));
+    expect(labels()).toEqual([['Selected'], []]);
+    await user.click(screen.getByRole('button', { name: /Lock in/ }));
+    await screen.findByText('You locked in Los Angeles Lakers');
+    expect(labels()).toEqual([['Your pick'], ['Sixth Man']]);
+  });
+});
+
 describe('locking a pick', () => {
   it('needs a team first, then locks it and reveals the bot', async () => {
     const { user } = openApp('/games/t-scheduled');

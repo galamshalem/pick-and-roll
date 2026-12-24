@@ -1,11 +1,11 @@
 import { Link } from 'react-router';
 import type { Game, Pick } from '../api/types';
 import { formatGameDate } from '../lib/dates';
-import { formatPoints, gameTitle, sidesOf } from '../lib/game';
+import { formatPoints, gameTitle, pickLabels, sidesOf } from '../lib/game';
 import { gamePath } from '../lib/wayBack';
 import { ResultIcon } from './MyResult';
 import { TeamLogo } from './RoundImage';
-import { PickRing } from './TeamMark';
+import { TeamLabels } from './TeamLabels';
 
 const RESULT_LABEL: Record<Pick['result'], string> = {
   pending: 'Waiting',
@@ -57,19 +57,18 @@ export function PickRow({ game, isFirst }: { game: Game; isFirst: boolean }) {
               <TeamLogo team={team} lazy={!isFirst} />
               <span className="team-code" aria-hidden="true">
                 {team.abbreviation}
-                {pick.side === side && <PickRing />}
               </span>
               <span className="visually-hidden">{team.name}</span>
               {score !== null && <span className="pick-score">{score}</span>}
+              <TeamLabels kinds={pickLabels(game, side)} />
             </span>
           );
         })}
       </p>
       <div className="pick-detail">
-        <p>
-          You picked <b>{game[pick.side].name}</b>
-        </p>
-        <p>{bot ? `Sixth Man picked ${game[bot.side].name}` : NO_FORECAST[game.status]}</p>
+        {/* Read aloud with each team above. */}
+        <p aria-hidden="true">{gameTitle(game)}</p>
+        {!bot && <p>{NO_FORECAST[game.status]}</p>}
       </div>
       <p className={`pick-result result-${pick.result}`}>
         {(pick.result === 'correct' || pick.result === 'wrong') && (

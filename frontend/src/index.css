@@ -1,6 +1,6 @@
 /* The floor of an arena on game night: honey parquet, white lines and a deep green key. Page titles
    stand in the paint, which hangs from the green header like the key from the baseline. Games lie
-   on the floor as the white boards a coach draws on, so a picked team gets circled by hand. */
+   on the floor as the white boards a coach draws on. */
 :root {
   --court: #0f4c3f;
   --court-deep: #0a382f;
@@ -704,6 +704,10 @@ main:focus {
   background: currentColor;
 }
 
+.card .button-lock {
+  font-stretch: 75%;
+}
+
 .matchup {
   position: relative;
   display: grid;
@@ -723,40 +727,70 @@ main:focus {
   text-align: center;
 }
 
-/* Both teams share the rows, so records, links and scores stay level when one name is longer. */
-.team {
+/* Both teams share six rows, so everything stays level when one name is longer: the head, the
+   labels, the name, the record, the link and the score. */
+.team,
+.team-side,
+.team-choice {
   display: grid;
-  grid-row: 1 / span 6;
   grid-template-rows: subgrid;
   justify-items: center;
   min-width: 0;
-  padding: 0.6rem 0;
   text-align: center;
+}
+
+.team,
+.team-side {
+  grid-row: 1 / span 6;
+}
+
+.team {
+  padding: 0.6rem 0;
 }
 
 /* The frame holds the team to choose and, below the line, the link to its players. */
 .team-side {
-  display: flex;
-  flex-direction: column;
-  grid-row: 1;
-  min-width: 0;
+  justify-items: stretch;
   border: 2px solid var(--control);
   border-radius: 10px;
 }
 
 .team-choice {
   position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
+  grid-row: 1 / span 4;
   padding: 0.6rem 0.25rem 0.4rem;
-  text-align: center;
   cursor: pointer;
 }
 
-.team-choice .team-record {
-  margin-top: auto;
+.team-head {
+  grid-row: 1;
+}
+
+.team .labels,
+.team-choice .labels {
+  grid-row: 2;
+}
+
+/* Room for the label from the start, so nothing moves when a team is chosen. */
+.team-choice .labels {
+  min-height: 1.4rem;
+}
+
+.team-name {
+  grid-row: 3;
+}
+
+.team-record {
+  grid-row: 4;
+}
+
+.team .players-link,
+.team-side .players-link {
+  grid-row: 5;
+}
+
+.team-score {
+  grid-row: 6;
 }
 
 .team-side .players-link {
@@ -764,7 +798,7 @@ main:focus {
   border-top: 1px solid var(--board-edge);
 }
 
-.team-side:has(.team-choice:hover) {
+.team-side:not(:has(:checked)):has(.team-choice:hover) {
   border-color: var(--ink);
 }
 
@@ -801,40 +835,12 @@ fieldset:disabled .team-choice {
 }
 
 .team-code {
-  position: relative;
   display: inline-block;
-  padding: 0 0.5rem;
   font-family: var(--display);
   font-size: 2.6rem;
   font-stretch: 62%;
   font-weight: 850;
   line-height: 1.15;
-}
-
-.pick-ring {
-  position: absolute;
-  inset: -4% -8%;
-  width: 116%;
-  height: 108%;
-  overflow: visible;
-  fill: none;
-  stroke: var(--neon-dark);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-}
-
-.team-choice .pick-ring path {
-  stroke-dasharray: 100;
-  animation: draw 0.35s ease-out;
-}
-
-@keyframes draw {
-  from {
-    stroke-dashoffset: 100;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
 }
 
 .team-name {
@@ -859,34 +865,44 @@ fieldset:disabled .team-choice {
   line-height: 1.3;
 }
 
-.tags {
+/* Beside or below a team, on its page and in My picks. */
+.labels {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 0.3rem;
-  margin-top: 0.35rem;
+  gap: 0.25rem;
 }
 
-.tag {
-  padding: 0.1rem 0.5rem;
+.label {
+  padding: 0.05rem 0.3rem;
   border: 1.5px solid var(--ink);
-  border-radius: 6px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  border-radius: 5px;
+  background: var(--board);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-stretch: 75%;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
-.tag-winner {
+.label-winner {
   background: var(--ink);
   color: #fff;
 }
 
-.tag-mine {
+.label-mine {
   border-color: var(--neon-dark);
   background: var(--neon-tint);
 }
 
-.tag-bot {
+.label-bot {
   background: var(--bot);
+}
+
+.label-selected {
+  border-color: var(--neon-dark);
 }
 
 .card-hint,
@@ -894,6 +910,11 @@ fieldset:disabled .team-choice {
   margin-top: 0.6rem;
   color: var(--ink-soft);
   font-size: 0.93rem;
+}
+
+/* On a phone the hint about a chosen team takes two lines, and the first one leaves room for it. */
+.pick-hint {
+  min-height: 3em;
 }
 
 .card-note {
@@ -1075,7 +1096,7 @@ fieldset:disabled .team-choice {
 @container (min-width: 26rem) {
   .team-head {
     flex-direction: row;
-    gap: 0.9rem;
+    gap: 0.5rem;
   }
 
   .team-code {
@@ -1084,6 +1105,36 @@ fieldset:disabled .team-choice {
 
   .versus {
     padding-top: 1.7rem;
+  }
+
+  .card .button-lock {
+    font-stretch: 100%;
+  }
+
+  .pick-hint {
+    min-height: 0;
+  }
+}
+
+/* Room for one label to the right of the letters, which stay in the middle. */
+@container (min-width: 37rem) {
+  .matchup:not(.matchup-crowded) :is(.team, .team-choice) {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .matchup:not(.matchup-crowded) :is(.team, .team-choice) > * {
+    grid-column: 1 / -1;
+  }
+
+  .matchup:not(.matchup-crowded) :is(.team, .team-choice) > .team-head {
+    grid-column: 2;
+  }
+
+  .matchup:not(.matchup-crowded) :is(.team, .team-choice) > .labels {
+    grid-row: 1;
+    grid-column: 3;
+    justify-self: start;
+    margin-left: 0.25rem;
   }
 }
 
@@ -1095,7 +1146,6 @@ fieldset:disabled .team-choice {
 .pick-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 6.5rem;
   gap: 0.35rem 0.75rem;
   padding: 0.9rem 1rem;
 }
@@ -1139,12 +1189,11 @@ fieldset:disabled .team-choice {
 
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem;
 }
 
 .pick-team .team-code {
-  min-width: 3.7rem;
-  padding: 0 0.35rem;
+  min-width: 3.3rem;
   font-size: 1.6rem;
   text-align: center;
 }
@@ -1155,16 +1204,20 @@ fieldset:disabled .team-choice {
   font-variant-numeric: tabular-nums;
 }
 
+.pick-team .labels {
+  flex-wrap: nowrap;
+}
+
 .pick-detail {
-  grid-column: 1 / -1;
-  grid-row: 3;
+  color: var(--ink-soft);
+  font-size: 0.93rem;
 }
 
 .pick-result {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  text-align: right;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
 }
 
 /* Teams */
@@ -1847,13 +1900,25 @@ fieldset:disabled .team-choice {
   }
 
   .pick-row {
-    grid-template-columns: 9rem minmax(0, 1fr) 10rem;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr) 10rem;
   }
 
+  .pick-team {
+    gap: 0.5rem;
+  }
+
+  .pick-teams,
   .pick-detail {
+    grid-column: 1;
+  }
+
+  .pick-result {
+    grid-row: 2 / span 2;
     grid-column: 2;
-    grid-row: 2;
+    align-self: center;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
   }
 }
 

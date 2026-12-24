@@ -27,8 +27,15 @@ it('lists picks newest first, with results and points', async () => {
     upset,
   ] = await rows();
   expect(waiting).toHaveTextContent('Sixth Man picks on game day');
-  expect(ahead).toHaveTextContent('You picked Houston Rockets');
-  expect(live).toHaveTextContent('You picked New York Knicks');
+  const teams = (row?: HTMLElement) =>
+    [...row!.querySelectorAll('.pick-team')].map((team) => team.textContent);
+  expect(teams(ahead)).toEqual(['HOUHouston RocketsYour pickSixth Man', 'MEMMemphis Grizzlies']);
+  // The home team is the bot's.
+  expect(teams(live)).toEqual([
+    expect.stringMatching(/^NYNew York Knicks\d+Your pick$/),
+    expect.stringMatching(/^BOSBoston Celtics\d+Sixth Man$/),
+  ]);
+  expect(ahead).not.toHaveTextContent(/You picked|Sixth Man picked/);
   expect(live).toHaveTextContent('Waiting');
   expect(tonightWrong).toHaveTextContent('Wrong');
   expect(tonightRight).toHaveTextContent('Correct');

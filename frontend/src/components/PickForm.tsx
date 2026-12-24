@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { Game, Side } from '../api/types';
 import { sidesOf } from '../lib/game';
 import { PlayersLink } from './PlayersLink';
+import { TeamLabels } from './TeamLabels';
 import { TeamHead, TeamRecord } from './TeamMark';
 
 interface Props {
@@ -39,8 +40,9 @@ export function PickForm(props: Props) {
                 checked={choice === side}
                 onChange={() => onChoose(side)}
               />
-              <TeamHead team={team} isCircled={choice === side} />
+              <TeamHead team={team} />
               <span className="team-name">{team.name}</span>
+              <TeamLabels kinds={choice === side ? ['selected'] : []} />
               <TeamRecord team={team} />
             </label>
             <PlayersLink game={game} side={side} />
@@ -58,7 +60,7 @@ export function PickForm(props: Props) {
       >
         {saving ? 'Locking in…' : choice ? `Lock in ${game[choice].name}` : 'Lock in'}
       </button>
-      <p id={hintId} className="card-hint">
+      <p id={hintId} className="card-hint pick-hint">
         {tipoffPassed
           ? 'Tip-off time has passed, so this game may already be closed for picks.'
           : choice

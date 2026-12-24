@@ -34,6 +34,7 @@ it.each([
   ['soft ink on white', token('ink-soft'), WHITE],
   ['soft ink on shaded boards', token('ink-soft'), token('board-shade')],
   ['links on shaded boards', token('neon-dark'), token('board-shade')],
+  ['ink on my label', token('ink'), token('neon-tint')],
   ["ink on the bot's orange", token('ink'), token('bot')],
   ['white on a problem', WHITE, token('bad')],
   ['good on white', token('good'), WHITE],
