@@ -370,6 +370,11 @@ its list, so the contract marks them and the page shows them apart.
 The owner wanted one arrow on a team page opened from Teams, and it should lead to all teams, not to Tonight. A team opened from a game
 keeps its arrow back to the game.
 
+### Step 2.19: "Tonight" is now "Vote" (2026-12-24): done
+
+The owner renamed the games page, because voting is what you do there: in the menu, the title and the arrow. Sentences such as "Pick
+tonight's games" stay, and so do the older notes above that call the page Tonight.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
