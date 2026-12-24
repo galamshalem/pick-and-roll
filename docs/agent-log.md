@@ -219,3 +219,7 @@ Both were new agents, because the earlier ones could not be continued. They star
 ## Turn 2, step 2.16: playoffs, play-in, out (2026-12-24)
 
 - **frontend-dev:** the dividers in both columns.
+
+**Returned**
+
+- frontend-dev: the dividers and a shorter note under the table, 269 tests passing. Nothing was sent back.

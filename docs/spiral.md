@@ -340,6 +340,10 @@ The owner wants dividers in the East and West table. By the NBA's rule, places 1
 makes five, because we don't use the NBA's tie-break rules and can't say who would miss it. Before the season's first results there
 are no dividers, because everybody shares first place.
 
+**2.16 Playoffs, play-in, out (2026-12-24): done.** 269 frontend and 9 end-to-end tests pass; checked at 1280 and 320px with the real
+standings, on a copy of the database. The rule for ties matters today: Golden State and Phoenix share 10th in the West, so its
+play-in shows five teams.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
