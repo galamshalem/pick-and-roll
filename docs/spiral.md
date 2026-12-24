@@ -86,6 +86,9 @@ Question 2 is only partly answered: the page fits a phone, but no NBA fan has tr
   Brier score, always giving the home team its win rate from the two tuning seasons.
 - Between two versions of the bot, the simpler one is kept unless the other has a clearly better Brier score in both
   tuning seasons.
+- A gap in accuracy is called slight, and possibly luck, when it is smaller than 2 times the square root of 30% of the
+  games: about 38 games in a full season. This assumes that two ways of picking differ on 30% of games. A Brier gap under
+  0.005 is slight. Both limits were fixed before the test was run.
 - If the bot loses to a baseline on 2025-26, that is the result we report. The settings are not changed afterwards to
   improve it. Any later version needs a new, unused set of games: the current season from that day on.
 

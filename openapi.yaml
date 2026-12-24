@@ -324,6 +324,11 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/BotReport" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: Code is `not_measured`; the test has not been run yet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
 components:
   securitySchemes:
     session:
@@ -605,7 +610,7 @@ components:
       properties:
         season: { type: string, examples: [2025-26] }
         games: { type: integer, minimum: 0 }
-        accuracy: { type: number, minimum: 0, maximum: 1 }
+        accuracy: { type: number, minimum: 0, maximum: 1, description: Not rounded; the same for the other accuracies }
         brier_score: { type: number, minimum: 0, maximum: 1, description: Lower is better }
         always_home_accuracy: { type: number, minimum: 0, maximum: 1 }
         better_record_accuracy: { type: number, minimum: 0, maximum: 1, description: Equal records count as the home team }
