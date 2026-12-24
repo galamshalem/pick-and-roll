@@ -255,7 +255,7 @@ def test_a_tuning_season_cannot_be_the_test(folder):
 def test_no_report_yet(client):
     response = client.get("/api/bot/report")
     assert response.status_code == 404
-    assert response.json()["code"] == "not_found"
+    assert response.json()["code"] == "not_measured"
 
 
 def test_report_endpoint(client, run):

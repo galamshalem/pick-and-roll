@@ -85,12 +85,14 @@ How it was tuned, with results, is in [data/history/README.md](data/history/READ
 ```bash
 uv run python -m app.bot.history 2023-24   # import a past season (already in data/history/)
 uv run python -m app.bot.tune              # search the settings again; about 5 seconds
-uv run python -m app.bot.report            # the test on 2025-26, after the settings are committed
+uv run python -m app.bot.report            # check the result of the test on 2025-26
 ```
 
-The last command imports 2025-26 if needed and writes `data/bot-report.json`, which
-`GET /api/bot/report` serves; until then that answers 404. It refuses to replace the report when the
-settings differ, and nothing else may open that season.
+The test was run once, on 2026-12-24, with the settings already committed. The bot picked 68.05% of
+1,230 games correctly, against 66.99% for the better record: a slight lead that could be luck.
+`data/bot-report.json` holds the result, and `GET /api/bot/report` serves it (404 `not_measured`
+without the file). Running the last command again checks for the same result. It refuses to replace
+the report when the settings differ, and nothing else may open that season.
 
 - Forecasts for a US Eastern date use only results from earlier dates.
 - "Better record" means the higher win percentage. A team that hasn't played counts as 50%.

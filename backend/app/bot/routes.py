@@ -17,5 +17,5 @@ def get_bot_report(_user: CurrentUser, request: Request) -> BotReport:
     try:
         text = path.read_text()
     except FileNotFoundError:
-        raise ApiError(404, "not_found", "The bot hasn't been tested yet.") from None
+        raise ApiError(404, "not_measured", "The bot hasn't been tested yet.") from None
     return BotReport.model_validate(json.loads(text)["report"])
