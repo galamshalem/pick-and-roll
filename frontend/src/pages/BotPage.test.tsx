@@ -59,6 +59,7 @@ it('says when the bot was not measured, and still explains how it picks', async 
   expect(await screen.findByRole('heading', { name: 'Not measured yet' })).toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(screen.getByText(/doesn't know about injuries/)).toBeInTheDocument();
+  expect(screen.getByText(/also played the day before/)).toBeInTheDocument();
 });
 
 it('treats a report without games as not measured', async () => {

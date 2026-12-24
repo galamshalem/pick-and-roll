@@ -125,15 +125,16 @@ function HowItPicks() {
       <h2 id="how-title">How it picks</h2>
       <ul className="how">
         <li>
-          <b>Team ratings.</b> Every team has a rating that goes up when it wins and down when it
-          loses. Beating a strong team counts for more.
+          <b>Team ratings.</b> A win moves a team's rating up and a loss moves it down. Bigger wins
+          move it more, and so does beating a strong team. Between seasons, ratings move partly back
+          to average.
         </li>
         <li>
           <b>Home court.</b> The home team gets a bonus, except on a neutral court.
         </li>
         <li>
-          <b>Rest.</b> It looks at how long each team has rested, such as playing two nights in a
-          row.
+          <b>Back-to-back games.</b> A team that also played the day before is rated lower for that
+          game.
         </li>
       </ul>
       <p>

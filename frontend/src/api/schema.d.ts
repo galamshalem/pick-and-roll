@@ -477,7 +477,7 @@ export interface components {
             /** @example 2025-26 */
             season: string;
             games: number;
-            /** @description Not rounded; the same for the other accuracies */
+            /** @description At least four decimals; the same for the other accuracies */
             accuracy: number;
             /** @description Lower is better */
             brier_score: number;
