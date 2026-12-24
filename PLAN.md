@@ -100,26 +100,23 @@ Tune on the 2023-24 and 2024-25 seasons, then test **once** on 2025-26. Report a
 (how good the percentages are) against two baselines: always pick the home team, and always pick the
 team with the better record so far. The bot's forecast is stored before tip-off and never rewritten.
 
-## Phases
+## Schedule
 
-Each phase ends with its checks passing and a commit from each agent involved.
+Submission is due **Monday 18 January 2027**. The course's automatic check asks for commits on at least 5 different days
+over at least 2 weeks. The class dates still have to be added here. Each turn is described in `docs/spiral.md`.
 
-1. **Setup (main agent):** git repository, folders, review of `openapi.yaml`.
-2. **Core, in parallel**
-   - Backend: accounts, ESPN import, sample data, games, picks, scoring.
-   - Frontend: login, Tonight page and pick cards, using mock data from the contract.
-3. **First integration (main agent):** connect both sides; one end-to-end test of
-   register, pick, game ends, points appear.
-4. **Compete, in parallel**
-   - Backend: team pages data, the bot, its test report, leagues, stats.
-   - Frontend: team pages, bot reveal, leagues, stats and bot report pages.
-5. **Finish (main agent):** Docker, end-to-end tests, README, offline demo.
+| When | Turn | Backend | Frontend | Main agent |
+|---|---|---|---|---|
+| 24 Dec | 1. Core game (done) | Accounts, import, picks, scoring | Login, Tonight, My picks | Contract, integration |
+| 27 Dec - 3 Jan | 2. Bot and team pages | The bot and its report; rosters, stats, injuries | Team pages, bot report | First end-to-end test |
+| 4 - 10 Jan | 3. Leagues and stats | Leagues, standings, stats | Leagues, My stats | Try it with real friends |
+| 11 - 16 Jan | Finish | Fixes | Fixes | One-command run, README, demo |
+| 17 Jan | Spare day | | | Submit |
 
-**If there's time:** live scores, badges (Triple Double), a Crunch Time countdown, a bot that
-uses injuries (needs injury reports saved from now on).
+**Only if there's time:** badges, a Crunch Time countdown, a bot that uses injuries.
 
 ## Proof of the two-agent work
 
 - Keep both agent files in the repository.
-- Prefix commits with `backend:`, `frontend:` or `main:`.
+- Commit each finished task on the day it is done. Prefix commits with `backend:`, `frontend:` or `main:`.
 - Keep `docs/agent-log.md`: each task given to an agent, what it returned, and any fixes sent back.

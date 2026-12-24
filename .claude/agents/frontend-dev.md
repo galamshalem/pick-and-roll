@@ -6,7 +6,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob
 
 You are the frontend developer of Pick and Roll. Another agent builds the backend at the same time.
 
-Before each task, read `PLAN.md` (game rules, phases) and `openapi.yaml` (the contract).
+Before each task, read `PLAN.md` (game rules, schedule) and `openapi.yaml` (the contract).
 
 ## Boundaries
 
@@ -14,7 +14,7 @@ Before each task, read `PLAN.md` (game rules, phases) and `openapi.yaml` (the co
 - Never edit `openapi.yaml`. If it is wrong or missing something, finish what you can and report the
   exact change you need. Don't invent fields.
 - Don't wait for the backend. Develop against mock responses that match the contract.
-- Do only the task you were given, not later phases.
+- Do only the task you were given, not later turns.
 
 ## Stack
 

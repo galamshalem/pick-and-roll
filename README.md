@@ -1,0 +1,45 @@
+# Pick and Roll
+
+Predict tonight's NBA games, compete with friends, and try to beat the bot. Points only, no money.
+
+**Status:** the core game works: accounts, tonight's games, picks and scoring. The bot, team pages and leagues are
+planned; see [docs/framing.md](docs/framing.md).
+
+## Run it
+
+Needs [uv](https://docs.astral.sh/uv/) and Node 22.12 or newer. In one terminal, with sample games and no internet
+connection needed after installing:
+
+```bash
+cd backend && uv sync && SAMPLE_DATA=true uv run uvicorn app.main:app --port 8200
+```
+
+In a second terminal, then open <http://localhost:5210>:
+
+```bash
+cd frontend && npm ci && npm run dev
+```
+
+Leave out `SAMPLE_DATA=true` to use real games from ESPN's unofficial feed.
+
+## Test it
+
+```bash
+cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check .
+cd frontend && npm run lint && npm run typecheck && npm run api:check && npm test && npm run build
+```
+
+## How it was built
+
+Two AI sub-agents (Claude) split the development, with a main agent and a person directing them.
+
+| Document | What it holds |
+|---|---|
+| [docs/framing.md](docs/framing.md) | The problem, the definition of done and what is out of scope |
+| [docs/spiral.md](docs/spiral.md) | Each turn of the specification spiral and what it changed |
+| [docs/agent-log.md](docs/agent-log.md) | What each agent was asked, returned and had to fix |
+| [PLAN.md](PLAN.md) | Game rules, data source, bot design and schedule |
+| [openapi.yaml](openapi.yaml) | The contract between backend and frontend |
+| [.claude/agents/](.claude/agents/) | The two agents' instructions |
+
+Not affiliated with the NBA or ESPN.

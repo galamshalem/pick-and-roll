@@ -2,9 +2,25 @@
 
 Each task given to a sub-agent, what it returned, and any fixes sent back.
 
-## Phase 2: core (2026-12-24)
+## Turn 1: core game (2026-12-24)
 
 Both agents were started at the same time from the same commit.
 
 - **backend-dev:** accounts, ESPN import, sample data, games, picks, scoring.
 - **frontend-dev:** login and register, Tonight page and pick cards, using mock data from the contract.
+
+**Returned**
+
+- backend-dev: all nine endpoints asked for, 172 tests passing. Reported that ESPN gives rescheduled games a new id, and handled it.
+- frontend-dev: all screens asked for, 51 tests passing. Reported that postponed games were unclear in the contract, and
+  that the two sides used different ports.
+
+**Main agent's review**
+
+- Re-ran every check, read the main backend modules, and confirmed that the unfamiliar `httpx2` package is genuine.
+- Settled the postponed-game rule in the contract.
+- Tried both sides together in a browser, and the pages at 320px wide. No problems found.
+
+**Sent back**
+
+- backend-dev: refuse new picks on postponed games; use port 8200 in the README. Fixed, 173 tests passing.
