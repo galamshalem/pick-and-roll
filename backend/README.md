@@ -63,13 +63,32 @@ Importing again is safe. Preseason and All-Star games are left out.
 
 `SAMPLE_DATA=true` loads 53 real games and moves them to the days around today: results for the
 last three days, and games to pick today, tomorrow and the day after. Today's games close at their
-tip-off times (from noon in New York), but tomorrow's are always open. Sample games never finish.
+tip-off times (from noon in New York), but tomorrow's are always open. Sample games never
+start or finish by themselves.
 All 30 team pages are included, as they were on Dec 24, 2026, with injury dates moved like the games.
 To load them without starting the app:
 
 ```bash
 uv run python -m app.sample
 ```
+
+To start or end one sample game, for example to see the points for a pick (the away score comes first,
+and the game id is in the answer of `/api/games`):
+
+```bash
+uv run python -m app.sample start GAME_ID 51 48      # live: no more picks
+uv run python -m app.sample finish GAME_ID 112 104   # final: the away team won
+```
+
+Set `DATABASE_PATH` if the app uses another file than `data/sample.db`. This works while the app is running,
+and the next request shows it. It changes only the status, the scores and the winner. The command
+refuses a database without sample data, a tie at the end, and a game that is already final, cancelled or
+postponed. `start` on a live game updates its score.
+
+Loading the sample again, which also happens at every start with `SAMPLE_DATA=true`, puts such a game back to
+scheduled, without scores or a winner. Picks and forecasts stay, so its picks wait for a result again. To keep
+your results after a restart, start the app on the same file without `SAMPLE_DATA`:
+`DATABASE_PATH=data/sample.db`.
 
 A database holds either sample or real games, never both. To start over, stop the app and delete
 the database file.

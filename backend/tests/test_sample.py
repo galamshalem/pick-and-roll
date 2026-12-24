@@ -7,7 +7,7 @@ from app import sample
 from app.clock import EASTERN
 from app.espn import EspnError
 from app.espn.scoreboard import import_games
-from app.models import Forecast, Game, Injury
+from app.models import Forecast, Game, Injury, Pick
 from app.sample import SampleError, load_sample, read_demo
 from tests.conftest import ContractClient
 from tests.test_espn import answers
@@ -178,3 +178,174 @@ def test_forecasts_are_added_to_an_old_sample_but_never_changed(db, clock):
     load_sample(db, clock)
     assert sorted(db.scalars(select(Forecast.game_id))) == ids
     assert db.get(Forecast, ids[1]).home_win_probability == 0.123
+
+
+@pytest.fixture
+def command(settings, monkeypatch, capsys):
+    """Run the command on the database of the running test app, and give back its output."""
+    monkeypatch.setenv("DATABASE_PATH", str(settings.database_path))
+
+    def run(*arguments):
+        try:
+            code = sample.main([str(argument) for argument in arguments])
+        except SystemExit as error:  # wrong arguments
+            code = error.code
+        output = capsys.readouterr()
+        return code, output.out + output.err
+
+    return run
+
+
+def rows(db, model):
+    db.rollback()
+    return sorted(tuple(row) for row in db.execute(select(*model.__table__.columns)))
+
+
+def pick(client, game_id, side):
+    return client.post(f"/api/games/{game_id}/pick", json={"side": side})
+
+
+def test_from_pick_to_points(client, db, clock, command):
+    load_sample(db, clock)
+    # The bot gives these home teams 40-60%, so neither side is an upset.
+    even = Forecast.home_win_probability.between(0.41, 0.59)
+    query = select(Game).join(Forecast).where(Game.status == "scheduled", even)
+    right, wrong = (game.id for game in db.scalars(query.order_by(Game.tipoff_at).limit(2)))
+    assert pick(client, right, "away").status_code == 201
+    assert pick(client, wrong, "away").status_code == 201
+    before = client.get(f"/api/games/{right}").json()
+
+    code, output = command("start", right, 51, 48)
+    assert (code, "is live" in output) == (0, True)
+    live = client.get(f"/api/games/{right}").json()
+    assert live == {**before, "status": "live", "away_score": 51, "home_score": 48}
+    assert live["pick"]["result"] == "pending"
+
+    assert command("finish", right, 112, 104)[0] == 0
+    assert command("finish", wrong, 90, 91)[0] == 0  # straight from scheduled
+    final = client.get(f"/api/games/{right}").json()
+    assert (final["status"], final["winner"]) == ("final", "away")
+    assert (final["away_score"], final["home_score"]) == (112, 104)
+    assert final["pick"]["result"] == "correct"
+    assert final["pick"]["points"] == {"base": 10, "upset": 0, "heat_check": 0, "total": 10}
+    assert (final["date"], final["tipoff_at"]) == (before["date"], before["tipoff_at"])
+    lost = client.get(f"/api/games/{wrong}").json()
+    assert (lost["winner"], lost["pick"]["result"]) == ("home", "wrong")
+    assert lost["pick"]["points"]["total"] == 0
+
+
+def test_upset_points_after_finish(client, add_game, db, clock, command):
+    load_sample(db, clock)
+    game = add_game(forecast=0.39)
+    pick(client, game.id, "home")
+    command("finish", game.id, 99, 100)
+    points = client.get(f"/api/games/{game.id}").json()["pick"]["points"]
+    assert points == {"base": 10, "upset": 5, "heat_check": 0, "total": 15}
+
+
+def test_no_pick_after_start(client, db, clock, command):
+    load_sample(db, clock)
+    game_id = client.get("/api/games").json()["games"][0]["id"]
+    command("start", game_id, 0, 0)
+    response = pick(client, game_id, "home")
+    assert (response.status_code, response.json()["code"]) == (409, "game_locked")
+
+
+def test_only_the_result_changes(client, db, clock, command):
+    load_sample(db, clock)
+    game_id = client.get("/api/games").json()["games"][0]["id"]
+    pick(client, game_id, "home")
+    others = rows(db, Pick), rows(db, Forecast)
+    names = [column.name for column in Game.__table__.columns]
+    before = {row[0]: row for row in rows(db, Game)}
+    command("start", game_id, 1, 2)
+    command("finish", game_id, 3, 4)
+    after = {row[0]: row for row in rows(db, Game)}
+    changed = {
+        (id_, name)
+        for id_, row in after.items()
+        for name, old, new in zip(names, before[id_], row, strict=True)
+        if old != new
+    }
+    fields = ("status", "home_score", "away_score", "winner")
+    assert changed == {(game_id, field) for field in fields}
+    assert (rows(db, Pick), rows(db, Forecast)) == others
+
+
+@pytest.mark.parametrize("action", ["start", "finish"])
+@pytest.mark.parametrize(
+    ("game_id", "away", "home", "message"),
+    [
+        ("nope", 1, 2, "There is no game nope"),
+        ("over", 1, 2, "over is final"),
+        ("off", 1, 2, "off is cancelled"),
+        ("later", 1, 2, "later is postponed"),
+        ("open", -1, 2, "'-1' is not a score"),
+        ("open", 1, "two", "'two' is not a score"),
+        ("open", 1, 2.5, "'2.5' is not a score"),
+        ("open", 1, "", "'' is not a score"),
+        ("open", 1, 1000, "'1000' is not a score"),
+    ],
+)
+def test_refused(add_game, db, clock, command, action, game_id, away, home, message):
+    load_sample(db, clock)
+    add_game(id="open")
+    add_game(id="over", status="final", winner="home", home_score=2, away_score=1)
+    add_game(id="off", status="cancelled")
+    add_game(id="later", status="postponed")
+    before = rows(db, Game)
+    code, output = command(action, game_id, away, home)
+    assert code != 0
+    assert message in output
+    assert rows(db, Game) == before
+
+
+def test_no_tie(add_game, db, clock, command):
+    load_sample(db, clock)
+    add_game(id="open")
+    before = rows(db, Game)
+    code, output = command("finish", "open", 100, 100)
+    assert (code, "tie" in output) == (1, True)
+    assert rows(db, Game) == before
+
+
+@pytest.mark.parametrize("arguments", [("end", "1", 1, 2), ("start", "1"), ("finish", "1", 1)])
+def test_wrong_arguments(command, arguments):
+    assert command(*arguments)[0] == 2
+
+
+@pytest.mark.parametrize("action", ["start", "finish"])
+def test_real_games_are_never_changed(add_game, db, command, action):
+    add_game(id="real")
+    before = rows(db, Game)
+    code, output = command(action, "real", 1, 2)
+    assert (code, "not a sample database" in output) == (1, True)
+    assert rows(db, Game) == before
+
+
+@pytest.mark.parametrize("content", [None, b"", b"This is not a database"])
+def test_other_files_are_left_alone(tmp_path, monkeypatch, command, content):
+    folder = tmp_path / "other"
+    path = folder / "wrong.db"
+    if content is not None:
+        folder.mkdir()
+        path.write_bytes(content)
+    monkeypatch.setenv("DATABASE_PATH", str(path))
+    code, output = command("finish", "1", 1, 2)
+    assert (code, "not a sample database" in output) == (1, True)
+    if content is None:
+        assert not folder.exists()
+    else:
+        assert [(file.name, file.read_bytes()) for file in folder.iterdir()] == [
+            ("wrong.db", content)
+        ]
+
+
+def test_loading_again_resets_a_finished_game(client, db, clock, command):
+    load_sample(db, clock)
+    before = client.get("/api/games").json()["games"][0]
+    picked = pick(client, before["id"], "home").json()
+    command("finish", before["id"], 90, 100)
+    assert client.get(f"/api/games/{before['id']}").json()["pick"]["result"] == "correct"
+    load_sample(db, clock)
+    assert client.get(f"/api/games/{before['id']}").json() == picked

@@ -6,6 +6,13 @@ The files in data/sample/demo/ are trimmed ESPN answers, named after the day the
 `day-1.json` becomes yesterday, `day+0.json` today, `day+1.json` tomorrow. Loading again on
 another day moves the same games again and keeps the picks.
 
+    uv run python -m app.sample start  GAME_ID AWAY_SCORE HOME_SCORE
+    uv run python -m app.sample finish GAME_ID AWAY_SCORE HOME_SCORE
+
+These start or end one sample game, also while the app is running. They are commands and not API
+routes, so nobody can end a game over the network, and they refuse a database without the sample
+mark.
+
 The files in data/sample/teams/ hold every roster, the season averages and the injury list of
 Dec 24, 2026. Injury dates move as many days as the games of Christmas Day, which become today's.
 
@@ -14,16 +21,22 @@ from the real games on their real dates (scripts/make_sample_forecasts.py), so a
 it played yesterday in the sample when it really had a day off.
 """
 
+import argparse
 import json
 import logging
 import os
+import re
+import sqlite3
 import sys
+from collections.abc import Sequence
+from contextlib import closing
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.clock import EASTERN, Clock, SystemClock, eastern_date
@@ -113,20 +126,94 @@ def load_sample(db: Session, clock: Clock) -> int:
     return saved
 
 
-def main() -> int:
-    settings = load_settings({**os.environ, "SAMPLE_DATA": "true"})
-    engine = make_engine(settings.database_path)
-    create_tables(engine)
+def _require_sample(path: Path) -> None:
+    """Refuse any other database. Opened read-only: a wrong path is never created or changed."""
+    try:
+        with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as connection:
+            query = "SELECT 1 FROM meta WHERE key = ?"
+            marked = connection.execute(query, (SAMPLE_KEY,)).fetchone()
+    except sqlite3.Error:  # missing, empty, or not a database
+        marked = None
+    if not marked:
+        raise SampleError(f"{path} is not a sample database, so nothing was changed.")
+
+
+def change_game(path: Path, action: str, game_id: str, away_score: int, home_score: int) -> str:
+    """Start or finish one sample game, and say what it is now."""
+    if action == "finish" and away_score == home_score:
+        raise SampleError("A game can't end in a tie, so nothing was changed.")
+    _require_sample(path)
+    engine = make_engine(path)
     try:
         with make_session_factory(engine)() as db:
-            print(f"Loaded {load_sample(db, SystemClock())} games into {settings.database_path}")
+            # Take the write lock before reading, so the game can't change in between.
+            db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+            game = db.get(Game, game_id)
+            if game is None:
+                raise SampleError(f"There is no game {game_id}, so nothing was changed.")
+            if game.status not in ("scheduled", "live"):
+                raise SampleError(f"Game {game_id} is {game.status}, so nothing was changed.")
+            game.away_score, game.home_score = away_score, home_score
+            if action == "finish":
+                game.status = "final"
+                game.winner = "home" if home_score > away_score else "away"
+            else:
+                game.status = "live"
+            db.commit()
+            return (
+                f"Game {game_id} is {game.status}: "
+                f"{game.away.name} {away_score}, {game.home.name} {home_score}"
+            )
+    except OperationalError as error:
+        raise SampleError(f"The database can't be changed now: {error.orig}") from error
+    finally:
+        engine.dispose()
+
+
+def _score(text: str) -> int:
+    if not re.fullmatch("[0-9]{1,3}", text):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a score from 0 to 999")
+    return int(text)
+
+
+def _parse(arguments: Sequence[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="python -m app.sample",
+        description="Load the sample data, or start or finish one sample game.",
+    )
+    actions = parser.add_subparsers(dest="action", metavar="start|finish")
+    for name, text in (("start", "make a game live"), ("finish", "end a game")):
+        action = actions.add_parser(name, help=text, description=text.capitalize())
+        action.add_argument("game_id", metavar="GAME_ID")
+        action.add_argument("away_score", metavar="AWAY_SCORE", type=_score)
+        action.add_argument("home_score", metavar="HOME_SCORE", type=_score)
+    return parser.parse_args(arguments)
+
+
+def _load(path: Path) -> str:
+    engine = make_engine(path)
+    try:
+        create_tables(engine)
+        with make_session_factory(engine)() as db:
+            return f"Loaded {load_sample(db, SystemClock())} games into {path}"
+    finally:
+        engine.dispose()
+
+
+def main(arguments: Sequence[str] = ()) -> int:
+    options = _parse(arguments)
+    path = load_settings({**os.environ, "SAMPLE_DATA": "true"}).database_path
+    try:
+        if options.action is None:
+            print(_load(path))
+        else:
+            scores = options.away_score, options.home_score
+            print(change_game(path, options.action, options.game_id, *scores))
     except SampleError as error:
         print(error, file=sys.stderr)
         return 1
-    finally:
-        engine.dispose()
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
