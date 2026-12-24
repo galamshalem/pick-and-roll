@@ -161,3 +161,12 @@ Both agents were started at the same time from the same commit.
 
 - **backend-dev:** email addresses for accounts, login by email, old databases upgraded at start.
 - **frontend-dev:** the login and registration forms, the mock and the tests.
+
+**Returned**
+
+- backend-dev: email login, a safe upgrade of older databases, and addresses kept out of logs and other answers; 434 tests passing.
+- frontend-dev: both forms, the mock and the tests; 222 tests passing.
+
+**Changed by the main agent**
+
+- The email field on registration is now marked as the login name for password managers. The main agent had asked for the wrong value.

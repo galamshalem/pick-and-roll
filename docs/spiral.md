@@ -270,6 +270,10 @@ The owner asked for email and password instead of username and password.
 - Existing databases keep working. An account from before this change has no address and can't log in; only a test account in
   the sample data is affected.
 
+**2.9 Log in with an email address (2026-12-24): done.** 434 backend, 222 frontend and 6 end-to-end tests pass. The main agent
+upgraded a copy of the sample database: its account, picks and games all stayed, and registering and logging in by email worked.
+How each password manager saves a new account was not tested.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
