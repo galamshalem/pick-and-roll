@@ -31,6 +31,7 @@ The project is done when every line can be shown to be true:
 | 8 | Friends can join a league by code and see a table that includes the bot | End-to-end test | Not started |
 | 9 | Every page works at 320px wide without sideways scrolling | Browser check and end-to-end test | Done for the pages built so far |
 | 10 | The app runs from a fresh copy with one documented command, using sample data and no internet | Clean-copy run | Not started |
+| 11 | Friends can play from their own homes at an HTTPS address, and accounts, picks and points survive a restart of the server | Check on the live site, from a phone on another network | Not started |
 
 The bot does not have to beat the baselines. Measuring it honestly is the requirement.
 
@@ -41,12 +42,13 @@ The bot does not have to beat the baselines. Measuring it honestly is the requir
 - Injuries as an input to the bot (there are no past injury reports to test it on)
 - Native mobile apps, push notifications, chat
 - Password reset, confirming an email address, and sending any email
-- Running it as a public service for many users
+- Running it as a public service for many users. It goes online for a group of friends and for the course
 
 ## Main risks
 
 | Risk | What we do |
 |---|---|
 | ESPN's feed is unofficial and may change or stop | One module uses it, data is saved, sample data works offline |
+| Online, somebody can try passwords again and again | Login attempts are limited before the app goes online |
 | Two agents build parts that don't fit | A shared API contract, checked by tests on both sides |
 | The bot looks good because it saw the answers | Only information from before each game; one test on an unused season |

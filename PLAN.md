@@ -109,8 +109,9 @@ over at least 2 weeks. The class dates still have to be added here. Each turn is
 | When | Turn | Backend | Frontend | Main agent |
 |---|---|---|---|---|
 | 24 Dec | 1. Core game (done) | Accounts, import, picks, scoring | Login, Tonight, My picks | Contract, integration |
-| 24 Dec - 3 Jan | 2. Team pages and bot | The bot and its report; rosters, stats, injuries | Team pages, bot report | First end-to-end test |
-| 4 - 10 Jan | 3. Leagues and stats | Leagues, standings, stats | Leagues, My stats | Try it with real friends |
+| 24 - 25 Dec | 2. Team pages and bot | The bot and its report; rosters, stats, injuries | Team pages, bot report | First end-to-end test |
+| 26 Dec - 2 Jan | 3. Leagues and stats | Leagues, standings, stats | Leagues, My stats | Try the table with several accounts |
+| 3 - 10 Jan | 4. Online for friends | Limit on login attempts, backups, a command that sets a new password | Production build | Docker, HTTPS, its own small server, real friends |
 | 11 - 16 Jan | Finish | Fixes | Fixes | One-command run, README, demo |
 | 17 Jan | Spare day | | | Submit |
 

@@ -312,3 +312,13 @@ it is. The menu still has Tonight. 260 frontend and 7 end-to-end tests pass, aft
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
 understand the points without an explanation?
+
+## Turn 4: online for friends (decided 2026-12-24, planned)
+
+The owner wants friends to play from home, so the app gets its own small server, separate from the owner's other projects. An always-on
+server also fixes a weak point of running it at home: the bot misses every game that starts while the owner's computer is off.
+
+**Questions to answer:** Does a friend get from the link to a first pick without help? Does the bot pick every day by itself?
+
+**Before it goes online:** one command that starts everything, HTTPS, a limit on login attempts, daily backups that have been restored
+once as a test, and a command on the server that sets a new password for a friend who forgot theirs.
