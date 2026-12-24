@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { describeError } from '../api/errors';
-import { CourtLines } from '../components/CourtLines';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { GameCard } from '../components/GameCard';
 import { useLayout } from '../components/useLayout';
@@ -59,7 +58,6 @@ function GameDayView({ date }: { date: string | null }) {
     <>
       <title>{`${title} | Pick & Roll`}</title>
       <div className="hero">
-        <CourtLines />
         <h1>{title}</h1>
         <p className="hero-date">
           {date === null
@@ -96,10 +94,11 @@ function GameDayView({ date }: { date: string | null }) {
       {day && day.games.length > 0 && (
         <>
           <div className="cards">
-            {day.games.map((game) => (
+            {day.games.map((game, index) => (
               <GameCard
                 key={game.id}
                 game={game}
+                isFirst={index < 2}
                 now={now}
                 choice={choices[game.id] ?? null}
                 onChoose={(side) => choose(game.id, side)}
@@ -107,13 +106,17 @@ function GameDayView({ date }: { date: string | null }) {
               />
             ))}
           </div>
-          <p className="fine-print">
+        </>
+      )}
+      <div className="painted">
+        {day && day.games.length > 0 && (
+          <p>
             Tip-off times are in your time zone ({userTimeZone()}). Game days follow US Eastern
             time.
           </p>
-        </>
-      )}
-      <PointsGuide />
+        )}
+        <PointsGuide />
+      </div>
     </>
   );
 }

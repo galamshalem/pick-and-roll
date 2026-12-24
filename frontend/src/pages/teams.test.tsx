@@ -25,7 +25,9 @@ const TRAIL_BLAZERS = '/teams/22';
 const LAKERS_WARRIORS = 'Los Angeles Lakers at Golden State Warriors';
 
 const names = () =>
-  screen.getAllByRole('rowheader').map((cell) => cell.firstChild?.textContent ?? '');
+  screen
+    .getAllByRole('rowheader')
+    .map((cell) => cell.querySelector('.player-name')?.textContent ?? '');
 const findRow = (name: string) => screen.findByRole('row', { name: new RegExp(`^${name}`) });
 const sortButton = (name: RegExp) => screen.getByRole('button', { name });
 

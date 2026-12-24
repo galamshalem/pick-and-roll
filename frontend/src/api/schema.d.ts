@@ -325,6 +325,11 @@ export interface components {
             abbreviation: string;
             /** @example New York Knicks */
             name: string;
+            /**
+             * Format: uri
+             * @description The team logo at our data source. Show the abbreviation if it does not load
+             */
+            logo_url: string;
             /** @description Season wins before this game */
             wins: number;
             /** @description Season losses before this game */
@@ -335,6 +340,11 @@ export interface components {
             id: string;
             abbreviation: string;
             name: string;
+            /**
+             * Format: uri
+             * @description The team logo at our data source. Show the abbreviation if it does not load
+             */
+            logo_url: string;
         };
         TeamPage: {
             team: components["schemas"]["TeamSummary"];
@@ -355,6 +365,11 @@ export interface components {
         Player: {
             id: string;
             name: string;
+            /**
+             * Format: uri
+             * @description The portrait at our data source. A few players have none
+             */
+            photo_url: string;
             /** @description Text, because "0" and "00" are different */
             jersey: string | null;
             /** @example G */

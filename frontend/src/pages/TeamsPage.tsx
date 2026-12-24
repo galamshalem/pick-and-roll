@@ -1,8 +1,8 @@
 import { Link, useSearchParams } from 'react-router';
 import { listTeams } from '../api/client';
-import { CourtLines } from '../components/CourtLines';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
+import { TeamLogo } from '../components/RoundImage';
 import { useLoad } from '../lib/useLoad';
 
 export function TeamsPage() {
@@ -18,25 +18,10 @@ export function TeamsPage() {
   return (
     <>
       <title>Teams | Pick & Roll</title>
-      <div className="hero hero-small">
-        <CourtLines />
+      <div className="hero">
         <h1>Teams</h1>
         <p className="hero-date">See who is playing, how well, and who is hurt.</p>
-      </div>
-
-      {!teams && !error && <Loading label="Loading teams" />}
-      {!teams && error !== null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
-
-      {teams?.length === 0 && (
-        <div className="notice">
-          <h2>No teams have loaded yet</h2>
-          <button type="button" className="button" onClick={() => void refresh()}>
-            Check again
-          </button>
-        </div>
-      )}
-      {teams && teams.length > 0 && (
-        <>
+        {teams && teams.length > 0 && (
           <div className="team-search">
             <label htmlFor="team-search">Find a team</label>
             <input
@@ -55,10 +40,27 @@ export function TeamsPage() {
                   : `${found?.length} of ${teams.length} teams`)}
             </p>
           </div>
+        )}
+      </div>
+
+      {!teams && !error && <Loading label="Loading teams" />}
+      {!teams && error !== null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
+
+      {teams?.length === 0 && (
+        <div className="notice">
+          <h2>No teams have loaded yet</h2>
+          <button type="button" className="button" onClick={() => void refresh()}>
+            Check again
+          </button>
+        </div>
+      )}
+      {teams && teams.length > 0 && (
+        <>
           <ul className="team-list">
-            {found?.map((team) => (
+            {found?.map((team, index) => (
               <li key={team.id}>
                 <Link to={`/teams/${encodeURIComponent(team.id)}`}>
+                  <TeamLogo team={team} lazy={index >= 10} />
                   <span className="team-code" aria-hidden="true">
                     {team.abbreviation}
                   </span>

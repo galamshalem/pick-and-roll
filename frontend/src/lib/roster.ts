@@ -4,18 +4,42 @@ export type Stat = keyof PlayerAverages;
 export type Direction = 'desc' | 'asc';
 export type StatGroup = 'main' | 'time' | 'defense' | 'shooting';
 
-/** Phones show one group at a time; wide screens show every column. */
-export const STATS: { key: Stat; short: string; name: string; group: StatGroup }[] = [
-  { key: 'points', short: 'PTS', name: 'points', group: 'main' },
-  { key: 'rebounds', short: 'REB', name: 'rebounds', group: 'main' },
-  { key: 'assists', short: 'AST', name: 'assists', group: 'main' },
-  { key: 'games', short: 'GP', name: 'games played', group: 'time' },
-  { key: 'minutes', short: 'MIN', name: 'minutes', group: 'time' },
-  { key: 'steals', short: 'STL', name: 'steals', group: 'defense' },
-  { key: 'blocks', short: 'BLK', name: 'blocks', group: 'defense' },
-  { key: 'field_goal_pct', short: 'FG%', name: 'field goal percentage', group: 'shooting' },
-  { key: 'three_point_pct', short: '3P%', name: 'three-point percentage', group: 'shooting' },
-  { key: 'free_throw_pct', short: 'FT%', name: 'free throw percentage', group: 'shooting' },
+/** Phones show one group at a time, in the order of `slot`; wide screens show every column. */
+export const STATS: {
+  key: Stat;
+  short: string;
+  name: string;
+  group: StatGroup;
+  slot: 1 | 2 | 3;
+}[] = [
+  { key: 'points', short: 'PTS', name: 'points', group: 'main', slot: 1 },
+  { key: 'rebounds', short: 'REB', name: 'rebounds', group: 'main', slot: 2 },
+  { key: 'assists', short: 'AST', name: 'assists', group: 'main', slot: 3 },
+  { key: 'games', short: 'GP', name: 'games played', group: 'time', slot: 1 },
+  { key: 'minutes', short: 'MIN', name: 'minutes', group: 'time', slot: 2 },
+  { key: 'steals', short: 'STL', name: 'steals', group: 'defense', slot: 1 },
+  { key: 'blocks', short: 'BLK', name: 'blocks', group: 'defense', slot: 2 },
+  {
+    key: 'field_goal_pct',
+    short: 'FG%',
+    name: 'field goal percentage',
+    group: 'shooting',
+    slot: 1,
+  },
+  {
+    key: 'three_point_pct',
+    short: '3P%',
+    name: 'three-point percentage',
+    group: 'shooting',
+    slot: 2,
+  },
+  {
+    key: 'free_throw_pct',
+    short: 'FT%',
+    name: 'free throw percentage',
+    group: 'shooting',
+    slot: 3,
+  },
 ];
 
 export const STATUS_LABEL: Record<Availability['status'], string> = {

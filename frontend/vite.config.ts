@@ -25,6 +25,8 @@ export default defineConfig(({ mode }) => {
       include: ['src/**/*.test.{ts,tsx}'],
       // A zone where late games fall on the next local day, so date mistakes show up.
       env: { TZ: 'Asia/Jerusalem' },
+      // The contrast test reads the real stylesheet.
+      css: { include: [/index\.css/] },
       restoreMocks: true,
       unstubGlobals: true,
     },

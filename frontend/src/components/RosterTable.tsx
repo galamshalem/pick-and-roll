@@ -1,6 +1,7 @@
 import type { Availability, Player } from '../api/types';
 import { formatDateTime, formatGameDate } from '../lib/dates';
 import { STATS, STATUS_LABEL, type Direction, type Stat, type StatGroup } from '../lib/roster';
+import { PlayerPhoto } from './RoundImage';
 
 interface Props {
   players: Player[];
@@ -25,12 +26,13 @@ export function RosterTable(props: Props) {
           <th role="columnheader" scope="col">
             Player
           </th>
-          {STATS.map(({ key, short, name, group: own }) => (
+          {STATS.map(({ key, short, name, group: own, slot }) => (
             <th
               key={key}
               role="columnheader"
               scope="col"
               className={`stat stat-${own}`}
+              style={{ gridColumn: slot + 1 }}
               aria-sort={
                 key !== stat ? undefined : direction === 'desc' ? 'descending' : 'ascending'
               }
@@ -52,15 +54,25 @@ export function RosterTable(props: Props) {
         </tr>
       </thead>
       <tbody role="rowgroup">
-        {players.map((player) => (
+        {players.map((player, index) => (
           <tr key={player.id} role="row">
             <th role="rowheader" scope="row">
-              {player.name}
-              <PlayerDetails player={player} />
+              <span className="player">
+                <PlayerPhoto player={player} lazy={index >= 5} />
+                <span>
+                  <span className="player-name">{player.name}</span>
+                  <PlayerDetails player={player} />
+                </span>
+              </span>
             </th>
             {player.averages ? (
-              STATS.map(({ key, group: own }) => (
-                <td key={key} role="cell" className={`stat stat-${own}`}>
+              STATS.map(({ key, group: own, slot }) => (
+                <td
+                  key={key}
+                  role="cell"
+                  className={`stat stat-${own}`}
+                  style={{ gridColumn: slot + 1 }}
+                >
                   <StatValue stat={key} value={player.averages![key]} />
                 </td>
               ))

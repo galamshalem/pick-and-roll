@@ -2,7 +2,6 @@ import { Link } from 'react-router';
 import { getBotReport } from '../api/client';
 import { ApiError } from '../api/errors';
 import type { BotReport } from '../api/types';
-import { CourtLines } from '../components/CourtLines';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { WayBack } from '../components/WayBack';
@@ -18,7 +17,6 @@ export function BotPage() {
     <>
       <title>The Sixth Man | Pick & Roll</title>
       <div className="hero hero-team">
-        <CourtLines />
         <WayBack to="/" label="Tonight" />
         <h1>The Sixth Man</h1>
         <p className="hero-date">The bot you play against.</p>

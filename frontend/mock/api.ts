@@ -465,12 +465,19 @@ function winnerOf(game: MockGame): Side {
 
 function team(abbreviation: string): Team {
   const [id, name, wins, losses] = TEAMS[abbreviation]!;
-  return { id, abbreviation, name, wins, losses };
+  return { id, abbreviation, name, logo_url: logoOf(abbreviation), wins, losses };
 }
 
 function teamSummary(abbreviation: string): TeamSummary {
-  const { id, name } = team(abbreviation);
-  return { id, abbreviation, name };
+  const { id, name, logo_url } = team(abbreviation);
+  return { id, abbreviation, name, logo_url };
+}
+
+/** The same links as the backend's, except for Utah: that one is broken to show the fallback. */
+function logoOf(abbreviation: string): string {
+  if (abbreviation === 'UTAH') return '/api/mock/broken-logo.png';
+  const image = `/i/teamlogos/nba/500/${abbreviation.toLowerCase()}.png`;
+  return `https://a.espncdn.com/combiner/i?img=${image}&w=96&h=96`;
 }
 
 function points(base: 0 | 10, upset: 0 | 5, heatCheck: 0 | 2): Points {

@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { listMyPicks } from '../api/client';
 import { describeError } from '../api/errors';
-import { CourtLines } from '../components/CourtLines';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { PickRow } from '../components/PickRow';
@@ -24,8 +23,7 @@ export function MyPicksPage() {
   return (
     <>
       <title>My picks | Pick & Roll</title>
-      <div className="hero hero-small">
-        <CourtLines />
+      <div className="hero">
         <h1>My picks</h1>
         <p className="hero-date">
           {data && data.total > 0 && `${data.total} locked ${data.total === 1 ? 'pick' : 'picks'}`}
@@ -34,7 +32,11 @@ export function MyPicksPage() {
 
       {!data && !error && <Loading label="Loading your picks" />}
       {!data && error !== null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
-      {data && error !== null && <p role="status">{describeError(error)}</p>}
+      {data && error !== null && (
+        <p className="notice notice-slim" role="status">
+          {describeError(error)}
+        </p>
+      )}
 
       {data?.total === 0 && (
         <div className="notice">
@@ -56,12 +58,12 @@ export function MyPicksPage() {
       {data && data.games.length > 0 && (
         <>
           <ol className="pick-list">
-            {data.games.map((game) => (
-              <PickRow key={game.id} game={game} />
+            {data.games.map((game, index) => (
+              <PickRow key={game.id} game={game} isFirst={index < 4} />
             ))}
           </ol>
           {data.total > PAGE_SIZE && (
-            <nav className="pager" aria-label="Pages">
+            <nav className="painted pager" aria-label="Pages">
               {page > 1 && <Link to={linkTo(page - 1)}>Newer picks</Link>}
               <span>
                 {offset + 1} to {offset + data.games.length} of {data.total}

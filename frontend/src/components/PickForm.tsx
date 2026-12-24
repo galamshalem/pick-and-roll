@@ -1,18 +1,20 @@
 import { useId } from 'react';
 import type { Game, Side } from '../api/types';
 import { sidesOf } from '../lib/game';
-import { PickRing } from './TeamMark';
+import { TeamHead } from './TeamMark';
 
 interface Props {
   game: Game;
   choice: Side | null;
   saving: boolean;
   tipoffPassed: boolean;
+  isFirst: boolean;
   onChoose: (side: Side) => void;
   onLock: (side: Side) => void;
 }
 
-export function PickForm({ game, choice, saving, tipoffPassed, onChoose, onLock }: Props) {
+export function PickForm(props: Props) {
+  const { game, choice, saving, tipoffPassed, isFirst, onChoose, onLock } = props;
   const name = useId();
   const hintId = useId();
 
@@ -35,10 +37,7 @@ export function PickForm({ game, choice, saving, tipoffPassed, onChoose, onLock 
               checked={choice === side}
               onChange={() => onChoose(side)}
             />
-            <span className="team-code" aria-hidden="true">
-              {team.abbreviation}
-              {choice === side && <PickRing />}
-            </span>
+            <TeamHead team={team} isCircled={choice === side} isFirst={isFirst} />
             <span className="team-name">{team.name}</span>
             <span className="team-record">
               <span className="visually-hidden">Record: </span>

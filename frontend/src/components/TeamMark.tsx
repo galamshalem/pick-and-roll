@@ -1,4 +1,5 @@
 import type { Team } from '../api/types';
+import { TeamLogo } from './RoundImage';
 
 interface Props {
   team: Team;
@@ -6,16 +7,14 @@ interface Props {
   isMyPick: boolean;
   isBotPick: boolean;
   isWinner: boolean;
+  isFirst: boolean;
 }
 
 /** One team on a card. A picked team is circled, as on a coach's board, and also labelled. */
-export function TeamMark({ team, score, isMyPick, isBotPick, isWinner }: Props) {
+export function TeamMark({ team, score, isMyPick, isBotPick, isWinner, isFirst }: Props) {
   return (
     <span className="team">
-      <span className="team-code" aria-hidden="true">
-        {team.abbreviation}
-        {isMyPick && <PickRing />}
-      </span>
+      <TeamHead team={team} isCircled={isMyPick} isFirst={isFirst} />
       <span className="team-name">{team.name}</span>
       <span className="team-record">
         <span className="visually-hidden">Record: </span>
@@ -34,6 +33,20 @@ export function TeamMark({ team, score, isMyPick, isBotPick, isWinner }: Props) 
           {isBotPick && <span className="tag tag-bot">Sixth Man</span>}
         </span>
       )}
+    </span>
+  );
+}
+
+/** Logo and abbreviation. The ring goes around the letters only, clear of the round logo. */
+export function TeamHead(props: { team: Team; isCircled: boolean; isFirst: boolean }) {
+  const { team, isCircled, isFirst } = props;
+  return (
+    <span className="team-head">
+      <TeamLogo team={team} lazy={!isFirst} />
+      <span className="team-code" aria-hidden="true">
+        {team.abbreviation}
+        {isCircled && <PickRing />}
+      </span>
     </span>
   );
 }

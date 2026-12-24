@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import type { Game } from '../api/types';
 import { sidesOf } from '../lib/game';
 import { useLinkFromGame } from '../lib/wayBack';
+import { TeamLogo } from './RoundImage';
 
 /** Links to both teams, in the same place on every card and apart from the pick controls. */
 export function TeamLinks({ game }: { game: Game }) {
@@ -16,6 +17,7 @@ export function TeamLinks({ game }: { game: Game }) {
       )}
       {sidesOf(game).map(([side, team]) => (
         <Link key={side} to={`/teams/${encodeURIComponent(team.id)}`} {...linkProps}>
+          <TeamLogo team={team} />
           {team.name}
         </Link>
       ))}

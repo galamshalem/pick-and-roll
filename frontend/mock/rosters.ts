@@ -36,6 +36,19 @@ export function rosterOf(abbreviation: string, now: number): Roster {
   return roster;
 }
 
+/** A drawn figure in the size of a real photo. Real portraits don't belong to invented players. */
+function portrait(n: number): string {
+  const skin = ['#8d5524', '#c68642', '#e0ac69', '#5c3a21'][n % 4];
+  const shirt = ['#1d428a', '#a8261c', '#0f4c3f', '#5a2d81', '#333f48'][n % 5];
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 70">` +
+    `<path fill="${shirt}" d="M14 70q4-17 26-19h16q22 2 26 19z"/>` +
+    `<path fill="${skin}" d="M41 42h14v12q-7 6-14 0z"/>` +
+    `<ellipse fill="${skin}" cx="48" cy="28" rx="14" ry="19"/>` +
+    `<path fill="#241a14" d="M33 26q0-19 15-19t15 19q-4-9-15-9t-15 9z"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 const AVAILABLE: Availability = {
   status: 'available',
   reason: null,
@@ -64,6 +77,7 @@ function ordinary(abbreviation: string, now: number): Player[] {
   return FIRST.map((first, index) => ({
     id: `${abbreviation}-${index}`,
     name: `${first} ${LAST[(index + seed) % LAST.length]}`,
+    photo_url: portrait(seed + index),
     jersey: String((seed + index * 7) % 56),
     position: ['G', 'F', 'C', 'G', 'F'][index % 5]!,
     averages: index === 13 ? null : averages(26.4 - index * 1.9, seed + index),
@@ -100,7 +114,16 @@ function varied(now: number): Player[] {
     position: string | null,
     stats: PlayerAverages | null,
     availability: Availability = AVAILABLE,
-  ): Player => ({ id: `GS-${id}`, name, jersey, position, averages: stats, availability });
+  ): Player => ({
+    id: `GS-${id}`,
+    name,
+    // One broken link, to show the initials.
+    photo_url: id === '3' ? '/api/mock/broken-photo.png' : portrait(Number(id)),
+    jersey,
+    position,
+    averages: stats,
+    availability,
+  });
 
   return [
     player('1', 'Marcus Vale', '0', 'G', averages(28.7, 4)),

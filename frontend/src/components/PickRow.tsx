@@ -3,6 +3,7 @@ import type { Game, Pick } from '../api/types';
 import { formatGameDate } from '../lib/dates';
 import { formatPoints, sidesOf } from '../lib/game';
 import { ResultIcon } from './MyResult';
+import { TeamLogo } from './RoundImage';
 import { PickRing } from './TeamMark';
 
 const RESULT_LABEL: Record<Pick['result'], string> = {
@@ -29,7 +30,7 @@ const NO_FORECAST: Record<Game['status'], string> = {
 };
 
 /** One line of pick history. */
-export function PickRow({ game }: { game: Game }) {
+export function PickRow({ game, isFirst }: { game: Game; isFirst: boolean }) {
   const { pick, bot } = game;
   if (!pick) return null;
   const { points } = pick;
@@ -49,6 +50,7 @@ export function PickRow({ game }: { game: Game }) {
           const score = side === 'home' ? game.home_score : game.away_score;
           return (
             <span key={side} className="pick-team">
+              <TeamLogo team={team} lazy={!isFirst} />
               <span className="team-code" aria-hidden="true">
                 {team.abbreviation}
                 {pick.side === side && <PickRing />}

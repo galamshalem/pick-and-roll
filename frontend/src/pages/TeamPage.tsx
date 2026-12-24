@@ -3,9 +3,9 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { getTeam } from '../api/client';
 import { ApiError, describeError } from '../api/errors';
 import type { TeamPage as TeamPageData } from '../api/types';
-import { CourtLines } from '../components/CourtLines';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
+import { TeamLogo } from '../components/RoundImage';
 import { RosterTable } from '../components/RosterTable';
 import { WayBack } from '../components/WayBack';
 import { formatDateTime } from '../lib/dates';
@@ -38,11 +38,13 @@ export function TeamPage() {
     <>
       <title>{`${data?.team.name ?? 'Team'} | Pick & Roll`}</title>
       <div className="hero hero-team">
-        <CourtLines />
         <WayBack to="/teams" label="All teams" />
         {data && (
           <>
-            <h1>{data.team.name}</h1>
+            <div className="team-title">
+              <TeamLogo team={data.team} lazy={false} />
+              <h1>{data.team.name}</h1>
+            </div>
             <p className="hero-date">
               Record {data.wins}-{data.losses}
             </p>
@@ -171,13 +173,15 @@ function Roster({ data }: { data: TeamPageData }) {
           doesn't look at injuries, so this is your edge.
         </p>
       </section>
-      <p className="fine-print">
-        Averages are per game this season
-        {stats_updated_at
-          ? `, updated ${formatDateTime(stats_updated_at)}.`
-          : ', and none have loaded yet.'}
-      </p>
-      <WayBack to="/teams" label="All teams" />
+      <div className="painted">
+        <p>
+          Averages are per game this season
+          {stats_updated_at
+            ? `, updated ${formatDateTime(stats_updated_at)}.`
+            : ', and none have loaded yet.'}
+        </p>
+        <WayBack to="/teams" label="All teams" />
+      </div>
     </>
   );
 }

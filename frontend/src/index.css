@@ -1,5 +1,6 @@
-/* A painted outdoor court: green floor, white lines, brick key, orange ball. Games sit on it as
-   the white boards a coach draws on, so a picked team gets circled by hand. */
+/* The floor of an arena on game night: honey parquet, white lines and a deep green key. Page titles
+   stand in the paint, which hangs from the green header like the key from the baseline. Games lie
+   on the floor as the white boards a coach draws on, so a picked team gets circled by hand. */
 :root {
   --court: #0f4c3f;
   --court-deep: #0a382f;
@@ -9,17 +10,21 @@
   --board-edge: #c3d3cb;
   --ink: #13211d;
   --ink-soft: #4d5f58;
-  --ball: #f7922f;
-  --ball-dark: #c2500a;
+  --control: #71857c;
+  /* Neon orange carries dark ink. On white it is too light for text and thin lines: use the dark one. */
+  --neon: #ff8a00;
+  --neon-dark: #b34700;
+  --neon-tint: #fff3e2;
   --brick: #9d3820;
   --good: #14663f;
   --bad: #a8261c;
-  --focus: #ffd08f;
+  --focus: var(--ink);
+  --round: 2.5rem;
   --radius: 14px;
   --display: 'Archivo Variable', 'Arial Narrow', sans-serif;
 
   color: var(--ink);
-  background: var(--court);
+  background: #d9a05b;
   font-family: 'Archivo Variable', system-ui, sans-serif;
   font-size: 100%;
   line-height: 1.5;
@@ -31,10 +36,17 @@
   box-sizing: border-box;
 }
 
+/* Four squares of five strips, turned like the floor in Boston. One square is 56px on a phone. */
 body {
   margin: 0;
-  min-height: 100dvh;
+  background: url('./parquet.svg') 50% 0 / 7rem;
   overflow-wrap: break-word;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
 }
 
 h1,
@@ -56,6 +68,15 @@ ol {
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
+}
+
+/* Light on green, dark on wood and white. */
+.top,
+.painted,
+.hero,
+.auth-intro,
+.footer {
+  --focus: #ffd08f;
 }
 
 main:focus {
@@ -88,6 +109,7 @@ main:focus {
 
 /* Header */
 .top {
+  border-bottom: 3px solid #fff;
   background: var(--court-deep);
   color: #fff;
 }
@@ -115,20 +137,30 @@ main:focus {
 }
 
 .logo svg {
-  width: 1.9rem;
-  height: 1.9rem;
+  width: auto;
+  height: 2.25rem;
+}
+
+.logo .logo-tiled {
+  height: 3rem;
+}
+
+.logo-tile {
+  fill: var(--court-deep);
+}
+
+.logo-ball {
+  fill: var(--neon);
+}
+
+.logo-seams {
   fill: none;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke: var(--ink);
+  stroke-width: 2;
 }
 
-.logo-screen {
-  stroke: #fff;
-}
-
-.logo-run {
-  stroke: var(--ball);
+.logo-letter {
+  fill: #fff;
 }
 
 .account {
@@ -178,7 +210,7 @@ main:focus {
 }
 
 .top nav a[aria-current='page'] {
-  border-color: var(--ball);
+  border-color: var(--neon);
   color: #fff;
 }
 
@@ -188,23 +220,69 @@ main:focus {
   text-align: center;
 }
 
-/* Page */
+/* The floor under a page */
+.court {
+  position: relative;
+  flex: 1;
+  overflow: clip;
+  isolation: isolate;
+}
+
+.court-lines {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 50%;
+  width: max(100%, 44rem);
+  max-width: 90rem;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  transform: translateX(-50%);
+}
+
+.court-lines * {
+  vector-effect: non-scaling-stroke;
+}
+
+.footer {
+  padding: 0.75rem 1rem;
+  border-top: 3px solid #fff;
+  background: var(--court-deep);
+  color: var(--line);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
 .page {
   max-width: 68rem;
   margin: 0 auto;
-  padding: 0 1rem 3rem;
+  padding: 0 1rem 2rem;
+}
+
+/* Painted parts of the floor. Everything written outside a white board stands on one of these. */
+.hero,
+.painted,
+.loading {
+  border: 3px solid #fff;
+  background: var(--court);
+  color: #fff;
+}
+
+.painted {
+  margin-top: 1.25rem;
+  padding: 0.75rem;
 }
 
 .hero {
-  position: relative;
-  padding: 2rem 0 1.5rem;
-  color: #fff;
-  isolation: isolate;
+  margin-bottom: 1.25rem;
+  padding: 1.25rem 1rem;
+  border-top: 0;
 }
 
 .hero h1 {
   font-family: var(--display);
-  font-size: clamp(2.75rem, 13vw, 5.5rem);
+  font-size: clamp(2.75rem, 13vw, 5rem);
   font-stretch: 62%;
   font-weight: 850;
   line-height: 0.95;
@@ -212,27 +290,10 @@ main:focus {
   text-wrap: balance;
 }
 
-.hero-small {
-  padding-bottom: 2rem;
-}
-
 .hero-date {
   min-height: 1.5em;
   margin-top: 0.5rem;
   font-size: 1.1rem;
-}
-
-.court-lines {
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  right: 0;
-  width: min(30rem, 100%);
-  height: 100%;
-  fill: none;
-  stroke: #fff;
-  stroke-width: 3;
-  opacity: 0.16;
 }
 
 .day-nav,
@@ -266,37 +327,32 @@ main:focus {
 }
 
 .pager {
-  color: #fff;
-}
-
-.fine-print {
   margin-top: 1.25rem;
-  color: var(--line);
-  font-size: 0.9rem;
 }
 
 .loading {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 2rem 0;
-  color: #fff;
+  width: fit-content;
+  margin-top: 1.25rem;
+  padding: 0.75rem 1rem;
 }
 
 .loading-ball {
   width: 1.1rem;
   height: 1.1rem;
   border-radius: 50%;
-  background: var(--ball);
+  background: var(--neon);
   animation: dribble 0.45s infinite alternate cubic-bezier(0.5, 0.05, 1, 0.5);
 }
 
 @keyframes dribble {
   from {
-    transform: translateY(-0.6rem);
+    transform: translateY(-0.4rem);
   }
   to {
-    transform: translateY(0.5rem);
+    transform: translateY(0.3rem);
   }
 }
 
@@ -318,7 +374,7 @@ main:focus {
   gap: 0.75rem;
   justify-items: start;
   max-width: 34rem;
-  margin-top: 1rem;
+  margin-top: 1.25rem;
   padding: 1.5rem;
 }
 
@@ -361,12 +417,12 @@ main:focus {
 .button-lock {
   width: 100%;
   min-height: 3.25rem;
-  background: var(--ball);
+  background: var(--neon);
   font-size: 1.05rem;
 }
 
 .button-lock:hover:not(:disabled) {
-  background: #ffa850;
+  background: #ff9d2e;
 }
 
 .button:active:not(:disabled) {
@@ -390,15 +446,52 @@ main:focus {
   position: relative;
   min-width: 0;
   padding: 0.9rem 1rem 1.1rem;
-}
-
-.card {
+  container-type: inline-size;
   scroll-margin-top: 1rem;
 }
 
 .card:focus {
-  outline: 4px solid var(--ball);
+  outline: 4px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* Team logos and player photos. The size is fixed, so nothing moves when they arrive. */
+.round {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--round);
+  height: var(--round);
+  overflow: hidden;
+  border: 1.5px solid var(--board-edge);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+}
+
+.round-logo img {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+}
+
+/* The source is 96 by 70 with the head in the middle: full height, sides cut off. */
+.round-photo {
+  background: var(--board-shade);
+}
+
+.round-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+
+.round-fallback {
+  font-size: calc(var(--round) * 0.34);
+  font-stretch: 62%;
+  font-weight: 750;
+  line-height: 1;
 }
 
 .team-links {
@@ -418,10 +511,18 @@ main:focus {
 .team-links a {
   display: flex;
   align-items: center;
+  gap: 0.5rem;
   min-height: 2.75rem;
   color: var(--brick);
   font-weight: 600;
   line-height: 1.25;
+}
+
+/* A phone has no room beside the longest names, and the same logos are higher up on the card. */
+.team-links .round {
+  --round: 1.75rem;
+
+  display: none;
 }
 
 .card-postponed,
@@ -471,7 +572,7 @@ main:focus {
 .versus {
   grid-column: 2;
   grid-row: 1;
-  padding-top: 1.7rem;
+  padding-top: 4.5rem;
   color: var(--ink-soft);
   text-align: center;
 }
@@ -488,7 +589,7 @@ main:focus {
 
 .team-choice {
   position: relative;
-  border: 2px solid var(--board-edge);
+  border: 2px solid var(--control);
   border-radius: 10px;
   cursor: pointer;
 }
@@ -498,8 +599,8 @@ main:focus {
 }
 
 .team-choice:has(:checked) {
-  border-color: var(--ball-dark);
-  background: #fff5ea;
+  border-color: var(--neon-dark);
+  background: var(--neon-tint);
 }
 
 .team-choice:has(:focus-visible) {
@@ -519,12 +620,22 @@ fieldset:disabled .team-choice {
   grid-column: 3;
 }
 
+/* On a phone the logo stands above the letters; on a wider card it is on their left. */
+.team-head {
+  --round: 3rem;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .team-code {
   position: relative;
   display: inline-block;
   padding: 0 0.5rem;
   font-family: var(--display);
-  font-size: clamp(2.5rem, 13vw, 3.1rem);
+  font-size: 2.6rem;
   font-stretch: 62%;
   font-weight: 850;
   line-height: 1.15;
@@ -537,8 +648,8 @@ fieldset:disabled .team-choice {
   height: 108%;
   overflow: visible;
   fill: none;
-  stroke: var(--ball-dark);
-  stroke-width: 4;
+  stroke: var(--neon-dark);
+  stroke-width: 3.5;
   stroke-linecap: round;
 }
 
@@ -600,8 +711,8 @@ fieldset:disabled .team-choice {
 }
 
 .tag-mine {
-  border-color: var(--ball-dark);
-  background: #fff5ea;
+  border-color: var(--neon-dark);
+  background: var(--neon-tint);
 }
 
 .tag-bot {
@@ -768,10 +879,6 @@ fieldset:disabled .team-choice {
 
 .guide {
   max-width: 40rem;
-  margin-top: 2rem;
-  padding-top: 0.5rem;
-  border-top: 2px solid var(--line);
-  color: #fff;
 }
 
 .guide summary {
@@ -800,6 +907,25 @@ fieldset:disabled .team-choice {
   font-weight: 750;
 }
 
+@container (min-width: 26rem) {
+  .team-head {
+    flex-direction: row;
+    gap: 0.9rem;
+  }
+
+  .team-code {
+    font-size: 3.1rem;
+  }
+
+  .versus {
+    padding-top: 1.7rem;
+  }
+
+  .team-links .round {
+    display: inline-grid;
+  }
+}
+
 /* My picks */
 .pick-list {
   overflow: hidden;
@@ -807,8 +933,8 @@ fieldset:disabled .team-choice {
 
 .pick-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.35rem 1rem;
+  grid-template-columns: minmax(0, 1fr) 6.5rem;
+  gap: 0.35rem 0.75rem;
   padding: 0.9rem 1rem;
 }
 
@@ -836,13 +962,16 @@ fieldset:disabled .team-choice {
 }
 
 .pick-team {
+  --round: 1.75rem;
+
   display: flex;
   align-items: center;
-  gap: 0.9rem;
+  gap: 0.5rem;
 }
 
 .pick-team .team-code {
-  min-width: 4rem;
+  min-width: 3.7rem;
+  padding: 0 0.35rem;
   font-size: 1.6rem;
   text-align: center;
 }
@@ -870,8 +999,7 @@ fieldset:disabled .team-choice {
   display: grid;
   gap: 0.3rem;
   max-width: 24rem;
-  margin-bottom: 1rem;
-  color: #fff;
+  margin-top: 0.75rem;
 }
 
 .team-search label {
@@ -926,14 +1054,23 @@ fieldset:disabled .team-choice {
 
 .team-list .team-code {
   flex: none;
-  width: 4.2rem;
+  width: 3.7rem;
   padding: 0;
   font-size: 1.8rem;
 }
 
 /* Kept short, so a phone shows the first player without scrolling. */
 .hero-team {
-  padding: 0.25rem 0 0.75rem;
+  margin-bottom: 0.75rem;
+  padding: 0 0.75rem 0.75rem;
+}
+
+.team-title {
+  --round: 3rem;
+
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
 }
 
 .hero-team .hero-date {
@@ -956,7 +1093,7 @@ fieldset:disabled .team-choice {
 }
 
 .hero-team h1 {
-  font-size: clamp(2.5rem, 11vw, 4.5rem);
+  font-size: clamp(2.1rem, 10.5vw, 4rem);
 }
 
 .overview {
@@ -972,9 +1109,9 @@ fieldset:disabled .team-choice {
 
 .report-warning {
   padding: 0.5rem 0.75rem;
-  border: 2px solid var(--ball-dark);
+  border: 2px solid var(--neon-dark);
   border-radius: 10px;
-  background: #fff5ea;
+  background: var(--neon-tint);
 }
 
 .roster-controls {
@@ -1001,7 +1138,8 @@ fieldset:disabled .team-choice {
   color: var(--ink-soft);
 }
 
-/* Phones: a row is the player and one group of numbers, with availability underneath. */
+/* Phones: the photo and name get the whole width. One group of numbers stands to the right of the
+   jersey number, under its headings, and availability is underneath. */
 .roster {
   --columns: 3;
   display: block;
@@ -1022,7 +1160,7 @@ fieldset:disabled .team-choice {
 .roster tr {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(var(--columns), 2.95rem);
-  align-items: start;
+  align-items: end;
   padding: 0.6rem 0;
   border-top: 1px solid var(--board-edge);
 }
@@ -1042,6 +1180,33 @@ fieldset:disabled .team-choice {
 .roster th {
   font-weight: 650;
   overflow-wrap: anywhere;
+}
+
+.roster tbody th {
+  grid-row: 1 / span 2;
+  grid-column: 1 / -1;
+  align-self: start;
+}
+
+.roster tbody .stat,
+.roster .no-stats {
+  grid-row: 2;
+}
+
+.roster tbody .roster-availability {
+  grid-row: 3;
+}
+
+.player {
+  --round: 2.75rem;
+
+  display: flex;
+  gap: 0.5rem;
+  min-height: 3rem;
+}
+
+.player-name {
+  display: block;
 }
 
 .roster-edge {
@@ -1091,7 +1256,7 @@ fieldset:disabled .team-choice {
 }
 
 .roster [aria-sort] button {
-  text-decoration-color: var(--ball-dark);
+  text-decoration-color: var(--neon-dark);
   text-decoration-thickness: 3px;
 }
 
@@ -1101,7 +1266,7 @@ fieldset:disabled .team-choice {
   bottom: 0.05rem;
   width: 0.6rem;
   height: 0.36rem;
-  fill: var(--ball-dark);
+  fill: var(--neon-dark);
 }
 
 .sort-asc {
@@ -1283,28 +1448,28 @@ fieldset:disabled .team-choice {
 }
 
 /* Login and register */
+/* One board: the painted half says what this is, the white half is the form. */
 .auth {
   display: grid;
-  gap: 1.5rem;
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: 1.25rem 1rem 3rem;
+  width: min(100% - 2rem, 62rem);
+  margin: 1rem auto 2rem;
+  border: 3px solid #fff;
+  background: var(--board);
 }
 
 .auth-intro {
-  position: relative;
   display: grid;
-  gap: 1rem;
+  gap: 0.75rem;
   align-content: center;
-  padding: 1rem 0;
+  padding: 1.25rem;
+  background: var(--court);
   color: #fff;
-  isolation: isolate;
 }
 
 .auth-line {
   max-width: 12ch;
   font-family: var(--display);
-  font-size: clamp(2.5rem, 12vw, 4.75rem);
+  font-size: clamp(2.4rem, 11vw, 4.5rem);
   font-stretch: 62%;
   font-weight: 850;
   line-height: 0.98;
@@ -1409,6 +1574,25 @@ fieldset:disabled .team-choice {
 }
 
 @media (min-width: 46rem) {
+  /* 80px squares */
+  body {
+    background-size: 10rem;
+  }
+
+  .hero {
+    padding: 1.75rem;
+  }
+
+  .hero-team {
+    padding: 0.5rem 1.75rem 1.5rem;
+  }
+
+  .team-title {
+    --round: 5rem;
+
+    gap: 1.25rem;
+  }
+
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.25rem;
@@ -1416,14 +1600,12 @@ fieldset:disabled .team-choice {
 
   .auth {
     grid-template-columns: 1.1fr 1fr;
-    gap: 3rem;
-    align-items: center;
-    min-height: 100dvh;
-    padding-block: 2rem;
+    margin-block: clamp(1rem, 12vh, 8rem) 2rem;
   }
 
+  .auth-intro,
   .auth-form {
-    padding: 2rem;
+    padding: 2.5rem;
   }
 }
 
@@ -1471,7 +1653,7 @@ fieldset:disabled .team-choice {
     display: table-cell;
     width: auto;
     height: auto;
-    padding: 0.6rem 0.3rem;
+    padding: 0.6rem 0.25rem;
     clip-path: none;
     vertical-align: top;
   }
@@ -1481,13 +1663,19 @@ fieldset:disabled .team-choice {
     vertical-align: middle;
   }
 
+  /* In line with the other headings, and with the labels below it. */
+  .roster thead .roster-availability {
+    padding: 0 0 0 1rem;
+    vertical-align: middle;
+  }
+
   .roster thead th:first-child {
-    width: 10rem;
+    width: 13.5rem;
   }
 
   .roster .stat,
   .roster[data-group] .stat {
-    width: 3.3rem;
+    width: 3.1rem;
   }
 
   .roster .no-stats {
@@ -1505,6 +1693,10 @@ fieldset:disabled .team-choice {
 
   .availability-reason {
     margin-left: 0.5rem;
+  }
+
+  .player {
+    --round: 2.5rem;
   }
 
   .roster tbody tr {

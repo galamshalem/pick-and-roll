@@ -1,5 +1,8 @@
 # Pick & Roll: frontend
 
+This project is not connected to the NBA. Team logos and player photos belong to their owners: the app links to
+them at the addresses the API gives, and the repository holds no copies.
+
 React, strict TypeScript and Vite. Needs Node 22.12 or newer. The API contract is
 [`../openapi.yaml`](../openapi.yaml).
 
@@ -47,16 +50,17 @@ Forecasts to check on today's cards, after locking a pick where one is possible:
 | Bulls at Bucks           | A pick against the higher-rated team                     |
 | Trail Blazers at Nuggets | No forecast                                              |
 
-All 30 teams have a page. The players are invented. These teams show the special cases:
+All 30 teams have a page. The players are invented, with drawn portraits. The logos come from ESPN and need the internet. These teams show the special cases:
 
-| Team                   | Address      | Shows                                                                                                                            |
-| ---------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Golden State Warriors  | `/teams/9`   | All four availability labels, no games yet, missing percentages, a very long name, jerseys 0 and 00, missing jersey and position |
-| Denver Nuggets         | `/teams/7`   | An injury report from 31 hours ago                                                                                               |
-| Dallas Mavericks       | `/teams/6`   | No injury report, so everyone is Unknown                                                                                         |
-| Phoenix Suns           | `/teams/21`  | An empty roster                                                                                                                  |
-| Portland Trail Blazers | `/teams/22`  | Averages that haven't loaded                                                                                                     |
-| Any other id           | `/teams/999` | An unknown team                                                                                                                  |
+| Team                   | Address      | Shows                                                                                                                                                                        |
+| ---------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Golden State Warriors  | `/teams/9`   | All four availability labels, no games yet, missing percentages, a very long name, a photo that doesn't load (Theo Lindqvist), jerseys 0 and 00, missing jersey and position |
+| Denver Nuggets         | `/teams/7`   | An injury report from 31 hours ago                                                                                                                                           |
+| Dallas Mavericks       | `/teams/6`   | No injury report, so everyone is Unknown                                                                                                                                     |
+| Phoenix Suns           | `/teams/21`  | An empty roster                                                                                                                                                              |
+| Portland Trail Blazers | `/teams/22`  | Averages that haven't loaded                                                                                                                                                 |
+| Utah Jazz              | `/teams/26`  | A logo that doesn't load, so UTAH stands in the circle                                                                                                                       |
+| Any other id           | `/teams/999` | An unknown team                                                                                                                                                              |
 
 The page about the bot (`/bot`) starts with a report where the bot wins. To see another one, open one of
 these addresses in the browser and go back to the page. Every number is made up.

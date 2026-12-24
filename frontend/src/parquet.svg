@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <path fill="#d9a05b" d="M0 0h16v80h-16z"/>
+  <path fill="#cf934c" d="M16 0h16v80h-16z"/>
+  <path fill="#e2ad6b" d="M32 0h16v80h-16z"/>
+  <path fill="#d9a05b" d="M48 0h16v80h-16z"/>
+  <path fill="#c98b45" d="M64 0h16v80h-16z"/>
+  <path fill="#e2ad6b" d="M80 0h80v16h-80z"/>
+  <path fill="#c98b45" d="M80 16h80v16h-80z"/>
+  <path fill="#d9a05b" d="M80 32h80v16h-80z"/>
+  <path fill="#cf934c" d="M80 48h80v16h-80z"/>
+  <path fill="#d9a05b" d="M80 64h80v16h-80z"/>
+  <path fill="#cf934c" d="M0 80h80v16h-80z"/>
+  <path fill="#d9a05b" d="M0 96h80v16h-80z"/>
+  <path fill="#c98b45" d="M0 112h80v16h-80z"/>
+  <path fill="#e2ad6b" d="M0 128h80v16h-80z"/>
+  <path fill="#cf934c" d="M0 144h80v16h-80z"/>
+  <path fill="#d9a05b" d="M80 80h16v80h-16z"/>
+  <path fill="#e2ad6b" d="M96 80h16v80h-16z"/>
+  <path fill="#cf934c" d="M112 80h16v80h-16z"/>
+  <path fill="#c98b45" d="M128 80h16v80h-16z"/>
+  <path fill="#e2ad6b" d="M144 80h16v80h-16z"/>
+  <g fill="none" stroke="#5b3410">
+    <path stroke-opacity=".22" d="M16 0v80M32 0v80M48 0v80M64 0v80M96 80v80M112 80v80M128 80v80M144 80v80M80 16h80M80 32h80M80 48h80M80 64h80M0 96h80M0 112h80M0 128h80M0 144h80"/>
+    <path stroke-opacity=".4" d="M0 0h160M0 80h160M0 0v160M80 0v160"/>
+  </g>
+</svg>

@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
+import { Court } from '../components/Court';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { useAuth } from './useAuth';
@@ -22,12 +23,14 @@ export function PublicOnly() {
 function SessionCheck() {
   const { status, error, retry } = useAuth();
   return (
-    <main className="page">
-      {status === 'error' ? (
-        <ErrorNotice error={error} onRetry={retry} />
-      ) : (
-        <Loading label="Checking your session" />
-      )}
-    </main>
+    <Court>
+      <main className="page">
+        {status === 'error' ? (
+          <ErrorNotice error={error} onRetry={retry} />
+        ) : (
+          <Loading label="Checking your session" />
+        )}
+      </main>
+    </Court>
   );
 }

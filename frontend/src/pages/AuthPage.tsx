@@ -2,7 +2,7 @@ import { useId, useRef, useState, type FormEvent, type Ref } from 'react';
 import { Link, useLocation } from 'react-router';
 import { describeError, ValidationError } from '../api/errors';
 import { useAuth } from '../auth/useAuth';
-import { CourtLines } from '../components/CourtLines';
+import { Court } from '../components/Court';
 import { Logo } from '../components/Logo';
 import { validateCredentials, type CredentialErrors } from '../lib/credentials';
 
@@ -67,67 +67,68 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <main className="auth">
-      <title>{`${text.title} | Pick & Roll`}</title>
-      <div className="auth-intro">
-        <CourtLines />
-        <Logo />
-        <p className="auth-line">Call tonight's winners before the bot does.</p>
-        <p>
-          Lock in a pick for each game, then see what the Sixth Man chose. Points only: no money and
-          no odds.
-        </p>
-      </div>
-      <form className="auth-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
-        <h1>{text.title}</h1>
-        {auth.expired && !problem && (
-          <p className="form-note" role="status">
-            Your session has ended. Log in again to carry on.
+    <Court>
+      <main className="auth">
+        <title>{`${text.title} | Pick & Roll`}</title>
+        <div className="auth-intro">
+          <Logo tile />
+          <p className="auth-line">Call tonight's winners before the bot does.</p>
+          <p>
+            Lock in a pick for each game, then see what the Sixth Man chose. Points only: no money
+            and no odds.
           </p>
-        )}
-        {problem && (
-          <p className="form-problem" role="alert">
-            {problem}
-          </p>
-        )}
-        <Field
-          label="Username"
-          hint={mode === 'register' ? '3 to 20 letters, numbers or underscores.' : undefined}
-          error={errors.username}
-          inputRef={usernameRef}
-          value={username}
-          onChange={setUsername}
-          autoComplete="username"
-        />
-        <Field
-          label="Password"
-          hint={mode === 'register' ? 'At least 8 characters.' : undefined}
-          error={errors.password}
-          inputRef={passwordRef}
-          value={password}
-          onChange={setPassword}
-          type={showPassword ? 'text' : 'password'}
-          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-        />
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={showPassword}
-            onChange={(event) => setShowPassword(event.target.checked)}
+        </div>
+        <form className="auth-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
+          <h1>{text.title}</h1>
+          {auth.expired && !problem && (
+            <p className="form-note" role="status">
+              Your session has ended. Log in again to carry on.
+            </p>
+          )}
+          {problem && (
+            <p className="form-problem" role="alert">
+              {problem}
+            </p>
+          )}
+          <Field
+            label="Username"
+            hint={mode === 'register' ? '3 to 20 letters, numbers or underscores.' : undefined}
+            error={errors.username}
+            inputRef={usernameRef}
+            value={username}
+            onChange={setUsername}
+            autoComplete="username"
           />
-          Show password
-        </label>
-        <button type="submit" className="button button-lock" disabled={saving}>
-          {saving ? text.busy : mode === 'login' ? 'Log in' : 'Create account'}
-        </button>
-        <p>
-          {text.other}{' '}
-          <Link to={text.otherPath} state={location.state}>
-            {text.otherLink}
-          </Link>
-        </p>
-      </form>
-    </main>
+          <Field
+            label="Password"
+            hint={mode === 'register' ? 'At least 8 characters.' : undefined}
+            error={errors.password}
+            inputRef={passwordRef}
+            value={password}
+            onChange={setPassword}
+            type={showPassword ? 'text' : 'password'}
+            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+          />
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={showPassword}
+              onChange={(event) => setShowPassword(event.target.checked)}
+            />
+            Show password
+          </label>
+          <button type="submit" className="button button-lock" disabled={saving}>
+            {saving ? text.busy : mode === 'login' ? 'Log in' : 'Create account'}
+          </button>
+          <p>
+            {text.other}{' '}
+            <Link to={text.otherPath} state={location.state}>
+              {text.otherLink}
+            </Link>
+          </p>
+        </form>
+      </main>
+    </Court>
   );
 }
 

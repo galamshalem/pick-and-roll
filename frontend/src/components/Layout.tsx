@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/useAuth';
+import { Court } from './Court';
 import { Logo } from './Logo';
 import type { LayoutContext } from './useLayout';
 
@@ -76,9 +77,11 @@ export function Layout() {
           </p>
         )}
       </header>
-      <main ref={mainRef} id="main" className="page" tabIndex={-1}>
-        <Outlet context={context} />
-      </main>
+      <Court>
+        <main ref={mainRef} id="main" className="page" tabIndex={-1}>
+          <Outlet context={context} />
+        </main>
+      </Court>
     </>
   );
 }
