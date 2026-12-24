@@ -40,7 +40,7 @@ describe('the list of teams', () => {
       .map((link) => link.getAttribute('href'));
   const openTeams = async (url = '/teams') => {
     const app = openApp(url);
-    await screen.findByRole('list', { name: 'East' });
+    await screen.findByRole('region', { name: 'East' });
     return app;
   };
   const isShown = (state: DocumentVisibilityState) => {
@@ -51,7 +51,7 @@ describe('the list of teams', () => {
   it('finds one of the 30 teams from the navigation', async () => {
     const { user } = openApp('/');
     await user.click(await screen.findByRole('link', { name: 'Teams' }));
-    await screen.findByRole('list', { name: 'East' });
+    await screen.findByRole('region', { name: 'East' });
     expect(rows('East')).toHaveLength(15);
     expect(rows('West')).toHaveLength(15);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
@@ -59,7 +59,7 @@ describe('the list of teams', () => {
       'West',
     ]);
     expect(screen.getByText(/^Ordered by winning percentage\./)).toHaveTextContent(
-      "Teams with the same percentage share a place; the NBA's own tie-break rules are not used.",
+      "Equal teams share a place; the NBA's own tie-break rules are not used. Places 1 to 6 go to the playoffs, 7 to 10 to the play-in.",
     );
 
     await user.type(search(), 'state WAR');
@@ -90,11 +90,11 @@ describe('the list of teams', () => {
   it("shows the server's order and places without working them out again", async () => {
     const teams = server.send({ method: 'GET', url: '/teams' }).body as TeamStanding[];
     const [first, second] = teams as [TeamStanding, TeamStanding];
-    const body = [{ ...second, rank: 4 }, { ...first, rank: 9 }, ...teams.slice(2)];
+    const body = [{ ...second, rank: 3 }, { ...first, rank: 5 }, ...teams.slice(2)];
     server.intercept = (name) => (name === 'GET /teams' ? { status: 200, body } : undefined);
     await openTeams();
     expect(rows('East').slice(0, 2)).toEqual([`/teams/${second.id}`, `/teams/${first.id}`]);
-    expect(conference('East').getAllByRole('link')[0]).toHaveAccessibleName(/^Place 4 /);
+    expect(conference('East').getAllByRole('link')[0]).toHaveAccessibleName(/^Place 3 /);
   });
 
   it('searches both columns, keeps the real places and says where nothing matches', async () => {
@@ -110,6 +110,55 @@ describe('the list of teams', () => {
     expect(conference('West').getByText('No match')).toBeInTheDocument();
     expect(conference('West').queryByRole('list')).not.toBeInTheDocument();
     expect(conference('East').queryByText('No match')).not.toBeInTheDocument();
+  });
+
+  const groups = (name: 'East' | 'West') =>
+    conference(name)
+      .queryAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent);
+  const places = (name: string) =>
+    within(screen.getByRole('list', { name }))
+      .getAllByRole('link')
+      .map((link) => Number(/\d+/.exec(link.textContent)?.[0]));
+
+  it('divides each conference, with everyone who shares 10th in the play-in', async () => {
+    await openTeams();
+    for (const name of ['East', 'West'] as const) {
+      expect(groups(name)).toEqual(['Playoffs', 'Play-in', 'Out']);
+      expect(places(`${name} Playoffs`)).toEqual([1, 2, 3, 4, 5, 6]);
+    }
+    expect(places('East Play-in')).toEqual([7, 8, 8, 10]);
+    expect(places('East Out')).toEqual([11, 12, 13, 14, 15]);
+    // Dallas and Portland are both 11-18.
+    expect(places('West Play-in')).toEqual([7, 8, 9, 10, 10]);
+    expect(places('West Out')).toEqual([12, 13, 14, 15]);
+  });
+
+  it('shows only the dividers of groups with a match', async () => {
+    const { user } = await openTeams();
+    await user.type(search(), 'portland');
+    expect(groups('West')).toEqual(['Play-in']);
+    expect(places('West Play-in')).toEqual([10]);
+    expect(groups('East')).toEqual([]);
+    expect(conference('East').getByText('No match')).toBeInTheDocument();
+  });
+
+  it('has no dividers in a conference until one of its teams has played', async () => {
+    const teams = server.send({ method: 'GET', url: '/teams' }).body as TeamStanding[];
+    const unplayed = (team: TeamStanding) => ({ ...team, rank: 1, wins: 0, losses: 0 });
+    let body = teams.map(unplayed);
+    server.intercept = (name) => (name === 'GET /teams' ? { status: 200, body } : undefined);
+    const start = await openTeams();
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+    expect(places('East')).toEqual(Array(15).fill(1));
+    expect(places('West')).toEqual(Array(15).fill(1));
+    expect(screen.queryByText(/play-in/)).not.toBeInTheDocument();
+    start.unmount();
+
+    // One team has lost. A search that hides it doesn't take the dividers away.
+    body = body.map((team) => (team.id === '18' ? { ...team, rank: 15, losses: 1 } : team));
+    await openTeams('/teams?q=boston');
+    expect(groups('East')).toEqual(['Playoffs']);
   });
 
   it('says when nothing matches, and can retry a failure', async () => {

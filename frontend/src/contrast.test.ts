@@ -41,6 +41,7 @@ it.each([
   ['good on white', token('good'), WHITE],
   ['bad on white', token('bad'), WHITE],
   ['white on the paint', WHITE, token('court')],
+  ['dividers in the standings', token('court-deep'), token('line')],
   ['pale lines on the header', token('line'), token('court-deep')],
 ])('text: %s is at least 4.5 to 1', (_name, text, background) => {
   expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);

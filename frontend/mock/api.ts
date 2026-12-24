@@ -91,7 +91,7 @@ const TEAMS: Record<string, [string, string, number, number]> = {
   CHI: ['4', 'Chicago Bulls', 13, 16],
   SA: ['24', 'San Antonio Spurs', 20, 9],
   PHX: ['21', 'Phoenix Suns', 16, 13],
-  POR: ['22', 'Portland Trail Blazers', 10, 19],
+  POR: ['22', 'Portland Trail Blazers', 11, 18],
   UTAH: ['26', 'Utah Jazz', 6, 23],
   // The older days below use the first 16.
   ATL: ['1', 'Atlanta Hawks', 15, 15],

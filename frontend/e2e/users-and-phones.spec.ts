@@ -159,6 +159,17 @@ for (const width of [320, 1280]) {
       await expect(rows().nth(index)).toHaveAccessibleName(name);
     }
 
+    // Every team stands under the divider of its place.
+    for (const [label, from, to] of [
+      ['Playoffs', 1, 6],
+      ['Play-in', 7, 10],
+      ['Out', 11, 15],
+    ] as const) {
+      const size = teams.filter(({ rank }) => rank >= from && rank <= to).length;
+      const lists = page.getByRole('list', { name: new RegExp(`^(East|West) ${label}$`) });
+      await expect(rows(lists)).toHaveCount(size);
+    }
+
     await page.evaluate(() => document.fonts.ready);
     const [left, right] = [(await east!.boundingBox())!, (await west!.boundingBox())!];
     expect(left.x + left.width).toBeLessThan(right.x);
@@ -176,6 +187,7 @@ for (const width of [320, 1280]) {
     const knicks = expected.find((name) => name.includes('New York Knicks'))!;
     await expect(rows()).toHaveAccessibleName(knicks);
     await expect(west!.getByText('No match')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('heading', { level: 3 })).toHaveCount(1);
     // Anywhere on the row, such as the record at its end.
     const box = (await rows().boundingBox())!;
     await rows().click({ position: { x: box.width - 4, y: 4 } });
@@ -217,7 +229,7 @@ test('no page is wider than a 320px phone', async ({ page }) => {
   await expectNoOverflow(page.getByRole('region', { name: 'Your details' }));
 
   await page.getByRole('link', { name: 'Teams' }).click();
-  await expectNoOverflow(page.getByRole('list', { name: 'East' }));
+  await expectNoOverflow(page.getByRole('list', { name: 'East Playoffs' }));
 
   await page.goto('/teams/16');
   await expectNoOverflow(page.getByRole('table'));

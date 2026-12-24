@@ -82,7 +82,8 @@ Forecasts to check on the pages of today's games, after locking a pick where one
 | Trail Blazers at Nuggets | No forecast                                              |
 
 The Teams page (`/teams`) has the East and the West side by side. The Hawks (15-15) and the Bucks (14-14) share
-place 8 in the East, so the next place is 10. Search for `ny` to see a column without a match.
+place 8 in the East, so the next place is 10. In the West the Mavericks
+and the Trail Blazers share place 10, so five teams are in the play-in. Search for `ny` to see a column without a match.
 
 All 30 teams have a page. The players are invented, with drawn portraits. The logos come from ESPN and need the internet. These teams show the special cases:
 

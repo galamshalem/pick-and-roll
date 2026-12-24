@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { listTeams } from '../api/client';
 import { describeError } from '../api/errors';
@@ -13,6 +14,12 @@ const REFRESH_MS = 5 * 60_000;
 const CONFERENCES = [
   { key: 'east', label: 'East' },
   { key: 'west', label: 'West' },
+] as const;
+/** The NBA's rule, by place in the conference. */
+const GROUPS = [
+  { key: 'playoffs', label: 'Playoffs', from: 1, to: 6 },
+  { key: 'play-in', label: 'Play-in', from: 7, to: 10 },
+  { key: 'out', label: 'Out', from: 11, to: 15 },
 ] as const;
 
 export function TeamsPage() {
@@ -76,9 +83,14 @@ export function TeamsPage() {
           </button>
         </div>
       )}
-      {found &&
+      {teams &&
+        found &&
         found.length > 0 &&
-        (hasStandings(found) ? <Standings teams={found} /> : <PlainList teams={found} />)}
+        (hasStandings(teams) && hasStandings(found) ? (
+          <Standings teams={teams} found={found} />
+        ) : (
+          <PlainList teams={found} />
+        ))}
     </>
   );
 }
@@ -90,50 +102,88 @@ function hasStandings(teams: TeamStanding[] | TeamSummary[]): teams is TeamStand
 
 const teamPath = ({ id }: TeamSummary) => `/teams/${encodeURIComponent(id)}`;
 
+const hasPlayed = ({ wins, losses }: TeamStanding) => wins + losses > 0;
+
 /** Places and order are the server's, also while a search hides some of the teams. */
-function Standings({ teams }: { teams: TeamStanding[] }) {
+function Standings({ teams, found }: { teams: TeamStanding[]; found: TeamStanding[] }) {
   return (
     <>
       <div className="conferences">
         {CONFERENCES.map(({ key, label }) => {
-          const listed = teams.filter(({ conference }) => conference === key);
+          const inConference = ({ conference }: TeamStanding) => conference === key;
           return (
-            <section key={key} className="conference" aria-labelledby={`conference-${key}`}>
-              <h2 id={`conference-${key}`}>{label}</h2>
-              {listed.length === 0 ? (
-                <p>No match</p>
-              ) : (
-                <ol aria-labelledby={`conference-${key}`}>
-                  {listed.map((team, index) => (
-                    <li key={team.id} value={team.rank}>
-                      <Link to={teamPath(team)}>
-                        <span className="standing-place">
-                          <span className="visually-hidden">Place</span> {team.rank}
-                        </span>{' '}
-                        <TeamLogo team={team} lazy={index >= 8} />
-                        <span className="team-code" aria-hidden="true">
-                          {team.abbreviation}
-                        </span>
-                        <span className="standing-name">{team.name}</span>{' '}
-                        <span className="standing-record">
-                          <span className="visually-hidden">Record</span> {team.wins}-{team.losses}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
+            <Conference
+              key={key}
+              id={`conference-${key}`}
+              label={label}
+              teams={found.filter(inConference)}
+              // Before the first result everybody shares first place.
+              isGrouped={teams.filter(inConference).some(hasPlayed)}
+            />
           );
         })}
       </div>
       <div className="painted">
         <p>
-          Ordered by winning percentage. Teams with the same percentage share a place; the NBA's own
-          tie-break rules are not used.
+          Ordered by winning percentage. Equal teams share a place; the NBA's own tie-break rules
+          are not used.
+          {teams.some(hasPlayed) && ' Places 1 to 6 go to the playoffs, 7 to 10 to the play-in.'}
         </p>
       </div>
     </>
+  );
+}
+
+interface ConferenceProps {
+  id: string;
+  label: string;
+  teams: TeamStanding[];
+  isGrouped: boolean;
+}
+
+function Conference({ id, label, teams, isGrouped }: ConferenceProps) {
+  const rows = teams.map((team, index) => ({
+    rank: team.rank,
+    row: <StandingRow key={team.id} team={team} lazy={index >= 8} />,
+  }));
+  return (
+    <section className="conference" aria-labelledby={id}>
+      <h2 id={id}>{label}</h2>
+      {teams.length === 0 && <p>No match</p>}
+      {teams.length > 0 && !isGrouped && <ol aria-labelledby={id}>{rows.map(({ row }) => row)}</ol>}
+      {isGrouped &&
+        GROUPS.map(({ key, label, from, to }) => {
+          // By the place in the row, so all teams that share 10th are in the play-in.
+          const members = rows.filter(({ rank }) => rank >= from && rank <= to);
+          if (members.length === 0) return null;
+          return (
+            <Fragment key={key}>
+              <h3 id={`${id}-${key}`}>{label}</h3>
+              <ol aria-labelledby={`${id} ${id}-${key}`}>{members.map(({ row }) => row)}</ol>
+            </Fragment>
+          );
+        })}
+    </section>
+  );
+}
+
+function StandingRow({ team, lazy }: { team: TeamStanding; lazy: boolean }) {
+  return (
+    <li value={team.rank}>
+      <Link to={teamPath(team)}>
+        <span className="standing-place">
+          <span className="visually-hidden">Place</span> {team.rank}
+        </span>{' '}
+        <TeamLogo team={team} lazy={lazy} />
+        <span className="team-code" aria-hidden="true">
+          {team.abbreviation}
+        </span>
+        <span className="standing-name">{team.name}</span>{' '}
+        <span className="standing-record">
+          <span className="visually-hidden">Record</span> {team.wins}-{team.losses}
+        </span>
+      </Link>
+    </li>
   );
 }
 
