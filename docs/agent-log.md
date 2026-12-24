@@ -190,3 +190,7 @@ Both agents were started at the same time from the same commit.
 
 - backend-dev: both facts, tested against the answer to a real pick; 461 tests passing.
 - frontend-dev: the sign and the closed state, 260 tests passing. Nothing was sent back.
+
+## Turn 2, step 2.12: one arrow on the game page (2026-12-24)
+
+- **main agent:** made this change itself, because it was a few lines. No agent was used.

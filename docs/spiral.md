@@ -303,6 +303,11 @@ at 1280 and 320px. The backend uses one rule both for accepting a pick and for t
 a demo version must say that it is one: its owner mistook it for the real thing. The main agent also started the real version with
 an empty throwaway database, and it accepted a pick for Christmas Day.
 
+### Step 2.12: one arrow on the game page (2026-12-24): done
+
+The owner chose one way back from a game: to the game's own day. "Tonight" is gone there, except for one of tonight's games, whose day
+it is. The menu still has Tonight. 260 frontend and 7 end-to-end tests pass, after one of them was updated for the new rule.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
