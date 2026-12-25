@@ -228,6 +228,24 @@ test("shows a player's career, and the way back to the same row", async ({ page 
   await expect(page.getByRole('heading', { name: "We don't know that player" })).toBeVisible();
 });
 
+test('finds a player of any team, and comes back to the same search', async ({ page }) => {
+  await signUp(page, 'player_search');
+  await page.goto('/teams');
+  await page.getByLabel('Find a team').fill('ny');
+  await page.getByLabel('Find a player').fill('james lebron');
+  await expect(page.getByLabel('Find a team')).toHaveValue('');
+  const link = page.getByRole('link', { name: /^LeBron James .*Philadelphia 76ers$/ });
+  await expect(page.getByRole('list', { name: 'Players' }).getByRole('link')).toHaveCount(1);
+  await expect(page.getByText('1 player', { exact: true })).toBeVisible();
+
+  await link.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'LeBron James' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Back' }).getByRole('link')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Back to all teams' }).click();
+  await expect(link).toBeFocused();
+  await expect(page.getByLabel('Find a player')).toHaveValue('james lebron');
+});
+
 test('no page is wider than a 320px phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   // As long as a username can be.
@@ -263,6 +281,8 @@ test('no page is wider than a 320px phone', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Teams' }).click();
   await expectNoOverflow(page.getByRole('list', { name: 'East Playoffs' }));
+  await page.getByLabel('Find a player').fill('a');
+  await expectNoOverflow(page.getByRole('list', { name: 'Players' }));
 
   await page.goto('/teams/16');
   await expectNoOverflow(page.getByRole('table'));
@@ -308,5 +328,22 @@ test('no page is wider than a 320px phone', async ({ page }) => {
         return { page: document.documentElement.scrollWidth - width, outside };
       }),
     ).toEqual({ page: 0, outside: [] });
+  }
+});
+
+test('a search keeps every letter of somebody who types fast', async ({ page }) => {
+  await signUp(page, 'fast_typer');
+  for (const [path, name] of [
+    ['/teams', 'Find a player'],
+    ['/teams', 'Find a team'],
+    ['/teams/20', 'Find a player'],
+  ] as const) {
+    await page.goto(path);
+    const search = page.getByRole('searchbox', { name });
+    for (let round = 0; round < 3; round++) {
+      await search.fill('');
+      await search.pressSequentially('stephen curry', { delay: 10 });
+      await expect(search).toHaveValue('stephen curry');
+    }
   }
 });

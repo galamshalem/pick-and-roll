@@ -1,16 +1,20 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { listTeams } from '../api/client';
+import { listPlayers, listTeams } from '../api/client';
 import { describeError } from '../api/errors';
 import type { TeamStanding, TeamSummary } from '../api/types';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { FoundPlayers } from '../components/FoundPlayers';
 import { Loading } from '../components/Loading';
 import { TeamLogo } from '../components/RoundImage';
 import { WayBack } from '../components/WayBack';
+import { findPlayers, searchWords } from '../lib/playerSearch';
 import { useLoad } from '../lib/useLoad';
 import { useVisibleRefresh } from '../lib/useVisibleRefresh';
+import { useReturnToPlace } from '../lib/wayBack';
 
 const REFRESH_MS = 5 * 60_000;
+const MOST_PLAYERS = 20;
 const CONFERENCES = [
   { key: 'east', label: 'East' },
   { key: 'west', label: 'West' },
@@ -27,12 +31,32 @@ export function TeamsPage() {
   // The order changes with every finished game.
   useVisibleRefresh(refresh, REFRESH_MS);
   const [params, setParams] = useSearchParams();
-  const query = params.get('q') ?? '';
+  const playerQuery = params.get('player') ?? '';
+  // One search at a time, also for an address with both.
+  const query = playerQuery === '' ? (params.get('q') ?? '') : '';
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const found = teams?.filter(({ name, abbreviation }) => {
     const text = `${name} ${abbreviation}`.toLowerCase();
     return words.every((word) => text.includes(word));
   });
+
+  // About 500 players, so only for somebody who starts to look for one.
+  const [wantsPlayers, setWantsPlayers] = useState(playerQuery !== '');
+  const {
+    data: players,
+    error: playersError,
+    refresh: loadPlayers,
+  } = useLoad(listPlayers, wantsPlayers);
+  const playerWords = searchWords(playerQuery);
+  const isPlayerSearch = playerWords.length > 0;
+  const foundPlayers = isPlayerSearch && players ? findPlayers(players, playerWords) : [];
+  // Coming back from a player: return to that row.
+  useReturnToPlace(teams !== undefined && players !== undefined);
+
+  /** Each search empties the other. */
+  function search(name: 'q' | 'player', text: string) {
+    setParams(text === '' ? {} : { [name]: text }, { replace: true });
+  }
 
   return (
     <>
@@ -42,24 +66,42 @@ export function TeamsPage() {
         <h1>Teams</h1>
         <p className="hero-date">See who is playing, how well, and who is hurt.</p>
         {teams && teams.length > 0 && (
-          <div className="team-search">
-            <label htmlFor="team-search">Find a team</label>
-            <input
-              id="team-search"
-              type="search"
-              autoComplete="off"
-              value={query}
-              onChange={({ target }) =>
-                setParams(target.value === '' ? {} : { q: target.value }, { replace: true })
-              }
-            />
-            <p role="status">
-              {words.length > 0 &&
-                (found?.length === 0
-                  ? 'No team matches. Try a city, a nickname or letters like NY.'
-                  : `${found?.length} of ${teams.length} teams`)}
+          <>
+            <div className="searches">
+              <div className="team-search">
+                <label htmlFor="team-search">Find a team</label>
+                <input
+                  id="team-search"
+                  type="search"
+                  autoComplete="off"
+                  value={query}
+                  onChange={({ target }) => search('q', target.value)}
+                />
+              </div>
+              <div className="team-search">
+                <label htmlFor="player-search">Find a player</label>
+                <input
+                  id="player-search"
+                  type="search"
+                  autoComplete="off"
+                  value={playerQuery}
+                  onFocus={() => setWantsPlayers(true)}
+                  onChange={({ target }) => {
+                    setWantsPlayers(true);
+                    search('player', target.value);
+                  }}
+                />
+              </div>
+            </div>
+            <p className="search-status" role="status">
+              {isPlayerSearch
+                ? players && players.length > 0 && describePlayers(foundPlayers.length)
+                : words.length > 0 &&
+                  (found?.length === 0
+                    ? 'No team matches. Try a city, a nickname or letters like NY.'
+                    : `${found?.length} of ${teams.length} teams`)}
             </p>
-          </div>
+          </>
         )}
       </div>
 
@@ -83,7 +125,27 @@ export function TeamsPage() {
           </button>
         </div>
       )}
-      {teams &&
+      {isPlayerSearch && teams && teams.length > 0 && (
+        <>
+          {!players && playersError === null && <Loading label="Loading players" />}
+          {!players && playersError !== null && (
+            <ErrorNotice error={playersError} onRetry={() => void loadPlayers()} />
+          )}
+          {players?.length === 0 && (
+            <div className="notice">
+              <h2>No players have loaded yet</h2>
+              <button type="button" className="button" onClick={() => void loadPlayers()}>
+                Check again
+              </button>
+            </div>
+          )}
+          {foundPlayers.length > 0 && (
+            <FoundPlayers players={foundPlayers.slice(0, MOST_PLAYERS)} teams={teams} />
+          )}
+        </>
+      )}
+      {!isPlayerSearch &&
+        teams &&
         found &&
         found.length > 0 &&
         (hasStandings(teams) && hasStandings(found) ? (
@@ -93,6 +155,14 @@ export function TeamsPage() {
         ))}
     </>
   );
+}
+
+function describePlayers(count: number): string {
+  if (count === 0) return 'No player matches. Check the spelling.';
+  if (count > MOST_PLAYERS) {
+    return `${MOST_PLAYERS} of ${count} players. Keep typing to see fewer.`;
+  }
+  return count === 1 ? '1 player' : `${count} players`;
 }
 
 /** False for the answer of a backend from before the standings. */

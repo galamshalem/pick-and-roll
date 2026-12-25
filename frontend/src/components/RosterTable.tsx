@@ -3,6 +3,7 @@ import type { Player } from '../api/types';
 import { STATS, type Direction, type Stat, type StatGroup } from '../lib/roster';
 import { useMarkPlace, playerAnchor, playerPath, type WayBackState } from '../lib/wayBack';
 import { AvailabilityLabel } from './AvailabilityLabel';
+import { PlayerDetails } from './PlayerDetails';
 import { PlayerPhoto } from './RoundImage';
 import { StatValue } from './StatValue';
 
@@ -102,9 +103,4 @@ export function RosterTable(props: Props) {
       </tbody>
     </table>
   );
-}
-
-function PlayerDetails({ player: { jersey, position } }: { player: Player }) {
-  const details = [jersey !== null && `#${jersey}`, position].filter(Boolean);
-  return details.length > 0 && <span className="player-details">{details.join(' ')}</span>;
 }

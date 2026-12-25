@@ -191,6 +191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every player on a current roster, ordered by name, for the search on the Teams page */
+        get: operations["listPlayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/{player_id}": {
         parameters: {
             query?: never;
@@ -442,6 +459,20 @@ export interface components {
             /** @description This season's per-game averages, or null if the player has not played */
             averages: components["schemas"]["PlayerAverages"] | null;
             availability: components["schemas"]["Availability"];
+        };
+        PlayerSummary: {
+            id: string;
+            name: string;
+            /**
+             * Format: uri
+             * @description As in Player
+             */
+            photo_url: string;
+            jersey: string | null;
+            /** @example G */
+            position: string | null;
+            /** @description The id of a team in listTeams */
+            team_id: string;
         };
         PlayerPage: {
             id: string;
@@ -1024,6 +1055,27 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listPlayers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The players. Empty before the first roster import */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerSummary"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     getPlayer: {

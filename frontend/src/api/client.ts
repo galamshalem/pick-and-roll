@@ -9,6 +9,7 @@ import type {
   PasswordChange,
   PicksPage,
   PlayerPage,
+  PlayerSummary,
   Registration,
   Side,
   TeamPage,
@@ -119,6 +120,11 @@ export function listTeams(signal?: AbortSignal): Promise<TeamStanding[] | TeamSu
 
 export function getTeam(teamId: string, signal?: AbortSignal): Promise<TeamPage> {
   return request(`/teams/${encodeURIComponent(teamId)}`, { signal });
+}
+
+/** Everybody on a current roster, by name. */
+export function listPlayers(signal?: AbortSignal): Promise<PlayerSummary[]> {
+  return request('/players', { signal });
 }
 
 /** The first visit to a player can take several seconds. */

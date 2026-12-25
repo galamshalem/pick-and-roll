@@ -132,7 +132,8 @@ these addresses in the browser and go back to the page. Every number is made up.
   the tab is shown again. For an older backend without `conference` it falls back to one plain list
 - `src/pages/PlayerPage.tsx` shows a player's career, and `src/components/CareerStats.tsx` the numbers.
   `src/lib/career.ts` turns heights, drafts and periods into words. Titles and numbers are never worked out here
-- `src/lib/playerSearch.ts` finds players by name, whatever the accents and punctuation
+- `src/lib/playerSearch.ts` finds players by name, whatever the accents and punctuation. The Teams page searches the
+  players of every team with it (`/teams?player=vale`), and loads their list only when somebody starts to search
 - `src/lib/roster.ts` has the stat columns, sorting and the injury summary. Phones show one group of
   columns at a time, chosen in a select; from 1024px every column is visible
 - `src/lib/wayBack.ts` and `src/components/WayBack.tsx` are the arrow buttons. A page has one: back to the game or team

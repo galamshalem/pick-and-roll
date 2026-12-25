@@ -335,6 +335,16 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       return { status: 200, body };
     }
 
+    if (route === 'GET /players') {
+      const players = Object.keys(TEAMS).flatMap((key) =>
+        rosterOf(key, now()).players.map(({ id, name, photo_url, jersey, position }) => {
+          return { id, name, photo_url, jersey, position, team_id: TEAMS[key]![0] };
+        }),
+      );
+      players.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+      return { status: 200, body: players };
+    }
+
     const playerId = /^\/players\/([^/]+)$/.exec(pathname)?.[1];
     if (playerId !== undefined && method === 'GET') {
       const id = decodeURIComponent(playerId);

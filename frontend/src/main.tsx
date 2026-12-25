@@ -9,7 +9,8 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <BrowserRouter>
+      {/* Searches live in the address. As a transition, it came too late and lost typed letters. */}
+      <BrowserRouter useTransitions={false}>
         <App />
       </BrowserRouter>
     </ErrorBoundary>

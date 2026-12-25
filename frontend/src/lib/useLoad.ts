@@ -10,8 +10,9 @@ interface Result<T> {
 /**
  * Loads data and keeps the last good answer when a refresh fails.
  * `load` must be stable (useCallback): a new function means different data.
+ * Nothing is loaded until `isWanted`.
  */
-export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>) {
+export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, isWanted = true) {
   const [result, setResult] = useState<Result<T> | null>(null);
   const running = useRef<AbortController | null>(null);
 
@@ -33,9 +34,9 @@ export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>) {
   }, [load]);
 
   useEffect(() => {
-    void refresh();
+    if (isWanted) void refresh();
     return () => running.current?.abort();
-  }, [refresh]);
+  }, [refresh, isWanted]);
 
   /** Changes the loaded data. A refresh already on its way is dropped: it may be older. */
   const update = useCallback(

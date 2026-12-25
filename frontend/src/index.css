@@ -431,6 +431,7 @@ main:focus {
 .board,
 .pick-list,
 .team-list,
+.found-players,
 .conference,
 .auth-form {
   --focus: var(--ink);
@@ -1265,11 +1266,17 @@ fieldset:disabled .team-choice {
 }
 
 /* Teams */
+/* One under the other on a phone, side by side from a tablet on. */
+.searches {
+  display: grid;
+  gap: 0.75rem 1.25rem;
+  margin-top: 0.75rem;
+}
+
 .team-search {
   display: grid;
   gap: 0.3rem;
   max-width: 24rem;
-  margin-top: 0.75rem;
 }
 
 .team-search label {
@@ -1287,8 +1294,9 @@ fieldset:disabled .team-choice {
   font: inherit;
 }
 
-.team-search p {
+.search-status {
   min-height: 1.5em;
+  margin-top: 0.3rem;
 }
 
 .team-list {
@@ -1323,6 +1331,56 @@ fieldset:disabled .team-choice {
   width: 3.7rem;
   padding: 0;
   font-size: 1.8rem;
+}
+
+/* Players of every team. On a phone the team stands under the name. */
+.found-players {
+  overflow: hidden;
+}
+
+.found-players li + li {
+  border-top: 1px solid var(--board-edge);
+}
+
+.found-player {
+  --round: 2.75rem;
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.1rem 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.75rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.found-player:hover {
+  background: var(--board-shade);
+}
+
+.found-player:focus-visible {
+  outline-offset: -4px;
+}
+
+.found-player > .round {
+  grid-row: 1 / span 2;
+}
+
+.found-name {
+  grid-column: 2;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.found-team {
+  --round: 1.5rem;
+
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  gap: 0.4rem;
+  line-height: 1.3;
 }
 
 /* East and West stay side by side, also on the smallest phone. */
@@ -2530,6 +2588,26 @@ fieldset:disabled .team-choice {
 
   .hero-game {
     padding: 0.5rem 1.75rem 1.5rem;
+  }
+
+  .searches {
+    grid-template-columns: repeat(2, minmax(0, 24rem));
+  }
+
+  .found-player {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+    padding: 0.5rem 1rem;
+  }
+
+  .found-player > :is(.round, .found-name, .found-team) {
+    grid-row: 1;
+  }
+
+  .found-team {
+    --round: 2rem;
+
+    grid-column: 3;
+    gap: 0.6rem;
   }
 
   /* The whole table fits. */

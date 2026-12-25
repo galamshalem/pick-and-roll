@@ -12,6 +12,7 @@ export type TeamSummary = Schemas['TeamSummary'];
 export type TeamStanding = Schemas['TeamStanding'];
 export type TeamPage = Schemas['TeamPage'];
 export type Player = Schemas['Player'];
+export type PlayerSummary = Schemas['PlayerSummary'];
 export type PlayerPage = Schemas['PlayerPage'];
 export type Career = Schemas['Career'];
 export type CareerStats = Schemas['CareerStats'];

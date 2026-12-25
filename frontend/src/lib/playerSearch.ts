@@ -1,5 +1,3 @@
-import type { Player } from '../api/types';
-
 // Letters that Unicode doesn't split into a base letter and an accent.
 const PLAIN: Record<string, string> = { ł: 'l', ø: 'o', đ: 'd', ð: 'd', ı: 'i', ß: 'ss', æ: 'ae' };
 
@@ -22,10 +20,24 @@ export function searchWords(query: string): string[] {
     .filter(Boolean);
 }
 
-/** Every word must be somewhere in the name, in any order. */
-export function matchesName({ name }: Player, words: string[]): boolean {
+/** The name to search in. "Lowry-Vance" is found as "lowry vance" and as "lowryvance". */
+function searchText(name: string): string {
   const simple = simplify(name);
-  // "Lowry-Vance" is found as "lowry vance" and as "lowryvance".
-  const text = `${simple.replace(HYPHENS, ' ')} ${simple.replace(HYPHENS, '')}`;
+  return `${simple.replace(HYPHENS, ' ')} ${simple.replace(HYPHENS, '')}`;
+}
+
+/** Every word must be somewhere in the name, in any order. */
+export function matchesName({ name }: { name: string }, words: string[]): boolean {
+  const text = searchText(name);
   return words.every((word) => text.includes(word));
+}
+
+/** The matches in their own order, but first those where a part of the name starts that way. */
+export function findPlayers<T extends { name: string }>(players: T[], words: string[]): T[] {
+  const found = players.filter((player) => matchesName(player, words));
+  const starts = ({ name }: T) => {
+    const text = ` ${searchText(name)}`;
+    return words.every((word) => text.includes(` ${word}`));
+  };
+  return [...found.filter(starts), ...found.filter((player) => !starts(player))];
 }
