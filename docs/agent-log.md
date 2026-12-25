@@ -244,3 +244,8 @@ Both were new agents, because the earlier ones could not be continued. They star
 ## Turn 2, step 2.19: "Tonight" is now "Vote" (2026-12-24)
 
 - **main agent:** made this small change itself. No agent was used.
+
+## Turn 2: the first real game day (2026-12-25)
+
+- **main agent:** compared the bot's picks, the first result and the owner's points with ESPN and PLAN.md, and ran all the tests. No
+  agent was used, and nothing had to be fixed.

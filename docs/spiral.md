@@ -375,6 +375,18 @@ keeps its arrow back to the game.
 The owner renamed the games page, because voting is what you do there: in the menu, the title and the arrow. Sentences such as "Pick
 tonight's games" stay, and so do the older notes above that call the page Tonight.
 
+### The first real game day (2026-12-25): the bot and the first result checked
+
+- **The bot picked by itself.** All five forecasts were saved at 08:49 Israel time, about ten hours before the first tip-off. They are
+  the same five picks and chances that were calculated in advance in step 2.3.
+- **The first result:** San Antonio 93, New York 91. The app had the same score as ESPN. The owner picked San Antonio and got 10
+  points. The bot gave San Antonio 65%, so there is no upset bonus.
+- **The pages:** nine pages at 1280 and 320px, on a copy of the database, without errors. 530 backend, 290 frontend and 10
+  end-to-end tests pass.
+
+This was checked at 22:32, with Miami at Boston still being played and three games not started. **Still open:** an upset bonus and a
+Heat Check with real games (both are covered by tests), and an NBA fan's answers to questions 2 and 3.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
