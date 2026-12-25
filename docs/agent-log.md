@@ -253,3 +253,15 @@ Both were new agents, because the earlier ones could not be continued. They star
 ## Turn 2, step 2.20: where a traded player played (2026-12-25)
 
 - **main agent:** made this small change itself. No agent was used.
+
+## Turn 2, step 2.21: find a player from Teams (2026-12-25)
+
+- **main agent:** the rules and the contract for `GET /players`; tried both parts together.
+- **backend-dev:** the list of all players.
+- **frontend-dev:** the second search bar, the results and the way back to them.
+
+**Returned**
+
+- backend-dev: the endpoint, one query, about 6 ms for 530 players; 535 tests.
+- frontend-dev: the search; 314 tests.
+- **Fixed by the main agent:** fast typing lost letters in every search bar, a fault older than this step. No test had typed fast.

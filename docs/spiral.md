@@ -393,6 +393,24 @@ The owner saw 2024-25 twice for Luka Doncic and took it for a mistake. The rows 
 view when the table is scrolled. Each team's row now says it under the season, in small letters: "Played for the Lakers", "Played in
 Dallas". Cities are used because they stay right for old seasons, when some teams had another name.
 
+### Step 2.21: find a player from Teams (decided 2026-12-25, before building)
+
+The owner wants to search for a player by name on the Teams page, without knowing his team.
+
+- **Two search bars:** "Find a team" stays, and "Find a player" is new. Typing in one empties the other, so it is clear what is shown.
+- **Results** take the place of the standings: photo, name, number, position and team. Pressing one opens the player's page, and the
+  arrow there leads back to the same search.
+- **The same matching as on a team page:** any part of the name, in any order, without accents, so "doncic" finds Dončić.
+- **At most 20 results are shown,** with the total and a hint to keep typing.
+- **The list of all players** is one answer from our own database, asked for only when somebody starts to search. The search itself runs
+  in the browser. ESPN is not involved.
+
+**2.21 (2026-12-25): done.** 535 backend, 314 frontend and 12 end-to-end tests pass. Tried with the 530 real players at 1280 and 320px.
+
+| We learned | Change |
+|---|---|
+| All three search bars, also the older ones, could lose letters when somebody typed fast: the router updated the page too late | The router updates at once, and an end-to-end test types fast in each search |
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
