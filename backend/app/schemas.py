@@ -174,6 +174,21 @@ class PlayerRead(BaseModel):
         return images.photo_url(self.id)
 
 
+class PlayerSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    jersey: str | None
+    position: str | None
+    team_id: str
+
+    @computed_field
+    @property
+    def photo_url(self) -> str:
+        return images.photo_url(self.id)
+
+
 class TeamPage(BaseModel):
     team: TeamSummary
     wins: int

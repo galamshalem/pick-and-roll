@@ -1,8 +1,9 @@
-"""The player pages."""
+"""The list of players and the player pages."""
 
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser, Db
@@ -10,7 +11,7 @@ from app.careers import Careers
 from app.errors import ApiError, documented
 from app.espn.teams import INJURIES
 from app.models import ImportRun, Injury, RosterPlayer, Team
-from app.schemas import PlayerPage, TeamSummary
+from app.schemas import PlayerPage, PlayerSummary, TeamSummary
 from app.teams import availability
 
 router = APIRouter(prefix="/players", tags=["teams"], responses=documented(401))
@@ -25,6 +26,12 @@ def _on_a_roster(db: Session, player_id: str) -> RosterPlayer:
     if player is None:
         raise ApiError(404, "not_found", "We can't find that player.")
     return player
+
+
+@router.get("")
+def list_players(_user: CurrentUser, db: Db) -> list[PlayerSummary]:
+    players = db.scalars(select(RosterPlayer).order_by(RosterPlayer.name, RosterPlayer.id))
+    return [PlayerSummary.model_validate(player) for player in players]
 
 
 @router.get("/{player_id}", responses=documented(404))

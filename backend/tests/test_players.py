@@ -12,6 +12,7 @@ from datetime import timedelta
 
 import httpx2 as httpx
 import pytest
+from sqlalchemy import event
 
 from app import careers
 from app.champions import CHAMPIONS
@@ -101,6 +102,67 @@ def until(condition):
     while not condition():
         assert time.monotonic() < deadline, "It never happened"
         time.sleep(0.005)
+
+
+# The list
+
+
+def test_no_players_before_the_first_import(client, espn):
+    response = client.get("/api/players")
+    assert (response.status_code, response.json()) == (200, [])
+    assert espn.requests == []
+
+
+def test_all_players_by_name(client, espn, load):  # noqa: F811
+    load(
+        [
+            roster("20", athlete("7", "Zed Young"), athlete("30", "Al Smith", jersey="00")),
+            roster("14", athlete("4", "Al Smith", jersey=None, position=None)),
+            roster("9", athlete("5", "Moe Berg", position="C")),
+        ]
+    )
+    found = client.get("/api/players").json()
+    # The two with the same name are ordered by id, which is text.
+    assert [(player["id"], player["name"], player["team_id"]) for player in found] == [
+        ("30", "Al Smith", "20"),
+        ("4", "Al Smith", "14"),
+        ("5", "Moe Berg", "9"),
+        ("7", "Zed Young", "20"),
+    ]
+    assert found[1] == {
+        "id": "4",
+        "name": "Al Smith",
+        "photo_url": "https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/4.png"
+        "&w=96&h=70",
+        "jersey": None,
+        "position": None,
+        "team_id": "14",
+    }
+    assert (found[0]["jersey"], found[2]["position"]) == ("00", "C")
+    (on_team_page,) = client.get("/api/teams/14").json()["players"]
+    assert found[1]["photo_url"] == on_team_page["photo_url"]
+    assert espn.requests == []
+
+
+def test_the_list_is_one_query_and_opens_no_career(client, app, espn, on_roster, monkeypatch):
+    on_roster(LEBRON, DURANT, HARDEN)
+    opened = []
+    monkeypatch.setattr(careers.Careers, "get", lambda _self, player_id: opened.append(player_id))
+    statements = []
+
+    def record(_connection, _cursor, statement, *_):
+        statements.append(statement)
+
+    event.listen(app.state.engine, "before_cursor_execute", record)
+    try:
+        assert len(client.get("/api/players").json()) == 3
+    finally:
+        event.remove(app.state.engine, "before_cursor_execute", record)
+    # The others are the login check's.
+    others = [text for text in statements if "roster_players" not in text]
+    assert len(statements) - len(others) == 1
+    assert all("FROM login_sessions" in text or "FROM users" in text for text in others), others
+    assert (opened, espn.requests) == ([], [])
 
 
 # The page

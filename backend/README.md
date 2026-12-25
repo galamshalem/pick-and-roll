@@ -74,6 +74,9 @@ Importing again is safe. Preseason and All-Star games are left out.
 
 ## Player pages
 
+`GET /api/players` lists every player on a current roster, by name, for the search on the Teams page. It only reads our
+own database.
+
 `GET /api/players/{id}` answers for players on a current roster. Team, number, position and availability come from our
 own data. The career (`app/careers.py`) is fetched from ESPN on the first visit, with four requests at the same time,
 and kept for 12 hours in the table `player_careers`.
