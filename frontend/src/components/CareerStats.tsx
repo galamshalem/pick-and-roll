@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Career, CareerStats as Stats } from '../api/types';
-import { seasonRows } from '../lib/career';
+import { playedFor, seasonRows } from '../lib/career';
 import { STATS } from '../lib/roster';
 import { StatValue } from './StatValue';
 
@@ -137,7 +137,11 @@ function Seasons({ seasons, label }: { seasons: Stats['seasons']; label: string 
           <tbody>
             {seasonRows(seasons).map(({ line, team, kind }) => (
               <tr key={`${line.season} ${team}`} className={`season-${kind}`}>
-                <th scope="row">{line.season}</th>
+                <th scope="row">
+                  {line.season}
+                  {/* The team column scrolls away; without this the season looks repeated. */}
+                  {kind === 'part' && <small className="played-for"> {playedFor(team)}</small>}
+                </th>
                 <td>{team}</td>
                 {STATS.map(({ key }) => (
                   <td key={key} className="number">

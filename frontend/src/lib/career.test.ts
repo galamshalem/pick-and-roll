@@ -4,6 +4,7 @@ import {
   formatHeight,
   formatPeriods,
   formatWeight,
+  playedFor,
   seasonRows,
   times,
 } from './career';
@@ -48,3 +49,10 @@ it('puts the teams of one season under its whole-season row', () => {
     ['SAC', 'season'],
   ]);
 });
+
+it.each([
+  ['DAL', 'Played in Dallas'],
+  ['LAL', 'Played for the Lakers'],
+  ['LAC', 'Played for the Clippers'],
+  ['XYZ', 'Played for XYZ'],
+])('says where a season with %s was played', (team, text) => expect(playedFor(team)).toBe(text));

@@ -113,8 +113,8 @@ describe('the page', () => {
     expect(rowTexts().slice(0, 5)).toEqual([
       ['2026-27', 'GS', '12.2'],
       ['2025-26', '2 teams', '12.0'],
-      ['2025-26', 'GS', '13.8'],
-      ['2025-26', 'SAC', '10.6'],
+      ['2025-26 Played in Golden State', 'GS', '13.8'],
+      ['2025-26 Played in Sacramento', 'SAC', '10.6'],
       ['2024-25', 'SAC', '9.9'],
     ]);
     expect(screen.getByText('No NBA titles yet.')).toBeInTheDocument();

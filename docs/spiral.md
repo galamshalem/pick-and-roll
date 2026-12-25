@@ -387,6 +387,12 @@ tonight's games" stay, and so do the older notes above that call the page Tonigh
 This was checked at 22:32, with Miami at Boston still being played and three games not started. **Still open:** an upset bonus and a
 Heat Check with real games (both are covered by tests), and an NBA fan's answers to questions 2 and 3.
 
+### Step 2.20: where a traded player played (2026-12-25): done
+
+The owner saw 2024-25 twice for Luka Doncic and took it for a mistake. The rows are his two teams, but the team column slides out of
+view when the table is scrolled. Each team's row now says it under the season, in small letters: "Played for the Lakers", "Played in
+Dallas". Cities are used because they stay right for old seasons, when some teams had another name.
+
 ## Turn 3: leagues and stats (planned)
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends

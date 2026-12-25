@@ -249,3 +249,7 @@ Both were new agents, because the earlier ones could not be continued. They star
 
 - **main agent:** compared the bot's picks, the first result and the owner's points with ESPN and PLAN.md, and ran all the tests. No
   agent was used, and nothing had to be fixed.
+
+## Turn 2, step 2.20: where a traded player played (2026-12-25)
+
+- **main agent:** made this small change itself. No agent was used.

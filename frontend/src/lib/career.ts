@@ -26,6 +26,47 @@ export function times(count: number, name: string): string {
   return count > 1 ? `${count}x ${name}` : name;
 }
 
+/** Cities, because they are right for old seasons too: New Orleans was once the Hornets. */
+const PLACES: Record<string, string> = {
+  ATL: 'Atlanta',
+  BKN: 'Brooklyn',
+  BOS: 'Boston',
+  CHA: 'Charlotte',
+  CHI: 'Chicago',
+  CLE: 'Cleveland',
+  DAL: 'Dallas',
+  DEN: 'Denver',
+  DET: 'Detroit',
+  GS: 'Golden State',
+  HOU: 'Houston',
+  IND: 'Indiana',
+  MEM: 'Memphis',
+  MIA: 'Miami',
+  MIL: 'Milwaukee',
+  MIN: 'Minnesota',
+  NJ: 'New Jersey',
+  NO: 'New Orleans',
+  NY: 'New York',
+  OKC: 'Oklahoma City',
+  ORL: 'Orlando',
+  PHI: 'Philadelphia',
+  PHX: 'Phoenix',
+  POR: 'Portland',
+  SA: 'San Antonio',
+  SAC: 'Sacramento',
+  SEA: 'Seattle',
+  TOR: 'Toronto',
+  UTAH: 'Utah',
+  WSH: 'Washington',
+};
+
+/** "Played in Dallas". The two Los Angeles teams go by name. */
+export function playedFor(team: string): string {
+  if (team === 'LAL') return 'Played for the Lakers';
+  if (team === 'LAC') return 'Played for the Clippers';
+  return PLACES[team] ? `Played in ${PLACES[team]}` : `Played for ${team}`;
+}
+
 export interface SeasonRow {
   line: SeasonLine;
   /** The abbreviation, or how many teams a whole-season row adds up. */
