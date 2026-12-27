@@ -4,7 +4,7 @@ Predict tonight's NBA games, compete with friends, and try to beat the bot. Poin
 
 **Status:** accounts, tonight's games, picks, scoring and team pages work. The bot picks every
 game on game day, if the app is running before tip-off; on the 2025-26 season it got 68.0% right, against 67.0% for always
-picking the better record. Leagues are planned; see [docs/framing.md](docs/framing.md).
+picking the better record. Friends can share a league with a code and compare points in one table; see [docs/framing.md](docs/framing.md).
 
 ## Run it
 

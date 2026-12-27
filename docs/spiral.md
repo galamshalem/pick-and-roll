@@ -436,6 +436,23 @@ can lead with a lower percentage, and the table lets everybody see that.
 - Limits: 50 people in a league, 20 leagues for one person.
 - Not included, because the owner hasn't decided: leaving, renaming or deleting a league, and removing a member.
 
+**Evaluation**
+
+- 604 backend tests, 343 frontend tests and 13 end-to-end tests pass. In the new end-to-end test two people share a league at 320px.
+- Tried on a temporary copy of the real data, with the first 13 real games, the owner's own picks and two invented friends: one who
+  picked the opposite of the owner every time, and one who picked nothing. The leagues' creation dates were moved back in the copy.
+  The expected tables were worked out by hand first, and both matched, with upsets, a shared first place and streaks from before the
+  league.
+- The owner had six correct picks in a row on 26 December, so the Heat Check bonus was seen with real games for the first time.
+- A table for 50 people and a whole season takes about a third of a second.
+
+**What we learned**
+
+- With an equal number of picks the table is easy to read. Whether it feels fair when friends skip games is still open: only real
+  friends can answer that.
+- The Sixth Man led the test table with 98 points from 13 games, against the owner's 88. It picks every game, so somebody who skips
+  days will fall behind it even with a better percentage.
+
 ## Turn 4: online for friends (decided 2026-12-24, planned)
 
 The owner wants friends to play from home, so the app gets its own small server, separate from the owner's other projects. An always-on

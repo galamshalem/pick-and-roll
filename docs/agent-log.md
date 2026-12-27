@@ -265,3 +265,17 @@ Both were new agents, because the earlier ones could not be continued. They star
 - backend-dev: the endpoint, one query, about 6 ms for 530 players; 535 tests.
 - frontend-dev: the search; 314 tests.
 - **Fixed by the main agent:** fast typing lost letters in every search bar, a fault older than this step. No test had typed fast.
+
+## Turn 3, step 3.1: friend leagues (2026-12-27)
+
+- **main agent:** the rules and the contract, committed before the work began; tried both parts together with real games.
+- **backend-dev:** leagues, codes, the table and friends' picks.
+- **frontend-dev:** the league pages, friends' picks on a game's page and the end-to-end test.
+
+Both worked at the same time from the contract.
+
+**Returned**
+
+- backend-dev: five routes and two tables, with limits that also hold when requests arrive together; 604 tests.
+- frontend-dev: the pages; 343 tests, 13 end-to-end tests.
+- Nothing was sent back.
