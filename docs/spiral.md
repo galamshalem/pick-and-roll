@@ -654,6 +654,16 @@ The owner asked to add a picture to a league. This replaces a rule of step 4.2, 
   sees how it will look before saving.
 - **Privacy:** only members can open the picture. A phone photo can hold the place where it was taken, so the picture is made small in the
   browser before sending, and the server makes a new file from it and keeps nothing else.
-- **Safety:** the server decides by reading the picture, not by the file's name, and refuses more than 2 MB or 40 million pixels.
+- **Safety:** the server decides by reading the picture, not by the file's name, and refuses more than 2 MB or 12 million pixels.
 - **Kept in the database,** in a table of its own, so that one backup holds everything. It goes when the league is deleted.
 - The app doesn't check what is in a picture. The manager is responsible for it, and it is seen by at most 20 people who know each other.
+
+**4.6 A picture for a league (2026-12-27): done.** 794 backend, 426 frontend and 13 end-to-end tests pass, and the smoke test. In the packaged
+app, with 512 MB of memory for the backend, a phone-sized photo with a hidden location was added: the saved picture had none.
+The friend saw it in the list and on the page, somebody outside the league got a 404, and ten large pictures at once used less than
+300 MB in all. Not tried on a real phone.
+
+| We learned | Change |
+|---|---|
+| One WebP of 40 million pixels, a file of 345 KB, stopped a backend with 512 MB of memory | The limit is 12 million. It doesn't affect people, because the page makes a photo small before sending |
+| A JPEG can hold thousands of scans that keep the server busy for minutes | More than 100 scans are refused |

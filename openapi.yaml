@@ -419,7 +419,7 @@ paths:
         "403": { $ref: "#/components/responses/NotManager" }
         "404": { $ref: "#/components/responses/NotFound" }
         "413":
-          description: Code is `picture_too_large`; more than 2 MB, or more than 40 million pixels
+          description: Code is `picture_too_large`; more than 2 MB, or more than 12 million pixels
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }

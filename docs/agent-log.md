@@ -359,3 +359,15 @@ Both worked at the same time from the contract.
 ## Turn 4, step 4.5: a league counts every pick (2026-12-27)
 
 - **main agent:** the changed rule after the owner's request, with the small changes in the contract, the backend, the page and their tests.
+
+## Turn 4, step 4.6: a picture for a league (2026-12-27)
+
+- **main agent:** the rules after the owner's request, the contract, and a try in the packaged app with little memory.
+- **backend-dev:** reading, cleaning, saving and serving the picture.
+- **frontend-dev:** adding, changing and removing it, with a preview.
+
+**Returned**
+
+- backend-dev: the routes; 84 new tests. It tried its own limit and found that one allowed file could stop a small server.
+- frontend-dev: the screens; 15 new tests. The security rules of the pages didn't have to be loosened.
+- **Fixed by the main agent:** the limit, from 40 to 12 million pixels, in the contract, the code and the tests.
