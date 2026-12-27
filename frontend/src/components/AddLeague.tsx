@@ -12,7 +12,7 @@ const CHOICES: [Choice, string][] = [
   ['join', 'Join a league'],
 ];
 
-/** The round + in the corner, and the window it opens. */
+/** The round +, and the window it opens. */
 export function AddLeague({ onDone }: { onDone: (league: League) => void }) {
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);

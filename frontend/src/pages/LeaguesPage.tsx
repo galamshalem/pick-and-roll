@@ -44,8 +44,13 @@ export function LeaguesPage() {
       <title>Leagues | Pick & Roll</title>
       <div className="hero">
         <WayBack />
-        <h1>Leagues</h1>
-        <p className="hero-date">Your picks against your friends' and the Sixth Man's.</p>
+        <div className="hero-add">
+          <div>
+            <h1>Leagues</h1>
+            <p className="hero-date">Your picks against your friends' and the Sixth Man's.</p>
+          </div>
+          <AddLeague onDone={open} />
+        </div>
       </div>
 
       {message !== null && (
@@ -73,8 +78,8 @@ export function LeaguesPage() {
               one with the most points leads.
             </p>
             <p>
-              Press <b>+</b> in the corner to create one and send its code to your friends, or to
-              join with a code you got.
+              Press <b>+</b> above to create one and send its code to your friends, or to join with
+              a code you got.
             </p>
           </section>
         )}
@@ -96,7 +101,6 @@ export function LeaguesPage() {
           </ul>
         )}
       </div>
-      <AddLeague onDone={open} />
     </>
   );
 }

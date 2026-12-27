@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, signUp, test } from './helpers.ts';
 
 const LEAGUE = 'Friends who really like basketball a lot, season 1'; // 50 characters
@@ -129,19 +129,22 @@ test('two friends share a league and see the same table', async ({ page, otherBr
   });
 });
 
-/** The + is in the corner, and at the end of the page it covers neither the list nor the footer. */
+/** The + is in the bottom right corner of the green box, and covers none of the words in it. */
 async function expectCorner(page: Page) {
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const plus = (await page.getByRole('button', { name: PLUS }).boundingBox())!;
+  await page.evaluate(() => document.fonts.ready);
+  const boxOf = async (one: Locator) => (await one.boundingBox())!;
+  const hero = await boxOf(page.locator('.hero'));
+  const plus = await boxOf(page.getByRole('button', { name: PLUS }));
   expect(plus.width).toBeGreaterThanOrEqual(56);
   expect(plus.height).toBeGreaterThanOrEqual(56);
-  const { width, height } = page.viewportSize()!;
-  expect(width - plus.x - plus.width).toBeCloseTo(16, 0);
-  expect(height - plus.y - plus.height).toBeCloseTo(16, 0);
-  for (const above of [page.locator('.leagues'), page.locator('.footer p')]) {
-    const box = (await above.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(plus.y);
+  const right = hero.x + hero.width - plus.x - plus.width;
+  const bottom = hero.y + hero.height - plus.y - plus.height;
+  for (const space of [right, bottom]) {
+    expect(space).toBeGreaterThan(8);
+    expect(space).toBeLessThan(36);
   }
+  const words = await boxOf(page.locator('.hero-add > div'));
+  expect(words.x + words.width).toBeLessThanOrEqual(plus.x);
 }
 
 async function expectNoOverflow(page: Page) {

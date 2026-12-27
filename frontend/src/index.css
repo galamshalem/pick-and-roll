@@ -2065,13 +2065,21 @@ fieldset:disabled .team-choice {
   border: 3px solid #fff;
 }
 
-/* The + stays in the corner, and at the end of the page there is room for it under everything. */
+/* The + is in the bottom right corner of the green box, beside the title. */
+.hero-add {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.hero-add > div {
+  min-width: 0;
+}
+
 .add-league {
-  position: fixed;
-  z-index: 1;
-  right: calc(1rem + env(safe-area-inset-right));
-  bottom: calc(1rem + env(safe-area-inset-bottom));
   display: grid;
+  flex: none;
   place-items: center;
   width: var(--add-size);
   height: var(--add-size);
@@ -2092,7 +2100,6 @@ fieldset:disabled .team-choice {
   transform: translateY(1px);
 }
 
-/* It can lie on wood, white or green, so its focus has a light and a dark ring. */
 .add-league:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 0;
@@ -2106,10 +2113,6 @@ fieldset:disabled .team-choice {
   stroke: currentcolor;
   stroke-linecap: round;
   stroke-width: 2.6;
-}
-
-#root:has(.add-league) .footer {
-  padding-bottom: calc(var(--add-size) + 2rem + env(safe-area-inset-bottom));
 }
 
 .add-title {

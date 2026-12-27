@@ -68,7 +68,7 @@ describe('my leagues', () => {
       await screen.findByRole('heading', { name: "You aren't in a league yet" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/A league is a table for you and your friends/)).toBeInTheDocument();
-    expect(screen.getByText(/in the corner to create one/)).toHaveTextContent('Press +');
+    expect(screen.getByText(/above to create one/)).toHaveTextContent('Press +');
     expect(screen.queryByRole('list', { name: 'My leagues' })).not.toBeInTheDocument();
   });
 
