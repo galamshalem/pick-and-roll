@@ -325,6 +325,7 @@ class LeagueRead(BaseModel):
     member_count: Annotated[int, Field(ge=1)]
     is_manager: bool
     created_at: datetime
+    picture_url: str | None
 
 
 class PickRecord(BaseModel):

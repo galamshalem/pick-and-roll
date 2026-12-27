@@ -90,6 +90,7 @@ def test_create(client):
         "member_count": 1,
         "is_manager": True,
         "created_at": NOW_TEXT,
+        "picture_url": None,
     }
 
 

@@ -47,7 +47,7 @@ def test_old_account_after_the_upgrade(old_path, settings, clock):
 
 def test_old_account_can_play_in_a_league(old_path, settings, clock):
     """The database is from before leagues, too."""
-    tables = "SELECT name FROM sqlite_schema WHERE name IN ('leagues', 'league_members')"
+    tables = "SELECT name FROM sqlite_schema WHERE name LIKE 'league%'"
     assert read(old_path, tables) == []
     pick = read(old_path, "SELECT * FROM picks")
     with ContractClient(create_app(settings, clock)) as client:

@@ -57,7 +57,9 @@ def check_response(response: httpx.Response) -> None:
     if content is None:
         assert response.content == b""
         return
-    assert response.headers["content-type"] == "application/json"
+    assert response.headers["content-type"] in content
+    if "image/webp" in content:
+        return
     schema = {
         **_forbid_extra_fields(content["application/json"]["schema"]),
         "components": _STRICT_COMPONENTS,

@@ -6,14 +6,17 @@ from collections import defaultdict
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import delete, exists, func, or_, select
+from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session, lazyload
 
 from app.auth import ClockDep, CurrentUser, Db
 from app.errors import ApiError, documented
 from app.games import game_or_404, has_started
-from app.models import Forecast, Game, League, LeagueMember, Pick, User
+from app.models import Forecast, Game, League, LeagueMember, LeaguePicture, Pick, User
+from app.pictures import read_picture
 from app.schemas import (
     JoinLeague,
     LeagueName,
@@ -45,7 +48,10 @@ def _member_ids(db: Session, league_id: int) -> list[int]:
     )
 
 
-def _read(league: League, member_count: int, is_manager: bool) -> LeagueRead:
+def _read(
+    league: League, member_count: int, is_manager: bool, picture_version: str | None
+) -> LeagueRead:
+    picture = f"/api/leagues/{league.id}/picture?v={picture_version}"
     return LeagueRead(
         id=league.id,
         name=league.name,
@@ -53,12 +59,18 @@ def _read(league: League, member_count: int, is_manager: bool) -> LeagueRead:
         member_count=member_count,
         is_manager=is_manager,
         created_at=league.created_at,
+        picture_url=picture if picture_version else None,
     )
+
+
+def _picture_version(db: Session, league_id: int) -> str | None:
+    return db.scalar(select(LeaguePicture.version).where(LeaguePicture.league_id == league_id))
 
 
 def _read_as(db: Session, league: League, user: User) -> LeagueRead:
     member_ids = _member_ids(db, league.id)
-    return _read(league, len(member_ids), member_ids[0] == user.id)
+    version = _picture_version(db, league.id)
+    return _read(league, len(member_ids), member_ids[0] == user.id, version)
 
 
 def _not_found() -> ApiError:
@@ -122,8 +134,14 @@ def list_my_leagues(user: CurrentUser, db: Db) -> list[LeagueRead]:
         .limit(1)
         .scalar_subquery()
     )
+    version = (
+        select(LeaguePicture.version)
+        .where(LeaguePicture.league_id == League.id)
+        .correlate(League)
+        .scalar_subquery()
+    )
     rows = db.execute(
-        select(League, count, manager_id == user.id)
+        select(League, count, manager_id == user.id, version)
         .where(League.id.in_(select(LeagueMember.league_id).where(LeagueMember.user_id == user.id)))
         .order_by(League.created_at.desc(), League.id.desc())
     )
@@ -139,7 +157,7 @@ def create_league(new: LeagueName, user: CurrentUser, db: Db, clock: ClockDep) -
     db.flush()  # gives it an id
     _add_member(db, league, user, now)
     db.commit()
-    return _read(league, 1, is_manager=True)
+    return _read(league, 1, is_manager=True, picture_version=None)
 
 
 @router.post("/join", responses=documented(404, 409))
@@ -171,6 +189,7 @@ def _managed_league(league_id: str, user: User, db: Session) -> League:
 
 
 def _delete(db: Session, league_id: int) -> None:
+    db.execute(delete(LeaguePicture).where(LeaguePicture.league_id == league_id))
     db.execute(delete(LeagueMember).where(LeagueMember.league_id == league_id))
     db.execute(delete(League).where(League.id == league_id))
 
@@ -206,6 +225,75 @@ def leave_league(league_id: str, user: CurrentUser, db: Db) -> None:
             )
         )
     db.commit()
+
+
+# The picture
+
+PICTURE_BODY = {
+    "required": True,
+    "content": {
+        f"image/{kind}": {"schema": {"type": "string", "format": "binary"}}
+        for kind in ("jpeg", "png", "webp")
+    },
+}
+
+
+@router.get(
+    "/{league_id}/picture",
+    response_class=Response,
+    responses={200: {"content": {"image/webp": {}}}, **documented(404)},
+)
+def get_picture(league: MyLeague, request: Request, db: Db) -> Response:
+    saved = db.get(LeaguePicture, league.id)
+    if saved is None:
+        raise ApiError(404, "not_found", "This league has no picture.")
+    # An address with a version never shows another picture. Only the member's own browser may keep
+    # it, and not a cache that others use too.
+    current = request.query_params.get("v") == saved.version
+    keep = "private, max-age=31536000, immutable" if current else "private, no-cache"
+    headers = {"Cache-Control": keep, "X-Content-Type-Options": "nosniff"}
+    return Response(saved.picture, media_type="image/webp", headers=headers)
+
+
+def _manages(league_id: str, user: CurrentUser, db: Db) -> None:
+    """Refuse others before reading what they send."""
+    _managed_league(league_id, user, db)
+    db.close()  # gives the connection back, because an upload can be slow
+
+
+def _save_picture(db: Session, league_id: str, user: User, picture: bytes) -> LeagueRead:
+    _lock(db)
+    league = _managed_league(league_id, user, db)  # again: that was before the upload
+    new = {"version": secrets.token_hex(8), "picture": picture}
+    db.execute(
+        insert(LeaguePicture)
+        .values(league_id=league.id, **new)
+        .on_conflict_do_update(index_elements=[LeaguePicture.league_id], set_=new)
+    )
+    result = _read_as(db, league, user)
+    db.commit()
+    return result
+
+
+@router.put(
+    "/{league_id}/picture",
+    dependencies=[Depends(_manages)],
+    responses=documented(400, 403, 404, 413),
+    openapi_extra={"requestBody": PICTURE_BODY},
+)
+async def set_picture(league_id: str, request: Request, user: CurrentUser, db: Db) -> LeagueRead:
+    picture = await read_picture(request)
+    return await run_in_threadpool(_save_picture, db, league_id, user, picture)
+
+
+@router.delete("/{league_id}/picture", responses=documented(403, 404))
+def delete_picture(league_id: str, user: CurrentUser, db: Db) -> LeagueRead:
+    _lock(db)
+    league = _managed_league(league_id, user, db)
+    db.execute(delete(LeaguePicture).where(LeaguePicture.league_id == league.id))
+    result = _read_as(db, league, user)
+    db.commit()
+    return result
 
 
 # The table
@@ -272,7 +360,12 @@ def get_standings(league: MyLeague, user: CurrentUser, db: Db) -> Standings:
     )
     points = [entry[3].points for entry in entries]
     return Standings(
-        league=_read(league, len(members), members[0].id == user.id),
+        league=_read(
+            league,
+            len(members),
+            members[0].id == user.id,
+            _picture_version(db, league.id),
+        ),
         rows=[
             StandingRow(
                 rank=points.index(record.points) + 1,  # equal points share the first one's place

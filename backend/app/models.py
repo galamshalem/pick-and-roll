@@ -4,7 +4,15 @@ from datetime import date as Date
 from datetime import datetime
 from typing import Any, Literal
 
-from sqlalchemy import JSON, CheckConstraint, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base, UtcDateTime
@@ -128,7 +136,6 @@ class League(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(50))
     invite_code: Mapped[str] = mapped_column(String(8), unique=True)
-    # The table counts games that tip off after this.
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
 
 
@@ -143,6 +150,17 @@ class LeagueMember(Base):
     )
     # The earliest member manages the league.
     joined_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+
+class LeaguePicture(Base):
+    __tablename__ = "league_pictures"
+
+    league_id: Mapped[int] = mapped_column(
+        ForeignKey("leagues.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Random, and new for every picture. Before the picture, so SQLite can read it without that.
+    version: Mapped[str] = mapped_column(String(16))
+    picture: Mapped[bytes] = mapped_column(LargeBinary)  # WebP
 
 
 class Meta(Base):
