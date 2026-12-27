@@ -254,13 +254,8 @@ def get_standings(league: MyLeague, user: CurrentUser, db: Db) -> Standings:
     by_member, bot = _choices(db, members)
 
     def record(choices: list[Choice]) -> PickRecord:
-        # All picks are scored, for the streaks. Only then the games from before the league go.
-        scored = score_picks(choices)
-        return pick_record(
-            scored[choice.game_id]
-            for choice in choices
-            if choice.game.tipoff_at > league.created_at
-        )
+        # Every pick counts, also from before the league, so it's the same total as in My picks.
+        return pick_record(score_picks(choices).values())
 
     entries = [
         (member.username, False, member.id == user.id, record(by_member[member.id]))

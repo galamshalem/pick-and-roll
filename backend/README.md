@@ -117,8 +117,8 @@ and kept for 12 hours in the table `player_careers`.
 `app/leagues.py`. Anyone can create a league and gets an invite code. The rules are in `docs/spiral.md`, steps 3.1
 and 3.3.
 
-- **Table:** all of a member's picks are scored first, so streaks and points are the same as in My picks. Only then are
-  the games left out that tipped off before the league was created. A postponed game counts by its new tip-off.
+- **Table:** all of a member's picks are scored first, so streaks and points are the same as in My picks. Picks from
+  before the league, or before somebody joined it, count too.
 - **The Sixth Man** picks every game it has a forecast for, and is scored by the same code.
 - **Friends' picks** follow the same rule as the bot's forecast (`has_started` in `app/games.py`). Before that the answer
   is 409 `not_started`, also for a postponed or cancelled game.
