@@ -108,6 +108,16 @@ their seasons. The first visit to each takes a few seconds, as with the real sou
 | Pavel Zima         | `/players/GS-10` | A career that can't be fetched                                                |
 | Desmond Bright     | `/players/GS-11` | A rookie without a game                                                       |
 
+`demo` is in two leagues (`/leagues`), with friends whose picks are made up in `mock/leagues.ts`:
+
+| League                                             | Address      | Shows                                                     |
+| -------------------------------------------------- | ------------ | --------------------------------------------------------- |
+| Friday night hoops                                 | `/leagues/1` | A full table. Its code is `FRDAYHPS`                      |
+| The Very Serious Office Championship of Winter 26! | `/leagues/2` | A name of 50 characters, and no game that has counted yet |
+
+The code `PACKED22` belongs to a full league, and any other code to none. Friends' picks are on the pages of games
+that have started, such as `/games/t-correct`. Nobody else picked Bulls vs Bucks, `/games/t-live`.
+
 The page about the bot (`/bot`) starts with a report where the bot wins. To see another one, open one of
 these addresses in the browser and go back to the page. Every number is made up.
 
@@ -138,6 +148,8 @@ these addresses in the browser and go back to the page. Every number is made up.
   columns at a time, chosen in a select; from 1024px every column is visible
 - `src/lib/wayBack.ts` and `src/components/WayBack.tsx` are the arrow buttons. A page has one: back to the game or team
   it was opened from, from a game to its box on its own day, from a team to all teams, and otherwise to Vote (`TonightPage`, the current game day)
+- `src/pages/LeaguesPage.tsx` and `LeaguePage.tsx` are the leagues. The server ranks the table. `src/components/FriendsPicks.tsx`
+  asks who picked what only when a game has started, because the server refuses before
 - `src/lib/botReport.ts` turns the bot's results into words. It never assumes that the bot won
 - `src/test/harness.tsx` runs the whole app against the mock, at a fixed time and time zone
 

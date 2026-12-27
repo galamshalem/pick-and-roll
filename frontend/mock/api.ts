@@ -4,10 +4,12 @@
 import type {
   BotForecast,
   Game,
+  League,
   Pick,
   Points,
   Registration,
   Side,
+  StandingRow,
   Team,
   TeamStanding,
   TeamSummary,
@@ -15,6 +17,7 @@ import type {
 } from '../src/api/types';
 import { BOT_REPORTS, isBotCase, type BotCase } from './botReports.ts';
 import { careerOf } from './careers.ts';
+import { DEMO_LEAGUES, friendPick, FRIENDS, FULL_CODE, inviteCode } from './leagues.ts';
 import { rosterOf } from './rosters.ts';
 
 export interface MockRequest {
@@ -73,6 +76,14 @@ interface Account {
   picks: Map<string, StoredPick>;
 }
 
+interface MockLeague {
+  id: number;
+  name: string;
+  invite_code: string;
+  createdAt: number;
+  members: Account[];
+}
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
@@ -125,6 +136,143 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     if (game.demoPick) {
       demo.picks.set(game.id, { side: game.demoPick, lockedAt: game.tipoff - 2 * HOUR });
     }
+  }
+
+  const leagues: MockLeague[] = [];
+  const friends = FRIENDS.map((username, friend) => {
+    const email = `friend-${friend}@pick-and-roll.test`;
+    const account = addAccount(
+      { email, username, password: 'friend-of-demo' },
+      now() - 90 * 24 * HOUR,
+    );
+    games.forEach((game, index) => {
+      const side = friendPick(friend, game.id, index);
+      if (side) account.picks.set(game.id, { side, lockedAt: game.tipoff - HOUR });
+    });
+    return account;
+  });
+  for (const { name, invite_code, daysAgo, friends: members } of DEMO_LEAGUES) {
+    const createdAt = now() - daysAgo * 24 * HOUR;
+    addLeague(name, [demo, ...members.map((friend) => friends[friend]!)], createdAt, invite_code);
+  }
+
+  function addLeague(
+    name: string,
+    members: Account[],
+    createdAt = now(),
+    invite_code = inviteCode(leagues.length),
+  ): MockLeague {
+    const league = { id: leagues.length + 1, name, invite_code, createdAt, members };
+    leagues.push(league);
+    return league;
+  }
+
+  function leagueView({ id, name, invite_code, createdAt, members }: MockLeague): League {
+    const created_at = new Date(createdAt).toISOString();
+    return { id, name, invite_code, member_count: members.length, created_at };
+  }
+
+  /** Finished games that tipped off after the league was created. */
+  function standingsOf(league: MockLeague, me: Account): StandingRow[] {
+    // The bot as somebody who picks every game it has a forecast for.
+    const bot: Account = { user: me.user, password: '', picks: new Map() };
+    for (const game of games) {
+      if (game.forecast) bot.picks.set(game.id, { side: game.forecast.side, lockedAt: 0 });
+    }
+    const rows = [...league.members, bot].map((member) => {
+      const picks = games
+        .filter((game) => game.tipoff > league.createdAt && member.picks.has(game.id))
+        .map((game) => pickView(game, member.picks.get(game.id)!, member));
+      const correct = picks.filter(({ result }) => result === 'correct').length;
+      const wrong = picks.filter(({ result }) => result === 'wrong').length;
+      return {
+        username: member === bot ? 'Sixth Man' : member.user.username,
+        is_bot: member === bot,
+        is_me: member === me,
+        record: {
+          correct,
+          wrong,
+          points: picks.reduce((sum, pick) => sum + (pick.points?.total ?? 0), 0),
+          accuracy: correct + wrong === 0 ? null : correct / (correct + wrong),
+        },
+      };
+    });
+    return rows
+      .map((row) => ({
+        rank: 1 + rows.filter(({ record }) => record.points > row.record.points).length,
+        ...row,
+      }))
+      .sort(
+        (a, b) =>
+          a.rank - b.rank ||
+          (b.record.accuracy ?? -1) - (a.record.accuracy ?? -1) ||
+          a.username.localeCompare(b.username),
+      );
+  }
+
+  function handleLeagues(
+    method: string,
+    pathname: string,
+    body: unknown,
+    account: Account,
+  ): MockResponse | null {
+    const mine = leagues.filter(({ members }) => members.includes(account));
+    const tooMany = () =>
+      failure(409, 'too_many_leagues', 'You can be in 20 leagues at the same time.');
+    const field = (name: string, most: number): string | MockResponse => {
+      const value = ((body ?? {}) as Record<string, unknown>)[name];
+      const text = typeof value === 'string' ? value.trim() : '';
+      if (text !== '' && [...text].length <= most) return text;
+      const detail = [issue(name, `String should have between 1 and ${most} characters`)];
+      return { status: 422, body: { detail } };
+    };
+
+    if (pathname === '/leagues' && method === 'GET') {
+      return { status: 200, body: mine.toReversed().map(leagueView) };
+    }
+    if (pathname === '/leagues' && method === 'POST') {
+      const name = field('name', 50);
+      if (typeof name !== 'string') return name;
+      if (mine.length >= 20) return tooMany();
+      return { status: 201, body: leagueView(addLeague(name, [account])) };
+    }
+    if (pathname === '/leagues/join' && method === 'POST') {
+      const text = field('invite_code', 20);
+      if (typeof text !== 'string') return text;
+      const code = text.toUpperCase().replace(/[\s-]/g, '');
+      if (code === FULL_CODE) return failure(409, 'league_full', 'This league is full.');
+      const league = leagues.find(({ invite_code }) => invite_code === code);
+      if (!league) return failure(404, 'not_found', 'No league has that code.');
+      if (!league.members.includes(account)) {
+        if (mine.length >= 20) return tooMany();
+        league.members.push(account);
+      }
+      return { status: 200, body: leagueView(league) };
+    }
+
+    const [, id, rest = ''] = /^\/leagues\/([^/]+)\/(.+)$/.exec(pathname) ?? [];
+    if (id === undefined || method !== 'GET') return null;
+    if (!/^\d+$/.test(id)) {
+      return { status: 422, body: { detail: [issue('league_id', 'Input should be an integer')] } };
+    }
+    const league = mine.find((one) => one.id === Number(id));
+    if (!league) return failure(404, 'not_found', 'That league does not exist.');
+    if (rest === 'standings') {
+      const rows = standingsOf(league, account);
+      return { status: 200, body: { league: leagueView(league), rows } };
+    }
+    const gameId = /^games\/([^/]+)\/picks$/.exec(rest)?.[1];
+    if (gameId === undefined) return null;
+    const game = games.find((one) => one.id === decodeURIComponent(gameId));
+    if (!game) return failure(404, 'not_found', 'That game does not exist.');
+    if (game.offCourt || now() < game.tipoff) {
+      return failure(409, 'not_started', 'Friends’ picks are shown once the game starts.');
+    }
+    const picks = league.members
+      .filter(({ picks }) => picks.has(game.id))
+      .map(({ user, picks }) => ({ username: user.username, side: picks.get(game.id)!.side }))
+      .sort((a, b) => a.username.localeCompare(b.username));
+    return { status: 200, body: picks };
   }
 
   function addAccount(
@@ -363,6 +511,9 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       const body = { ...rest, team: teamSummary(abbreviation), career, career_updated_at };
       return { status: 200, body };
     }
+
+    const answer = handleLeagues(method, pathname, body, account);
+    if (answer) return answer;
 
     const match = /^\/games\/([^/]+)(\/pick)?$/.exec(pathname);
     const isPick = match?.[2] !== undefined;

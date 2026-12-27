@@ -26,6 +26,12 @@ export type ValidationErrorBody = Schemas['ValidationError'];
 
 export type BotReport = Schemas['BotReport'];
 
+export type League = Schemas['League'];
+export type StandingRow = Schemas['StandingRow'];
+export type Standings = operations['getStandings']['responses'][200]['content']['application/json'];
+export type LeaguePick =
+  operations['listLeaguePicks']['responses'][200]['content']['application/json'][number];
+
 export type Credentials = operations['login']['requestBody']['content']['application/json'];
 export type Registration = operations['register']['requestBody']['content']['application/json'];
 export type PasswordChange =

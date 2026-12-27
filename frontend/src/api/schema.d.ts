@@ -303,6 +303,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Points from games that tipped off after the league was created */
         get: operations["getStandings"];
         put?: never;
         post?: never;
@@ -680,6 +681,7 @@ export interface components {
         League: {
             id: number;
             name: string;
+            /** @description Without 0, O, 1, I and L, which look alike */
             invite_code: string;
             /** @description People only */
             member_count: number;
@@ -687,7 +689,7 @@ export interface components {
             created_at: string;
         };
         StandingRow: {
-            /** @description Equal points share a rank */
+            /** @description By points. Equal points share a rank (1, 1, 3), and are listed by accuracy, then username */
             rank: number;
             /** @description The bot is "Sixth Man" */
             username: string;
@@ -1163,7 +1165,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Leagues I belong to */
+            /** @description Leagues I belong to, newest first */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1185,6 +1187,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description Counted without spaces at the start and end */
                     name: string;
                 };
             };
@@ -1200,6 +1203,15 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            /** @description Code is `too_many_leagues`; one person can be in 20 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             422: components["responses"]["Invalid"];
         };
     };
@@ -1213,6 +1225,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description Capitals, spaces and hyphens don't matter */
                     invite_code: string;
                 };
             };
@@ -1229,6 +1242,15 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            /** @description Code is `league_full` (50 people) or `too_many_leagues` (one person can be in 20) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             422: components["responses"]["Invalid"];
         };
     };
@@ -1271,7 +1293,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Members who picked this game */
+            /** @description Members who picked this game, me included, by username. The bot is not in this list */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1285,7 +1307,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            /** @description Code is `not_started` */
+            /** @description Code is `not_started`; also for a postponed or cancelled game */
             409: {
                 headers: {
                     [name: string]: unknown;

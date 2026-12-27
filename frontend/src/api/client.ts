@@ -6,12 +6,15 @@ import type {
   Game,
   GameDay,
   Health,
+  League,
+  LeaguePick,
   PasswordChange,
   PicksPage,
   PlayerPage,
   PlayerSummary,
   Registration,
   Side,
+  Standings,
   TeamPage,
   TeamStanding,
   TeamSummary,
@@ -134,6 +137,31 @@ export function getPlayer(playerId: string, signal?: AbortSignal): Promise<Playe
 
 export function getBotReport(signal?: AbortSignal): Promise<BotReport> {
   return request('/bot/report', { signal });
+}
+
+export function listMyLeagues(signal?: AbortSignal): Promise<League[]> {
+  return request('/leagues', { signal });
+}
+
+export function createLeague(name: string): Promise<League> {
+  return request('/leagues', { method: 'POST', body: { name } });
+}
+
+export function joinLeague(inviteCode: string): Promise<League> {
+  return request('/leagues/join', { method: 'POST', body: { invite_code: inviteCode } });
+}
+
+export function getStandings(leagueId: string, signal?: AbortSignal): Promise<Standings> {
+  return request(`/leagues/${encodeURIComponent(leagueId)}/standings`, { signal });
+}
+
+/** Only for a game that has started: before that the server refuses. */
+export function listLeaguePicks(
+  leagueId: number,
+  gameId: string,
+  signal?: AbortSignal,
+): Promise<LeaguePick[]> {
+  return request(`/leagues/${leagueId}/games/${encodeURIComponent(gameId)}/picks`, { signal });
 }
 
 export function listMyPicks(

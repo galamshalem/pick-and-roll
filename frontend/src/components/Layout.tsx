@@ -61,6 +61,7 @@ export function Layout() {
             </NavLink>
             <NavLink to="/teams">Teams</NavLink>
             <NavLink to="/picks">My picks</NavLink>
+            <NavLink to="/leagues">Leagues</NavLink>
           </nav>
           <div className="account">
             <NavLink to="/account" aria-label={`My account: ${user?.username}`}>

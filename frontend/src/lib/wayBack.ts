@@ -50,6 +50,14 @@ export function fromGame(game: Game): { state: WayBackState } {
   return { state: { fromGame: { path: gamePath(game), label } } };
 }
 
+export function leagueAnchor(leagueId: number): string {
+  return `league-${leagueId}`;
+}
+
+export function leaguePath(leagueId: number): string {
+  return `/leagues/${leagueId}`;
+}
+
 export function playerAnchor(playerId: string): string {
   return `player-${playerId}`;
 }

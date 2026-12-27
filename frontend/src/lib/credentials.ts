@@ -44,6 +44,6 @@ function passwordProblem(password: string): string | undefined {
 }
 
 /** Counts characters the way the server does, so an emoji is one. */
-function lengthOf(text: string): number {
+export function lengthOf(text: string): number {
   return [...text].length;
 }
