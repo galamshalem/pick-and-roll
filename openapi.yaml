@@ -245,10 +245,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [total, points, games]
+                required: [total, points, sources, games]
                 properties:
                   total: { type: integer, minimum: 0, description: All my picks, not only this page }
                   points: { type: integer, minimum: 0, description: 'Points from all my picks, not only this page' }
+                  sources: { $ref: "#/components/schemas/PointSources" }
                   games:
                     type: array
                     items: { $ref: "#/components/schemas/Game" }
@@ -831,7 +832,7 @@ components:
             - type: "null"
     Pick:
       type: object
-      required: [side, locked_at, result, points]
+      required: [side, locked_at, result, points, streak, points_after]
       properties:
         side: { $ref: "#/components/schemas/Side" }
         locked_at: { type: string, format: date-time }
@@ -843,6 +844,28 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Points"
             - type: "null"
+        streak:
+          type: [integer, "null"]
+          minimum: 0
+          description: My correct picks in a row up to and including this one; 0 after a wrong pick. A void pick changes nothing. Null while the result is pending
+        points_after:
+          type: [integer, "null"]
+          minimum: 0
+          description: My total after this pick, counting my finished picks in the order of tip-off, then game id. Null while the result is pending
+    PointSources:
+      type: object
+      description: Where the points of all my picks came from. The three amounts add up to `points`
+      required: [correct_picks, upsets, heat_checks]
+      properties:
+        correct_picks: { $ref: "#/components/schemas/PointSource" }
+        upsets: { $ref: "#/components/schemas/PointSource" }
+        heat_checks: { $ref: "#/components/schemas/PointSource" }
+    PointSource:
+      type: object
+      required: [count, points]
+      properties:
+        count: { type: integer, minimum: 0, description: How many picks earned it }
+        points: { type: integer, minimum: 0 }
     Points:
       type: object
       required: [base, upset, heat_check, total]

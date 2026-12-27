@@ -583,3 +583,16 @@ The owner looked at the Leagues page and asked for changes. Two large forms took
 
 **The + moved (2026-12-27).** The owner tried it and wanted the + in the bottom right corner of the green box with the title, not of the
 screen. It now scrolls away with the box, and no longer floats over the list or needs a taller footer.
+
+### Step 4.3: where my points came from (decided 2026-12-27, before building)
+
+The owner asked for a detailed list in My picks of how the points were earned. The page showed the total, and small words beside a pick
+with a bonus.
+
+- **A summary at the top, "How you got your points":** correct picks, upset bonuses and Heat Checks, each with how many times,
+  how much each is worth and what it added, and the total. A kind that hasn't happened yet stays in the list with 0, because it shows
+  what else can be earned.
+- **Every finished pick shows its own sum,** like a bank statement: "Correct pick +10", "Heat Check +2, 4 in a row", and "Total 24"
+  after that game. A wrong pick says 0 and why there is no bonus: the streak starts again.
+- **The server works all of it out,** from the same code as the points, so the list can never disagree with the total.
+- Waiting picks have no sum yet, and a cancelled game says that it changed nothing.
