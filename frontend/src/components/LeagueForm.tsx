@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ApiError, describeError, ValidationError } from '../api/errors';
 import type { League } from '../api/types';
+import { MOST_LEAGUES, MOST_PEOPLE } from '../lib/leagueLimits';
 import { Field } from './Field';
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
   onDone: (league: League) => void;
   /** Said after saving, for a form that stays on the page. */
   done?: string;
+  onSending?: (isSending: boolean) => void;
   /** True when the page itself deals with this error. */
   onProblem?: (error: unknown) => boolean;
 }
@@ -48,6 +50,7 @@ export function LeagueForm(props: Props) {
       return;
     }
     setSaving(true);
+    props.onSending?.(true);
     try {
       const league = await send(text);
       props.onDone(league);
@@ -60,6 +63,7 @@ export function LeagueForm(props: Props) {
       else setProblem(explain(error));
     } finally {
       setSaving(false);
+      props.onSending?.(false);
     }
   }
 
@@ -103,10 +107,10 @@ function wrongValue(error: unknown, name: Props['name']): string | undefined {
 
 function explain(error: unknown): string {
   if (error instanceof ApiError && error.code === 'league_full') {
-    return 'This league is full. A league has room for 50 people.';
+    return `This league is full. A league has room for ${MOST_PEOPLE} people.`;
   }
   if (error instanceof ApiError && error.code === 'too_many_leagues') {
-    return "You are in 20 leagues already, and that's the most one person can have.";
+    return `You are in ${MOST_LEAGUES} leagues already, and that's the most one person can have.`;
   }
   return describeError(error);
 }

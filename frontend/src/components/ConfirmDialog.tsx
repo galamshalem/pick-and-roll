@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
+import { Modal } from './Modal';
 
 interface Props {
   title: string;
@@ -23,12 +24,6 @@ export function ConfirmDialog(props: Props) {
   const [sending, setSending] = useState(false);
   const id = useId();
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
-    cancelRef.current?.focus();
-  }, []);
-
   async function handleConfirm() {
     if (sending) return;
     setProblem(undefined);
@@ -38,16 +33,13 @@ export function ConfirmDialog(props: Props) {
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="confirm"
+    <Modal
+      dialogRef={dialogRef}
+      focusRef={cancelRef}
+      isSending={sending}
       role="alertdialog"
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-text`}
-      // Escape. Once it is sent, closing would hide the outcome.
-      onCancel={(event) => {
-        if (sending) event.preventDefault();
-      }}
       onClose={onCancel}
     >
       <h2 id={`${id}-title`}>{title}</h2>
@@ -82,7 +74,7 @@ export function ConfirmDialog(props: Props) {
           {sending ? busy : confirm}
         </button>
       </div>
-    </dialog>
+    </Modal>
   );
 }
 

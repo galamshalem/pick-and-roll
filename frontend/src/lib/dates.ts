@@ -63,11 +63,12 @@ function userHourCycle() {
 }
 
 /** A moment in the user's time zone. */
-export function formatDateTime(iso: string, { weekday = true } = {}): string {
+export function formatDateTime(iso: string, { weekday = true, year = false } = {}): string {
   return new Intl.DateTimeFormat('en-US', {
     weekday: weekday ? 'short' : undefined,
     month: 'short',
     day: 'numeric',
+    year: year ? 'numeric' : undefined,
     hour: 'numeric',
     minute: '2-digit',
     hourCycle: userHourCycle(),

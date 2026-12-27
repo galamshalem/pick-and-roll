@@ -3,6 +3,7 @@ import { expect, signUp, test } from './helpers.ts';
 
 const LEAGUE = 'Friends who really like basketball a lot, season 1'; // 50 characters
 const RENAMED = 'WWWWWWWWWW basketball championship of the neighbor'; // 50 characters too
+const PLUS = 'Create or join a league';
 // As long as usernames can be.
 const CREATOR = 'creator_WWWWWWWWWWWW';
 const FRIEND = 'friend_of_a_creator_';
@@ -13,6 +14,22 @@ test('two friends share a league and see the same table', async ({ page, otherBr
   await page.getByRole('link', { name: 'Leagues' }).click();
   await expect(page.getByRole('heading', { name: "You aren't in a league yet" })).toBeVisible();
   await expectNoOverflow(page);
+  const plus = page.getByRole('button', { name: PLUS });
+  await expectCorner(page);
+  await plus.click();
+  const dialog = page.getByRole('dialog', { name: PLUS });
+  await expect(dialog.getByRole('radio', { name: 'Create a league' })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Create league' })).toBeInViewport({ ratio: 1 });
+  await expectNoOverflow(page);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(plus).toBeFocused();
+  await plus.click();
+  await page.mouse.click(160, 700);
+  await expect(dialog).toHaveCount(0);
+  await expect(plus).toBeFocused();
+
+  await plus.click();
   await page.getByLabel('League name').fill(LEAGUE);
   await page.getByRole('button', { name: 'Create league' }).click();
   await expect(page.getByRole('heading', { level: 1, name: LEAGUE })).toBeVisible();
@@ -24,6 +41,8 @@ test('two friends share a league and see the same table', async ({ page, otherBr
 
   await signUp(otherBrowser, FRIEND);
   await otherBrowser.getByRole('link', { name: 'Leagues' }).click();
+  await otherBrowser.getByRole('button', { name: PLUS }).click();
+  await otherBrowser.getByText('Join a league', { exact: true }).click();
   await otherBrowser.getByLabel('Code').fill('wrong222');
   await otherBrowser.getByRole('button', { name: 'Join league' }).click();
   await expect(otherBrowser.getByText('No league has this code.')).toBeVisible();
@@ -44,6 +63,7 @@ test('two friends share a league and see the same table', async ({ page, otherBr
     }
     await expect(table.getByRole('rowheader', { name: `${me} You` })).toBeVisible();
     await expect(one.getByText('No game has counted yet.')).toBeVisible();
+    await expect(one.getByText('2 of 20 people and the Sixth Man')).toBeVisible();
     await expectNoOverflow(one);
   }
 
@@ -51,6 +71,7 @@ test('two friends share a league and see the same table', async ({ page, otherBr
   const row = page.getByRole('link', { name: `${LEAGUE} 2 people` });
   await expect(row).toBeFocused();
   await expectNoOverflow(page);
+  await expectCorner(page);
 
   await test.step('the creator renames it, and the friend sees that', async () => {
     await row.click();
@@ -107,6 +128,21 @@ test('two friends share a league and see the same table', async ({ page, otherBr
     }
   });
 });
+
+/** The + is in the corner, and at the end of the page it covers neither the list nor the footer. */
+async function expectCorner(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const plus = (await page.getByRole('button', { name: PLUS }).boundingBox())!;
+  expect(plus.width).toBeGreaterThanOrEqual(56);
+  expect(plus.height).toBeGreaterThanOrEqual(56);
+  const { width, height } = page.viewportSize()!;
+  expect(width - plus.x - plus.width).toBeCloseTo(16, 0);
+  expect(height - plus.y - plus.height).toBeCloseTo(16, 0);
+  for (const above of [page.locator('.leagues'), page.locator('.footer p')]) {
+    const box = (await above.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(plus.y);
+  }
+}
 
 async function expectNoOverflow(page: Page) {
   await page.evaluate(() => document.fonts.ready);

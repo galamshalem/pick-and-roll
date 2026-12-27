@@ -168,7 +168,8 @@ these addresses in the browser and go back to the page. Every number is made up.
   it was opened from, from a game to its box on its own day, from a team to all teams, and otherwise to Vote (`TonightPage`, the current game day)
 - `src/pages/StatsPage.tsx` is My stats, opened from My picks. The server counts, `src/lib/stats.ts` has the words
 - `src/pages/LeaguesPage.tsx` and `LeaguePage.tsx` are the leagues. The server ranks the table. `src/components/ManageLeague.tsx` renames, leaves and
-  deletes, and asks first with `ConfirmDialog.tsx`. `src/components/FriendsPicks.tsx`
+  deletes, and asks first with `ConfirmDialog.tsx`. `AddLeague.tsx` is the + button and its
+  window, and `LeagueBadge.tsx` the picture. `src/components/FriendsPicks.tsx`
   asks who picked what only when a game has started, because the server refuses before
 - `src/lib/botReport.ts` turns the bot's results into words. It never assumes that the bot won
 - `src/test/harness.tsx` runs the whole app against the mock, at a fixed time and time zone

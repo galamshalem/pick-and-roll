@@ -19,6 +19,7 @@ import type {
 } from '../src/api/types';
 import { BOT_REPORTS, isBotCase, type BotCase } from './botReports.ts';
 import { careerOf } from './careers.ts';
+import { MOST_LEAGUES, MOST_PEOPLE } from '../src/lib/leagueLimits.ts';
 import { DEMO_LEAGUES, friendPick, FRIENDS, FULL_CODE, inviteCode } from './leagues.ts';
 import { rosterOf } from './rosters.ts';
 
@@ -276,7 +277,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
   ): MockResponse | null {
     const mine = leagues.filter(({ members }) => members.includes(account));
     const tooMany = () =>
-      failure(409, 'too_many_leagues', 'You can be in 20 leagues at the same time.');
+      failure(409, 'too_many_leagues', `You can be in ${MOST_LEAGUES} leagues at the same time.`);
     const field = (name: string, most: number): string | MockResponse => {
       const value = ((body ?? {}) as Record<string, unknown>)[name];
       const text = typeof value === 'string' ? value.trim() : '';
@@ -291,18 +292,20 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     if (pathname === '/leagues' && method === 'POST') {
       const name = field('name', 50);
       if (typeof name !== 'string') return name;
-      if (mine.length >= 20) return tooMany();
+      if (mine.length >= MOST_LEAGUES) return tooMany();
       return { status: 201, body: leagueView(addLeague(name, [account]), account) };
     }
     if (pathname === '/leagues/join' && method === 'POST') {
       const text = field('invite_code', 20);
       if (typeof text !== 'string') return text;
       const code = text.toUpperCase().replace(/[\s-]/g, '');
-      if (code === FULL_CODE) return failure(409, 'league_full', 'This league is full.');
+      const full = () => failure(409, 'league_full', 'This league is full.');
+      if (code === FULL_CODE) return full();
       const league = leagues.find(({ invite_code }) => invite_code === code);
       if (!league) return failure(404, 'not_found', 'No league has that code.');
       if (!league.members.includes(account)) {
-        if (mine.length >= 20) return tooMany();
+        if (league.members.length >= MOST_PEOPLE) return full();
+        if (mine.length >= MOST_LEAGUES) return tooMany();
         league.members.push(account);
       }
       return { status: 200, body: leagueView(league, account) };

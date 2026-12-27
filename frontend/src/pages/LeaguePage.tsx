@@ -5,12 +5,14 @@ import { ApiError, describeError, ValidationError } from '../api/errors';
 import type { League, StandingRow, Standings } from '../api/types';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { InviteCode } from '../components/InviteCode';
+import { LeagueBadge } from '../components/LeagueBadge';
 import { Loading } from '../components/Loading';
 import { ManageLeague } from '../components/ManageLeague';
 import { WayBack } from '../components/WayBack';
 import { formatCount } from '../lib/botReport';
 import { formatDateTime } from '../lib/dates';
-import { countPeople, goneMessage, hasResults } from '../lib/leagues';
+import { MOST_PEOPLE } from '../lib/leagueLimits';
+import { goneMessage, hasResults } from '../lib/leagues';
 import { useLoad } from '../lib/useLoad';
 import { useVisibleRefresh } from '../lib/useVisibleRefresh';
 import { leagueAnchor } from '../lib/wayBack';
@@ -61,8 +63,14 @@ export function LeaguePage() {
         />
         {data && (
           <>
-            <h1>{data.league.name}</h1>
-            <p className="hero-date">{countPeople(data.league.member_count)} and the Sixth Man</p>
+            <div className="league-title">
+              <LeagueBadge league={data.league} />
+              <h1>{data.league.name}</h1>
+            </div>
+            <p className="hero-date">
+              {data.league.member_count} of {MOST_PEOPLE} people and the Sixth Man
+            </p>
+            <p>Created {formatDateTime(data.league.created_at, { weekday: false, year: true })}</p>
           </>
         )}
       </div>
@@ -104,7 +112,7 @@ export function LeaguePage() {
 }
 
 function Table({ standings }: { standings: Standings }) {
-  const { league, rows } = standings;
+  const { rows } = standings;
   return (
     <section className="board" aria-labelledby="table">
       <h2 id="table">Table</h2>
@@ -134,8 +142,8 @@ function Table({ standings }: { standings: Standings }) {
         </tbody>
       </table>
       <p className="small-print">
-        Ranked by points. Only games that start after the league was created (
-        {formatDateTime(league.created_at)}) count. Picks are those of finished games.
+        Ranked by points. Only games that start after the league was created count. Picks are those
+        of finished games.
       </p>
     </section>
   );

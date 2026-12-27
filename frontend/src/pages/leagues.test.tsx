@@ -24,6 +24,15 @@ const LONG_NAME = 'The Very Serious Office Championship of Winter 26!';
 const refusal = (status: number, code: string) => ({ status, body: { code, message: 'Refused.' } });
 const nameBox = () => screen.getByRole('textbox', { name: 'League name' });
 const codeBox = () => screen.getByRole('textbox', { name: 'Code' });
+const plus = () => screen.findByRole('button', { name: 'Create or join a league' });
+const addDialog = () => screen.getByRole('dialog', { name: 'Create or join a league' });
+/** Opens the window behind the +, on one of its two forms. */
+const openForm = async (choice: 'Create a league' | 'Join a league') => {
+  const view = openApp('/leagues');
+  await view.user.click(await plus());
+  await view.user.click(screen.getByRole('radio', { name: choice }));
+  return view;
+};
 const title = (name: string) => screen.findByRole('heading', { level: 1, name });
 const standings = (url: string) =>
   server.send({ method: 'GET', url: `${url}/standings` }).body as Standings;
@@ -40,9 +49,15 @@ describe('my leagues', () => {
     await title('Leagues');
     const list = within(await screen.findByRole('list', { name: 'My leagues' }));
     expect(list.getAllByRole('link').map((link) => link.textContent)).toEqual([
-      `${LONG_NAME} 2 people`,
-      'Friday night hoops 4 people',
+      `TV${LONG_NAME} 2 people`,
+      'FNFriday night hoops 4 people',
     ]);
+    // The picture is no part of the name of the link.
+    expect(list.getByRole('link', { name: 'Friday night hoops 4 people' })).toHaveAttribute(
+      'href',
+      '/leagues/1',
+    );
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(backLinks()).toEqual(['Vote']);
   });
 
@@ -53,36 +68,94 @@ describe('my leagues', () => {
       await screen.findByRole('heading', { name: "You aren't in a league yet" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/A league is a table for you and your friends/)).toBeInTheDocument();
+    expect(screen.getByText(/in the corner to create one/)).toHaveTextContent('Press +');
     expect(screen.queryByRole('list', { name: 'My leagues' })).not.toBeInTheDocument();
   });
 
-  it('keeps the forms when the list fails, and can try again', async () => {
+  it('keeps the + when the list fails, and can try again', async () => {
     server.intercept = (name) => (name === 'GET /leagues' ? 'html' : undefined);
     const { user } = openApp('/leagues');
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
-    expect(nameBox()).toBeInTheDocument();
+    expect(await plus()).toBeInTheDocument();
     server.intercept = null;
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('list', { name: 'My leagues' })).toBeInTheDocument();
   });
 });
 
+describe('the + button', () => {
+  it('opens on Create, and returns the focus when it closes', async () => {
+    const { user } = openApp('/leagues');
+    // Also before the list has loaded.
+    await user.click(await plus());
+    expect(screen.getByRole('radio', { name: 'Create a league' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Create a league' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await plus()).toHaveFocus();
+  });
+
+  it('keeps what was typed in one form while the other is open', async () => {
+    const { user } = await openForm('Create a league');
+    await user.type(nameBox(), 'Half a name');
+    await user.click(screen.getByRole('radio', { name: 'Join a league' }));
+    await user.type(codeBox(), 'abcd');
+    await user.click(screen.getByRole('radio', { name: 'Create a league' }));
+    expect(nameBox()).toHaveValue('Half a name');
+    expect(screen.queryByRole('textbox', { name: 'Code' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Join a league' }));
+    expect(codeBox()).toHaveValue('abcd');
+  });
+
+  it('closes on a press outside, but not on one that started inside', async () => {
+    await openForm('Create a league');
+    const outside = { clientX: 500, clientY: 500 };
+    fireEvent.mouseDown(nameBox());
+    fireEvent.click(addDialog(), outside);
+    expect(addDialog()).toBeInTheDocument();
+    fireEvent.mouseDown(addDialog(), outside);
+    fireEvent.click(addDialog(), outside);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await plus()).toHaveFocus();
+  });
+
+  it('stays open while it sends', async () => {
+    let answer: (response: { status: number; body: unknown }) => void = () => {};
+    server.intercept = (name) =>
+      name === 'POST /leagues' ? new Promise((resolve) => (answer = resolve)) : undefined;
+    const { user } = await openForm('Create a league');
+    await user.type(nameBox(), 'Slow league');
+    await user.click(screen.getByRole('button', { name: 'Create league' }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.mouseDown(addDialog(), { clientX: 500, clientY: 500 });
+    fireEvent.click(addDialog(), { clientX: 500, clientY: 500 });
+    const escape = new Event('cancel', { cancelable: true });
+    fireEvent(addDialog(), escape);
+    expect(escape.defaultPrevented).toBe(true);
+    expect(screen.getByRole('radio', { name: 'Join a league' })).toBeDisabled();
+    answer({ status: 500, body: {} });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
 describe('creating a league', () => {
   it('opens the new league with me, the bot and a code', async () => {
     server.signUp();
-    const { user } = openApp('/leagues');
-    await user.type(await screen.findByRole('textbox', { name: 'League name' }), '  Dunk club ');
+    const { user } = await openForm('Create a league');
+    await user.type(nameBox(), '  Dunk club ');
     await user.click(screen.getByRole('button', { name: 'Create league' }));
     await title('Dunk club');
     expect(location()).toBe('/leagues/3');
-    expect(screen.getByText('1 person and the Sixth Man')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('1 of 20 people and the Sixth Man')).toBeInTheDocument();
     expect(rows().map(([, name]) => name)).toEqual(['rookie You', 'Sixth Man']);
     expect(document.querySelector('code')?.textContent).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
   });
 
   it('checks the name first, counting an emoji as one character', async () => {
-    const { user } = openApp('/leagues');
-    await screen.findByRole('list', { name: 'My leagues' });
+    const { user } = await openForm('Create a league');
     await user.type(nameBox(), '   ');
     await user.click(screen.getByRole('button', { name: 'Create league' }));
     expect(nameBox()).toHaveAccessibleDescription('Give the league a name.');
@@ -102,8 +175,7 @@ describe('creating a league', () => {
     let answer: (response: { status: number; body: unknown }) => void = () => {};
     server.intercept = (name) =>
       name === 'POST /leagues' ? new Promise((resolve) => (answer = resolve)) : undefined;
-    const { user } = openApp('/leagues');
-    await screen.findByRole('list', { name: 'My leagues' });
+    const { user } = await openForm('Create a league');
     await user.type(nameBox(), 'One more');
     await user.click(screen.getByRole('button', { name: 'Create league' }));
     await user.click(screen.getByRole('button', { name: 'Creating…' }));
@@ -116,8 +188,8 @@ describe('creating a league', () => {
 
 describe('joining a league', () => {
   const join = async (code: string) => {
-    const { user } = openApp('/leagues');
-    await user.type(await screen.findByRole('textbox', { name: 'Code' }), code);
+    const { user } = await openForm('Join a league');
+    await user.type(codeBox(), code);
     await user.click(screen.getByRole('button', { name: 'Join league' }));
   };
 
@@ -125,7 +197,7 @@ describe('joining a league', () => {
     server.signUp();
     await join(' frda-y hps');
     await title('Friday night hoops');
-    expect(screen.getByText('5 people and the Sixth Man')).toBeInTheDocument();
+    expect(screen.getByText('5 of 20 people and the Sixth Man')).toBeInTheDocument();
     expect(rows().some(([, name]) => name === 'rookie You')).toBe(true);
   });
 
@@ -142,15 +214,17 @@ describe('joining a league', () => {
   });
 
   it('wants a code before it asks the server', async () => {
-    const { user } = openApp('/leagues');
-    await user.click(await screen.findByRole('button', { name: 'Join league' }));
+    const { user } = await openForm('Join a league');
+    await user.click(screen.getByRole('button', { name: 'Join league' }));
     expect(codeBox()).toHaveAccessibleDescription('Enter the code a friend sent you.');
     expect(server.count('POST /leagues/join')).toBe(0);
   });
 
   it('says that a league is full', async () => {
     await join('PACKED22');
-    expect(await screen.findByRole('alert')).toHaveTextContent('This league is full.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This league is full. A league has room for 20 people.',
+    );
   });
 
   it('says that 20 leagues is the most', async () => {
@@ -186,8 +260,9 @@ describe('a league', () => {
     expect(within(table).getByRole('row', { name: /demo You/ })).toHaveClass('row-me');
     expect(within(table).getByRole('row', { name: /Sixth Man/ })).toHaveClass('row-bot');
     expect(screen.getByText(/^Ranked by points\./)).toHaveTextContent(
-      /Only games that start after the league was created \(.+\) count\. Picks are those of finished games\./,
+      'Only games that start after the league was created count. Picks are those of finished games.',
     );
+    expect(screen.getByText(/^Created Dec 13, 2026, /)).toBeInTheDocument();
     expect(screen.queryByText(/No game has counted yet/)).not.toBeInTheDocument();
   });
 

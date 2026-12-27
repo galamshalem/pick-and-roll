@@ -17,6 +17,13 @@
   --neon-tint: #fff3e2;
   /* The bot. Always filled and with ink on it: on white it is too light for text and lines. */
   --bot: #ffc078;
+  /* The pictures of leagues, with white letters. None is orange, which is me or the bot. */
+  --badge-0: #1f4e8c;
+  --badge-1: #8a2846;
+  --badge-2: #0b6470;
+  --badge-3: #5b3a8c;
+  --badge-4: #6b4a1f;
+  --badge-5: #3d4a5c;
   /* Only the sign that these are sample games. */
   --sign: #ffe27a;
   --good: #14663f;
@@ -24,6 +31,7 @@
   --focus: var(--ink);
   --round: 2.5rem;
   --radius: 14px;
+  --add-size: clamp(56px, 3.5rem, 72px);
   --display: 'Archivo Variable', 'Arial Narrow', sans-serif;
 
   color: var(--ink);
@@ -242,7 +250,9 @@ main:focus {
   display: flex;
   order: 3;
   /* Four pages fit beside each other on the smallest phone. */
-  gap: clamp(0.75rem, 5vw, 1.5rem);
+  gap: 0 clamp(0.75rem, 5vw, 1.5rem);
+  /* With large text they don't. */
+  flex-wrap: wrap;
   width: 100%;
 }
 
@@ -1934,7 +1944,7 @@ fieldset:disabled .team-choice {
   padding: 1rem;
 }
 
-:is(.leagues, .league, .stats, .friends) h2 {
+:is(.leagues, .league, .stats, .friends, .modal) h2 {
   font-size: 1.35rem;
   font-stretch: 85%;
   font-weight: 800;
@@ -1951,17 +1961,34 @@ fieldset:disabled .team-choice {
 
 .league-list a {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 1rem;
-  min-height: 3.5rem;
-  padding: 0.6rem 1rem;
+  gap: 0 0.9rem;
+  padding: 0.75rem 1rem;
   color: var(--ink);
   text-decoration: none;
 }
 
 .league-list a:hover {
   background: var(--board-shade);
+}
+
+.league-list a:hover .league-name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.league-list .league-badge {
+  grid-row: 1 / span 2;
+}
+
+.league-list .league-name {
+  align-self: end;
+}
+
+.league-list .league-people {
+  align-self: start;
 }
 
 .league-list a:focus-visible {
@@ -1976,7 +2003,195 @@ fieldset:disabled .team-choice {
 
 .league-people {
   color: var(--ink-soft);
+}
+
+.league-badge {
+  --size: min(3rem, 16vw);
+
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  overflow: hidden;
+  border-radius: 50%;
+  color: #fff;
+  font-family: var(--display);
+  font-size: calc(var(--size) * 0.42);
+  font-stretch: 75%;
+  font-weight: 750;
+  line-height: 1;
   white-space: nowrap;
+}
+
+.league-badge-0 {
+  background: var(--badge-0);
+}
+
+.league-badge-1 {
+  background: var(--badge-1);
+}
+
+.league-badge-2 {
+  background: var(--badge-2);
+}
+
+.league-badge-3 {
+  background: var(--badge-3);
+}
+
+.league-badge-4 {
+  background: var(--badge-4);
+}
+
+.league-badge-5 {
+  background: var(--badge-5);
+}
+
+.league-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.league-title h1 {
+  flex: 1 1 9rem;
+}
+
+.league-title .league-badge {
+  --size: min(4rem, 22vw);
+
+  border: 3px solid #fff;
+}
+
+/* The + stays in the corner, and at the end of the page there is room for it under everything. */
+.add-league {
+  position: fixed;
+  z-index: 1;
+  right: calc(1rem + env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: var(--add-size);
+  height: var(--add-size);
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--neon);
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgb(19 33 29 / 45%);
+  cursor: pointer;
+}
+
+.add-league:hover {
+  background: #ff9d2e;
+}
+
+.add-league:active {
+  transform: translateY(1px);
+}
+
+/* It can lie on wood, white or green, so its focus has a light and a dark ring. */
+.add-league:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 0;
+  box-shadow: 0 0 0 6px var(--ink);
+}
+
+.add-league svg,
+.add-close svg {
+  width: 50%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 2.6;
+}
+
+#root:has(.add-league) .footer {
+  padding-bottom: calc(var(--add-size) + 2rem + env(safe-area-inset-bottom));
+}
+
+.add-title {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.add-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -0.5rem -0.5rem 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.add-close:hover {
+  background: var(--board-shade);
+}
+
+.add-close[aria-disabled='true'] {
+  color: var(--control);
+  cursor: not-allowed;
+}
+
+.add-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.add-choices label {
+  position: relative;
+  display: grid;
+  cursor: pointer;
+}
+
+.add-choices span {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  padding: 0.5rem;
+  border: 2px solid var(--control);
+  border-radius: 10px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.add-choices span:hover {
+  background: var(--board-shade);
+}
+
+/* The line under the words says it too, without color. */
+.add-choices :checked + span {
+  border-color: var(--neon-dark);
+  background: var(--neon-tint);
+  box-shadow: inset 0 -4px var(--neon-dark);
+}
+
+.add-choices :focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* High up on a phone, where the keyboard doesn't cover it. */
+@media (max-width: 45.99rem) {
+  .modal.add-dialog {
+    margin-top: 1rem;
+  }
 }
 
 .league-form {
@@ -2085,13 +2300,13 @@ fieldset:disabled .team-choice {
   border-top: 1px solid var(--board-edge);
 }
 
-.confirm {
+.modal {
   --focus: var(--ink);
 
   width: min(28rem, 100vw - 2rem);
   max-height: calc(100dvh - 2rem);
   margin: auto;
-  padding: 1.25rem;
+  padding: min(1.25rem, 6.25vw);
   overflow-y: auto;
   border: 0;
   border-radius: var(--radius);
@@ -2099,16 +2314,16 @@ fieldset:disabled .team-choice {
   color: var(--ink);
 }
 
-.confirm[open] {
+.modal[open] {
   display: grid;
   gap: 1rem;
 }
 
-.confirm::backdrop {
+.modal::backdrop {
   background: rgb(8 32 26 / 70%);
 }
 
-.confirm h2 {
+.modal h2 {
   overflow-wrap: anywhere;
 }
 
@@ -2963,13 +3178,12 @@ fieldset:disabled .team-choice {
     grid-template-columns: repeat(2, minmax(0, 24rem));
   }
 
-  .leagues,
-  .stats {
-    grid-template-columns: 1fr 1fr;
+  .league-title .league-badge {
+    --size: 5rem;
   }
 
-  .leagues > :is(.league-list, [aria-labelledby='no-leagues']) {
-    grid-column: 1 / -1;
+  .stats {
+    grid-template-columns: 1fr 1fr;
   }
 
   .league {

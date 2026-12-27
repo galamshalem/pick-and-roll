@@ -1,4 +1,5 @@
 import css from './index.css?raw';
+import { BADGE_COLORS } from './lib/leagueBadge';
 import parquet from './parquet.svg?raw';
 
 const token = (name: string) => {
@@ -44,7 +45,8 @@ it.each([
   ['the teams of one season', token('ink-soft'), token('board-shade')],
   ['dividers in the standings', token('court-deep'), token('line')],
   ['pale lines on the header', token('line'), token('court-deep')],
-])('text: %s is at least 4.5 to 1', (_name, text, background) => {
+  ...Array.from({ length: BADGE_COLORS }, (_, n) => [`league ${n}`, WHITE, token(`badge-${n}`)]),
+] as [string, string, string][])('text: %s is at least 4.5 to 1', (_name, text, background) => {
   expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
 });
 
@@ -61,6 +63,10 @@ it.each([
   ...strips.map((strip) => [`focus on wood ${strip}`, token('ink'), strip]),
 ] as [string, string, string][])('controls: %s is at least 3 to 1', (_name, line, background) => {
   expect(contrast(line, background)).toBeGreaterThanOrEqual(3);
+});
+
+it('has a class for every color of a league', () => {
+  expect(css.match(/^\.league-badge-\d/gm)).toHaveLength(BADGE_COLORS);
 });
 
 it('knows the real floor and focus colors', () => {

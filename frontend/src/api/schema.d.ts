@@ -1312,7 +1312,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            /** @description Code is `league_full` (50 people) or `too_many_leagues` (one person can be in 20) */
+            /** @description Code is `league_full` (20 people) or `too_many_leagues` (one person can be in 20) */
             409: {
                 headers: {
                     [name: string]: unknown;
