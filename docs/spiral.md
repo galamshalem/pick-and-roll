@@ -667,3 +667,13 @@ The friend saw it in the list and on the page, somebody outside the league got a
 |---|---|
 | One WebP of 40 million pixels, a file of 345 KB, stopped a backend with 512 MB of memory | The limit is 12 million. It doesn't affect people, because the page makes a photo small before sending |
 | A JPEG can hold thousands of scans that keep the server busy for minutes | More than 100 scans are refused |
+
+### Step 4.7: + and pencil on the league's circle (decided 2026-12-27, before building)
+
+The owner wants to add the picture where it is seen, not at the bottom of the page.
+
+- **On the league's page, the circle has a small round button at its bottom right,** for the manager only: a **+** without a picture, and a
+  **pencil** with one.
+- **+** opens the choice of a photo at once, then a window with the round preview, "Save picture" and "Cancel".
+- **The pencil** opens the same kind of window with the picture as it is now, "Change picture" and "Remove picture".
+- The "League picture" part leaves "Manage this league". The list of leagues has no such buttons, because there the whole row opens the league.
