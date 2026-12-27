@@ -3,6 +3,7 @@
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -42,6 +43,24 @@ def test_old_account_after_the_upgrade(old_path, settings, clock):
             assert client.get("/api/auth/me").json() == me
             assert client.get("/api/games/old").json()["pick"]["side"] == "home"
         assert {name: read(old_path, query) for name, query in kept.items()} == before
+
+
+def test_old_account_can_play_in_a_league(old_path, settings, clock):
+    """The database is from before leagues, too."""
+    tables = "SELECT name FROM sqlite_schema WHERE name IN ('leagues', 'league_members')"
+    assert read(old_path, tables) == []
+    pick = read(old_path, "SELECT * FROM picks")
+    with ContractClient(create_app(settings, clock)) as client:
+        client.cookies.set("pr_session", "old-session")
+        assert client.get("/api/leagues").json() == []
+        league = client.post("/api/leagues", json={"name": "Friends"}).json()
+        clock.time += timedelta(hours=3)  # the old game has started
+        picks = client.get(f"/api/leagues/{league['id']}/games/old/picks")
+        assert picks.json() == [{"username": "omer", "side": "home"}]
+    with ContractClient(create_app(settings, clock)) as client:  # starting again keeps it
+        client.cookies.set("pr_session", "old-session")
+        assert client.get("/api/leagues").json() == [league]
+    assert read(old_path, "SELECT * FROM picks") == pick
 
 
 def test_old_account_can_change_its_password(old_path, settings, clock):

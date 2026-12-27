@@ -3,7 +3,14 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, computed_field
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    computed_field,
+)
 
 from app import images
 from app.nba import Conference
@@ -286,6 +293,50 @@ class PlayerPage(BaseModel):
 
 
 Share = Annotated[float, Field(ge=0, le=1)]
+
+
+class LeagueCreate(BaseModel):
+    # The length counts after trimming.
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+
+
+class JoinLeague(BaseModel):
+    invite_code: Annotated[str, Field(min_length=1, max_length=20)]
+
+
+class LeagueRead(BaseModel):
+    id: int
+    name: str
+    invite_code: str
+    member_count: Annotated[int, Field(ge=1)]
+    created_at: datetime
+
+
+class PickRecord(BaseModel):
+    """The contract's `Record`: finished picks only."""
+
+    correct: Annotated[int, Field(ge=0)]
+    wrong: Annotated[int, Field(ge=0)]
+    points: Annotated[int, Field(ge=0)]
+    accuracy: Share | None
+
+
+class StandingRow(BaseModel):
+    rank: Annotated[int, Field(ge=1)]
+    username: str
+    is_bot: bool
+    is_me: bool
+    record: PickRecord
+
+
+class Standings(BaseModel):
+    league: LeagueRead
+    rows: list[StandingRow]
+
+
+class LeaguePick(BaseModel):
+    username: str
+    side: Side
 
 
 class BotReport(BaseModel):

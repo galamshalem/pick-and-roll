@@ -2,7 +2,7 @@
 
 from datetime import date as Date
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import JSON, CheckConstraint, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -97,6 +97,11 @@ class Forecast(Base):
     reasons: Mapped[list[str]] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
 
+    @property
+    def side(self) -> Literal["home", "away"]:
+        """The team the bot picks."""
+        return "home" if self.home_win_probability >= 0.5 else "away"
+
 
 class Pick(Base):
     """Only the choice is stored. Results and points are worked out from it (scoring.py)."""
@@ -114,6 +119,29 @@ class Pick(Base):
     locked_at: Mapped[datetime] = mapped_column(UtcDateTime)
 
     game: Mapped[Game] = relationship()
+
+
+class League(Base):
+    __tablename__ = "leagues"
+    __table_args__ = {"sqlite_autoincrement": True}  # never reuse an id
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(50))
+    invite_code: Mapped[str] = mapped_column(String(8), unique=True)
+    # The table counts games that tip off after this.
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+
+class LeagueMember(Base):
+    __tablename__ = "league_members"
+
+    league_id: Mapped[int] = mapped_column(
+        ForeignKey("leagues.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    joined_at: Mapped[datetime] = mapped_column(UtcDateTime)
 
 
 class Meta(Base):

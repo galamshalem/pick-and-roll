@@ -361,11 +361,22 @@ def test_session_expires(client, clock):
         ("GET", "/api/teams/18"),
         ("GET", "/api/teams/nope"),
         ("GET", "/api/players"),
+        ("GET", "/api/leagues"),
+        ("POST", "/api/leagues"),
+        ("POST", "/api/leagues/join"),
+        ("GET", "/api/leagues/1/standings"),
+        ("GET", "/api/leagues/1/games/1/picks"),
         ("GET", "/api/players/1966"),
     ],
 )
 def test_login_is_required(anonymous, method, path):
-    bodies = {"/api/games/1/pick": {"side": "home"}, "/api/auth/password": CHANGE}
+    bodies = {
+        "/api/games/1/pick": {"side": "home"},
+        "/api/auth/password": CHANGE,
+        "/api/leagues/join": {"invite_code": "ABCD2345"},
+    }
+    if method == "POST":
+        bodies["/api/leagues"] = {"name": "Friends"}
     body = bodies.get(path)
     response = anonymous.request(method, path, json=body)
     assert response.status_code == 401

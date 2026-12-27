@@ -37,6 +37,18 @@ class ScoredPick:
     points: Points | None
 
 
+@dataclass(frozen=True, slots=True)
+class Choice:
+    """A pick without its database row, for the bot and for scoring many people at once."""
+
+    game: Game
+    side: str
+
+    @property
+    def game_id(self) -> str:
+        return self.game.id
+
+
 def _result(game: Game, side: str) -> Result:
     if game.status == "cancelled":
         return "void"
@@ -58,7 +70,7 @@ def total_points(scored: Iterable[ScoredPick]) -> int:
     return sum(pick.points.total for pick in scored if pick.points is not None)
 
 
-def score_picks(picks: Iterable[Pick]) -> dict[str, ScoredPick]:
+def score_picks(picks: Iterable[Pick | Choice]) -> dict[str, ScoredPick]:
     """Score ALL of one user's picks, by game id. A subset would give the wrong streaks."""
     scored: dict[str, ScoredPick] = {}
     streak = 0

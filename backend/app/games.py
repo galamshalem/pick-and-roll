@@ -71,10 +71,9 @@ def _bot(game: Game, pick: Pick | None, now: datetime) -> BotForecast | None:
     """The forecast stays hidden until the user has picked or the game has started."""
     if game.forecast is None or not (pick or has_started(game, now)):
         return None
-    probability = game.forecast.home_win_probability
     return BotForecast(
-        side="home" if probability >= 0.5 else "away",
-        home_win_probability=probability,
+        side=game.forecast.side,
+        home_win_probability=game.forecast.home_win_probability,
         reasons=game.forecast.reasons,
     )
 
