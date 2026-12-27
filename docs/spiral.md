@@ -606,3 +606,13 @@ looked at in Chromium at 1280 and 320px.
 | Points, streaks and "best streak" were counted in two places | One walk through the picks gives all of them, and league tables became a little faster |
 | A result that arrives late changes the totals after it, because the order is tip-off | Kept: it is the order that decides Heat Checks |
 | "Streak starts again" can't be said honestly, because the page doesn't know if there was a streak | A wrong pick only says 0 points and the total |
+
+### Step 4.4: a page with only my points (decided 2026-12-27, before building)
+
+The owner tried the list in My picks and wanted a shorter one: only the games that gave points. Tonight's waiting picks stand above them there.
+
+- **A second button in My picks, "See my points",** beside "See my stats". It opens the My points page, with one arrow back to My picks.
+- **Only games that earned points,** newest first: the date, the two teams with the final score, which one I picked, and the points.
+- **A bonus has its own line under the game,** with the word "Bonus", the reason and its points: "Bonus: 5 correct picks in a row (Heat Check)
+  +2", or "Bonus: the Sixth Man gave Utah only 34% (upset) +5". A game can have both.
+- The total is at the top. My picks stays as it is, with every pick.

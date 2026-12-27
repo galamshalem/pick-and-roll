@@ -238,6 +238,10 @@ paths:
         - name: offset
           in: query
           schema: { type: integer, minimum: 0, default: 0 }
+        - name: earned
+          in: query
+          description: True for only the picks that earned points
+          schema: { type: boolean, default: false }
       responses:
         "200":
           description: One page of picked games
@@ -247,8 +251,8 @@ paths:
                 type: object
                 required: [total, points, sources, games]
                 properties:
-                  total: { type: integer, minimum: 0, description: All my picks, not only this page }
-                  points: { type: integer, minimum: 0, description: 'Points from all my picks, not only this page' }
+                  total: { type: integer, minimum: 0, description: 'All picks in this list, not only this page. With `earned`, only those that earned points' }
+                  points: { type: integer, minimum: 0, description: 'Points from all my picks, not only this page. The same with and without `earned`' }
                   sources: { $ref: "#/components/schemas/PointSources" }
                   games:
                     type: array
