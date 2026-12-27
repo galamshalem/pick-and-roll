@@ -176,15 +176,17 @@ def list_my_picks(
     clock: ClockDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
+    earned: bool = False,
 ) -> PickPage:
-    # All picks are needed for the points and streaks, so the page is cut here and not in SQL.
+    # All picks are needed for the points and streaks, so the list is cut here and not in SQL.
     picks = picks_of(db, user)
-    scored = score_picks(picks).values()
-    games = sorted((pick.game for pick in picks), key=lambda g: (g.tipoff_at, g.id), reverse=True)
+    scored = score_picks(picks)
+    listed = [pick for pick in picks if not earned or total_points([scored[pick.game_id]]) > 0]
+    games = sorted((pick.game for pick in listed), key=lambda g: (g.tipoff_at, g.id), reverse=True)
     page = games[offset : offset + limit]
     return PickPage(
-        total=len(picks),
-        points=total_points(scored),
-        sources=point_sources(scored),
+        total=len(listed),
+        points=total_points(scored.values()),
+        sources=point_sources(scored.values()),
         games=present(db, page, picks, clock.now()),
     )

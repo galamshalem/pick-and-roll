@@ -296,6 +296,43 @@ def test_pages_do_not_change_the_sums(client, season):
     assert paged == whole["games"]
 
 
+def test_only_picks_that_earned_points(client, season):
+    whole = client.get("/api/me/picks").json()
+    assert client.get("/api/me/picks", params={"earned": "false"}).json() == whole
+    page = client.get("/api/me/picks", params={"earned": "true"}).json()
+    assert [game["id"] for game in page["games"]] == ["h", "e", "d", "b", "a"]
+    assert page["total"] == 5
+    assert (page["points"], page["sources"]) == (whole["points"], whole["sources"])
+    # The streaks and totals still count the picks that are left out.
+    assert page["games"] == [game for game in whole["games"] if game["id"] in "abdeh"]
+
+
+def test_pages_of_picks_that_earned_points(client, season):
+    def page(offset):
+        params = {"earned": "true", "limit": 2, "offset": offset}
+        found = client.get("/api/me/picks", params=params).json()
+        assert (found["total"], found["points"]) == (5, 64)
+        return [game["id"] for game in found["games"]]
+
+    assert [page(offset) for offset in (0, 2, 4, 5, 6)] == [["h", "e"], ["d", "b"], ["a"], [], []]
+
+
+def test_nothing_earned(client, make_client, season, add_game, finish):
+    omer = make_client("omer")
+    lost, waiting = add_game(hours=20), add_game(hours=21)
+    pick(omer, lost)
+    pick(omer, waiting)
+    finish(lost, "away")
+    page = omer.get("/api/me/picks", params={"earned": "true"}).json()
+    assert (page["total"], page["points"], page["games"]) == (0, 0, [])
+    assert omer.get("/api/me/picks").json()["total"] == 2
+
+
+@pytest.mark.parametrize("value", ["", "maybe", "2"])
+def test_bad_earned(client, value):
+    assert client.get("/api/me/picks", params={"earned": value}).status_code == 422
+
+
 def test_the_same_pick_everywhere(client, season):
     mine = {game["id"]: game["pick"] for game in client.get("/api/me/picks").json()["games"]}
     days = {str(game.date) for game in season.values()}

@@ -242,6 +242,7 @@ After this season, its results must be added to `data/history/` before the bot c
 - **Points are not stored.** `app/scoring.py` works them out from picks, results and forecasts, so a
   corrected result fixes everything that depended on it. One walk through a person's picks (`score_picks`) gives the
   points, the streak and the running total of each, and `sources` in My picks adds up the same points.
+  `GET /api/me/picks?earned=true` lists only the picks that gave points. Its `points` and `sources` stay those of all.
 - **Records before a game** (`app/records.py`) are counted from earlier regular-season games. Where
   our history is incomplete, ESPN's record without the game's own result is used. The NBA Cup final
   doesn't count.
