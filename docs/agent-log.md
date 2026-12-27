@@ -330,3 +330,15 @@ Both worked at the same time from the contract.
 - frontend-dev: the screens, with one shared part for both kinds of window; 396 tests.
 - Nothing was sent back.
 - **Changed by the main agent afterwards:** the + moved into the green box, after the owner tried it.
+
+## Turn 4, step 4.3: where my points came from (2026-12-27)
+
+- **main agent:** the rules after the owner's request, the contract, and a separate count of the owner's real picks.
+- **backend-dev:** the streak and running total of each pick, and the three sources.
+- **frontend-dev:** the board and the sum of each pick in My picks.
+
+**Returned**
+
+- backend-dev: the numbers, all from the one place that already gives the points; 699 tests.
+- frontend-dev: the page; 400 tests. It still opens with a backend that doesn't have the new numbers.
+- Nothing was sent back.

@@ -596,3 +596,13 @@ with a bonus.
   after that game. A wrong pick says 0 and why there is no bonus: the streak starts again.
 - **The server works all of it out,** from the same code as the points, so the list can never disagree with the total.
 - Waiting picks have no sum yet, and a cancelled game says that it changed nothing.
+
+**4.3 Where my points came from (2026-12-27): done.** 699 backend, 400 frontend and 13 end-to-end tests pass. On a copy of the owner's
+real picks, a separate count of the 13 finished games agreed with every part of every pick: 8 × 10, 0 × 5 and 4 × 2, 88 in all. The page was
+looked at in Chromium at 1280 and 320px.
+
+| We learned | Change |
+|---|---|
+| Points, streaks and "best streak" were counted in two places | One walk through the picks gives all of them, and league tables became a little faster |
+| A result that arrives late changes the totals after it, because the order is tip-off | Kept: it is the order that decides Heat Checks |
+| "Streak starts again" can't be said honestly, because the page doesn't know if there was a streak | A wrong pick only says 0 points and the total |
