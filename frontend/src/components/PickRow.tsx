@@ -1,8 +1,10 @@
 import { Link } from 'react-router';
 import type { Game, Pick } from '../api/types';
+import { formatCount } from '../lib/botReport';
 import { formatGameDate } from '../lib/dates';
 import { formatPoints, gameTitle, pickLabels, sidesOf } from '../lib/game';
 import { gamePath } from '../lib/wayBack';
+import { Breakdown } from './Breakdown';
 import { ResultIcon } from './MyResult';
 import { TeamLogo } from './RoundImage';
 import { TeamLabels } from './TeamLabels';
@@ -35,10 +37,7 @@ export function PickRow({ game, isFirst }: { game: Game; isFirst: boolean }) {
   const { pick, bot } = game;
   if (!pick) return null;
   const { points } = pick;
-  const bonuses = [
-    points && points.upset > 0 && `upset +${points.upset}`,
-    points && points.heat_check > 0 && `Heat Check +${points.heat_check}`,
-  ].filter(Boolean);
+  const isFinished = pick.result === 'correct' || pick.result === 'wrong';
 
   return (
     <li className="pick-row">
@@ -70,14 +69,18 @@ export function PickRow({ game, isFirst }: { game: Game; isFirst: boolean }) {
         <p aria-hidden="true">{gameTitle(game)}</p>
         {!bot && <p>{NO_FORECAST[game.status]}</p>}
       </div>
-      <p className={`pick-result result-${pick.result}`}>
-        {(pick.result === 'correct' || pick.result === 'wrong') && (
-          <ResultIcon correct={pick.result === 'correct'} />
+      <div className={`pick-result result-${pick.result}`}>
+        <p className="pick-verdict">
+          {isFinished && <ResultIcon correct={pick.result === 'correct'} />}
+          <b>{RESULT_LABEL[pick.result]}</b>
+          {pick.result === 'void' && <span>Doesn't count</span>}
+        </p>
+        <Breakdown pick={pick} />
+        {isFinished && points && <p className="pick-sum">{formatPoints(points.total)}</p>}
+        {isFinished && pick.points_after != null && (
+          <p className="pick-total">Total {formatCount(pick.points_after)}</p>
         )}
-        <b>{RESULT_LABEL[pick.result]}</b>
-        {points && pick.result !== 'void' && <span>{formatPoints(points.total)}</span>}
-        {bonuses.length > 0 && <small>{bonuses.join(', ')}</small>}
-      </p>
+      </div>
     </li>
   );
 }

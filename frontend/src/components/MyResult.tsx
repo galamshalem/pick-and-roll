@@ -1,5 +1,6 @@
-import type { Game, Points } from '../api/types';
+import type { Game } from '../api/types';
 import { formatPoints } from '../lib/game';
+import { Breakdown } from './Breakdown';
 
 /** My side of the card: what I picked and what it earned. Points come from the server. */
 export function MyResult({ game }: { game: Game }) {
@@ -41,7 +42,7 @@ export function MyResult({ game }: { game: Game }) {
         {pick.result === 'correct' ? 'Correct' : 'Wrong'}
         {pick.points && <span className="points-total">{formatPoints(pick.points.total)}</span>}
       </p>
-      {pick.points && pick.points.total > 0 && <Breakdown points={pick.points} />}
+      <Breakdown pick={pick} />
     </div>
   );
 }
@@ -61,25 +62,6 @@ const PENDING: Record<Game['status'], string> = {
   postponed: 'Your pick stands and will be scored when the game is played.',
   cancelled: "This game won't be played.",
 };
-
-function Breakdown({ points }: { points: Points }) {
-  const parts: [string, number][] = [
-    ['Correct pick', points.base],
-    ['Upset bonus', points.upset],
-    ['Heat Check', points.heat_check],
-  ];
-  return (
-    <ul className="breakdown" aria-label="Points">
-      {parts
-        .filter(([, value]) => value > 0)
-        .map(([label, value]) => (
-          <li key={label}>
-            {label} <b>+{value}</b>
-          </li>
-        ))}
-    </ul>
-  );
-}
 
 export function ResultIcon({ correct }: { correct: boolean }) {
   return (

@@ -5,6 +5,7 @@ import { describeError } from '../api/errors';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { PickRow } from '../components/PickRow';
+import { PointSources } from '../components/PointSources';
 import { WayBack } from '../components/WayBack';
 import { formatCount } from '../lib/botReport';
 import { useLoad } from '../lib/useLoad';
@@ -51,6 +52,10 @@ export function MyPicksPage() {
         </Link>
       </div>
 
+      {/* An older backend doesn't send the sources. */}
+      {summary && summary.total > 0 && summary.sources && (
+        <PointSources sources={summary.sources} total={summary.points} />
+      )}
       {!data && !error && <Loading label="Loading your picks" />}
       {!data && error !== null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
       {data && error !== null && (
@@ -78,7 +83,7 @@ export function MyPicksPage() {
       )}
       {data && data.games.length > 0 && (
         <>
-          <ol className="pick-list">
+          <ol className="pick-list" aria-label="Your picks, newest first">
             {data.games.map((game, index) => (
               <PickRow key={game.id} game={game} isFirst={index < 4} />
             ))}

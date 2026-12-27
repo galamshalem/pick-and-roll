@@ -686,6 +686,21 @@ export interface components {
             result: "pending" | "correct" | "wrong" | "void";
             /** @description Null while the result is pending */
             points: components["schemas"]["Points"] | null;
+            /** @description My correct picks in a row up to and including this one; 0 after a wrong pick. A void pick changes nothing. Null while the result is pending */
+            streak: number | null;
+            /** @description My total after this pick, counting my finished picks in the order of tip-off, then game id. Null while the result is pending */
+            points_after: number | null;
+        };
+        /** @description Where the points of all my picks came from. The three amounts add up to `points` */
+        PointSources: {
+            correct_picks: components["schemas"]["PointSource"];
+            upsets: components["schemas"]["PointSource"];
+            heat_checks: components["schemas"]["PointSource"];
+        };
+        PointSource: {
+            /** @description How many picks earned it */
+            count: number;
+            points: number;
         };
         Points: {
             /** @enum {integer} */
@@ -1197,6 +1212,7 @@ export interface operations {
                         total: number;
                         /** @description Points from all my picks, not only this page */
                         points: number;
+                        sources: components["schemas"]["PointSources"];
                         games: components["schemas"]["Game"][];
                     };
                 };

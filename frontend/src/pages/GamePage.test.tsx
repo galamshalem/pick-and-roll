@@ -103,7 +103,7 @@ describe('the page of a game', () => {
     ['t-due', ['Tip-off', 'Picks are closed.', 'Tip-off time has passed.']],
     ['y-correct', ['Correct', '+10 points']],
     ['y-upset', ['+15 points', 'Correct pick +10', 'Upset bonus +5', 'The Sixth Man was wrong.']],
-    ['y-heat', ['Heat Check +2']],
+    ['y-heat', ['Heat Check +2 · 3 in a row']],
     ['y-wrong', ['Wrong', '0 points']],
     ['y-no-forecast', ['had no forecast for this game']],
     ['y-postponed', ['Your pick stands']],

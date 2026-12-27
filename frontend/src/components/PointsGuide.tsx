@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { WORTH } from '../lib/points';
 
 export function PointsGuide() {
   return (
@@ -7,15 +8,15 @@ export function PointsGuide() {
       <dl>
         <div>
           <dt>Correct pick</dt>
-          <dd>10</dd>
+          <dd>{WORTH.correct}</dd>
         </div>
         <div>
           <dt>Upset bonus, when the Sixth Man gave your winner less than a 40% chance</dt>
-          <dd>+5</dd>
+          <dd>+{WORTH.upset}</dd>
         </div>
         <div>
           <dt>Heat Check, from your third correct pick in a row</dt>
-          <dd>+2</dd>
+          <dd>+{WORTH.heatCheck}</dd>
         </div>
         <div>
           <dt>Wrong pick, or no pick</dt>

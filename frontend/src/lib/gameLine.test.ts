@@ -18,10 +18,9 @@ it('keeps showing a pick on a game that moved or was called off', () => {
 
 it('does not call a pick wrong before the server has scored it', () => {
   const pick = { side: 'home', locked_at: '2026-12-24T00:00:00Z', result: 'pending' } as const;
-  expect(line('t-final', { pick: { ...pick, points: null } })).toEqual([
-    'Final 105-97',
-    'Picked PHI',
-  ]);
+  expect(
+    line('t-final', { pick: { ...pick, points: null, streak: null, points_after: null } }),
+  ).toEqual(['Final 105-97', 'Picked PHI']);
 });
 
 it('leaves out a score that is missing', () => {

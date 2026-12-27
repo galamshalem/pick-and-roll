@@ -7,6 +7,7 @@ import type {
   League,
   Pick,
   PickRecord,
+  PicksPage,
   Points,
   Registration,
   Side,
@@ -402,27 +403,40 @@ export function createMockApi(now: () => number = Date.now): MockApi {
   function pickView(game: MockGame, picked: StoredPick, account: Account): Pick {
     const status = statusAt(game, now());
     const base = { side: picked.side, locked_at: new Date(picked.lockedAt).toISOString() };
-    if (status === 'cancelled') return { ...base, result: 'void', points: points(0, 0, 0) };
-    if (status !== 'final') return { ...base, result: 'pending', points: null };
-    if (picked.side !== winnerOf(game)) {
-      return { ...base, result: 'wrong', points: points(0, 0, 0) };
+    if (status !== 'final' && status !== 'cancelled') {
+      return { ...base, result: 'pending', points: null, streak: null, points_after: null };
     }
-    const homeChance = game.forecast?.home_win_probability;
-    const chance =
-      homeChance === undefined ? 1 : picked.side === 'home' ? homeChance : 1 - homeChance;
-    const upset = chance < 0.4 ? 5 : 0;
-    return { ...base, result: 'correct', points: points(10, upset, isHeatCheck(game, account)) };
+    // Like the backend: everything up to this game, in the order of tip-off.
+    const { earned, streak, points_after } = historyOf(account).get(game.id)!;
+    const result =
+      status === 'cancelled' ? 'void' : picked.side === winnerOf(game) ? 'correct' : 'wrong';
+    return { ...base, result, points: earned, streak, points_after };
   }
 
-  function isHeatCheck(game: MockGame, account: Account): 0 | 2 {
+  function historyOf(account: Account) {
+    const history = new Map<string, { earned: Points; streak: number; points_after: number }>();
     let streak = 0;
-    for (const other of games) {
-      const picked = account.picks.get(other.id);
-      if (!picked || statusAt(other, now()) !== 'final') continue;
-      streak = picked.side === winnerOf(other) ? streak + 1 : 0;
-      if (other === game) break;
+    let points_after = 0;
+    for (const game of games) {
+      const picked = account.picks.get(game.id);
+      const status = statusAt(game, now());
+      if (!picked || (status !== 'final' && status !== 'cancelled')) continue;
+      let earned = points(0, 0, 0);
+      if (status === 'final') {
+        const isCorrect = picked.side === winnerOf(game);
+        streak = isCorrect ? streak + 1 : 0;
+        if (isCorrect) earned = points(10, isUpset(game, picked) ? 5 : 0, streak >= 3 ? 2 : 0);
+      }
+      points_after += earned.total;
+      history.set(game.id, { earned, streak, points_after });
     }
-    return streak >= 3 ? 2 : 0;
+    return history;
+  }
+
+  function isUpset({ forecast }: MockGame, { side }: StoredPick): boolean {
+    if (!forecast) return false;
+    const homeChance = forecast.home_win_probability;
+    return (side === 'home' ? homeChance : 1 - homeChance) < 0.4;
   }
 
   /** The body of a login, or of a registration when `withUsername` is set. */
@@ -538,9 +552,22 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       }
       const picked = games.filter((game) => account.picks.has(game.id)).reverse();
       const page = picked.slice(offset, offset + limit).map((game) => view(game, account));
-      const earned = picked.map((game) => view(game, account).pick?.points?.total ?? 0);
-      const points = earned.reduce((sum, value) => sum + value, 0);
-      return { status: 200, body: { total: picked.length, points, games: page } };
+      const earned = [...historyOf(account).values()].map((entry) => entry.earned);
+      const source = (kind: 'base' | 'upset' | 'heat_check') => ({
+        count: earned.filter((one) => one[kind] > 0).length,
+        points: earned.reduce((sum, one) => sum + one[kind], 0),
+      });
+      const body: PicksPage = {
+        total: picked.length,
+        points: earned.reduce((sum, { total }) => sum + total, 0),
+        sources: {
+          correct_picks: source('base'),
+          upsets: source('upset'),
+          heat_checks: source('heat_check'),
+        },
+        games: page,
+      };
+      return { status: 200, body };
     }
 
     if (route === 'GET /me/stats') return { status: 200, body: statsOf(account) };

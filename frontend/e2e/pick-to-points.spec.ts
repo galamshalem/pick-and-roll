@@ -21,7 +21,10 @@ interface Case extends Matchup {
   score: [away: number, home: number];
   result: 'Correct' | 'Wrong';
   points: string;
-  bonuses?: string;
+  /** The sum under the result, as the page writes it. */
+  parts?: string;
+  /** All points after this game. */
+  after: number;
 }
 
 // In order of tip-off, which is the order streaks follow. The points are worked out by hand from the
@@ -33,45 +36,55 @@ const CASES: Case[] = [
     ...{ id: '401910188', away: 'Charlotte Hornets', home: 'Atlanta Hawks', day: 1 },
     ...{ pick: 'home', chance: [40, 100], score: [101, 110], result: 'Correct' },
     points: '+10 points',
+    parts: 'Correct pick +10',
+    after: 10,
   },
   {
     // An upset by the home team: 10 + 5.
     ...{ id: '401910189', away: 'Indiana Pacers', home: 'Utah Jazz', day: 1 },
     ...{ pick: 'home', chance: [0, 40], score: [99, 104], result: 'Correct' },
     points: '+15 points',
-    bonuses: 'upset +5',
+    parts: 'Correct pick +10Upset bonus +5',
+    after: 25,
   },
   {
     // The third in a row, no upset: 10 + 2.
     ...{ id: '401910190', away: 'New Orleans Pelicans', home: 'Brooklyn Nets', day: 1 },
     ...{ pick: 'home', chance: [40, 100], score: [95, 120], result: 'Correct' },
     points: '+12 points',
-    bonuses: 'Heat Check +2',
+    parts: 'Correct pick +10Heat Check +2 · 3 in a row',
+    after: 37,
   },
   {
     // The fourth in a row, and an upset by the away team: 10 + 5 + 2.
     ...{ id: '401910191', away: 'Toronto Raptors', home: 'Orlando Magic', day: 1 },
     ...{ pick: 'away', chance: [0, 40], score: [118, 117], result: 'Correct' },
     points: '+17 points',
-    bonuses: 'upset +5, Heat Check +2',
+    parts: 'Correct pick +10Upset bonus +5Heat Check +2 · 4 in a row',
+    after: 54,
   },
   {
     // A wrong pick: 0, and the streak ends.
     ...{ id: '401910192', away: 'Detroit Pistons', home: 'Chicago Bulls', day: 1 },
     ...{ pick: 'away', chance: [40, 100], score: [100, 108], result: 'Wrong' },
     points: '0 points',
+    after: 54,
   },
   {
     // The first of a new streak: 10.
     ...{ id: '401910195', away: 'Oklahoma City Thunder', home: 'Houston Rockets', day: 2 },
     ...{ pick: 'home', chance: [40, 100], score: [107, 111], result: 'Correct' },
     points: '+10 points',
+    parts: 'Correct pick +10',
+    after: 64,
   },
   {
     // The bot's underdog, but not under 40%, and the second in a row: 10.
     ...{ id: '401910200', away: 'Utah Jazz', home: 'Sacramento Kings', day: 2 },
     ...{ pick: 'away', chance: [40, 50], score: [125, 119], result: 'Correct' },
     points: '+10 points',
+    parts: 'Correct pick +10',
+    after: 74,
   },
 ];
 // 10 + 15 + 12 + 17 + 0 + 10 + 10
@@ -181,18 +194,44 @@ test('a pick stays final and hides the bot until it is locked, and ends in the r
     for (const game of CASES) await sampleGame('finish', game, ...game.score);
 
     await page.getByRole('link', { name: 'My picks' }).click();
-    const rows = page.getByRole('main').getByRole('listitem');
+    const rows = page.locator('.pick-row');
     await expect(rows).toHaveCount(CASES.length);
     const results = rows.locator('.pick-result');
     // Newest first.
     await expect(results).toHaveText(
-      CASES.map(({ result, points, bonuses = '' }) => `${result}${points}${bonuses}`).reverse(),
+      CASES.map(
+        ({ result, parts = '', points, after }) => `${result}${parts}${points}Total ${after}`,
+      ).reverse(),
     );
     await expect(rows.getByRole('link')).toHaveText(
       CASES.map(({ away, home }) => new RegExp(`${away} at ${home}$`)).reverse(),
     );
     await expect(page.getByText(TOTAL, { exact: true })).toBeVisible();
     await expect(page.getByText('from 7 locked picks')).toBeVisible();
+
+    const sources = page.getByRole('region', { name: 'How you got your points' });
+    for (const [name, numbers] of [
+      ['Correct picks', '6 × 1060'],
+      ['Upset bonuses', '2 × 510'],
+      ['Heat Checks', '2 × 24'],
+      ['Total', '74'],
+    ] as const) {
+      const row = sources.getByRole('row', { name: new RegExp(`^${name}`) });
+      expect((await row.getByRole('cell').allInnerTexts()).join('')).toBe(numbers);
+    }
+
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: 720 });
+    const outside = await page.evaluate(
+      () =>
+        [...document.querySelectorAll('main *')].filter(
+          (element) =>
+            !element.closest('.visually-hidden, svg') &&
+            element.getBoundingClientRect().right > window.innerWidth + 0.5,
+        ).length,
+    );
+    expect(outside).toBe(0);
+    await page.setViewportSize(size);
   });
 
   await test.step('My stats counts the same picks, for the bot too', async () => {
