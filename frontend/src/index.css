@@ -2229,6 +2229,17 @@ fieldset:disabled .team-choice {
   white-space: nowrap;
 }
 
+/* The picture covers the letters. */
+.league-badge > * {
+  grid-area: 1 / 1;
+}
+
+.league-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .league-badge-0 {
   background: var(--badge-0);
 }
@@ -2503,7 +2514,46 @@ fieldset:disabled .team-choice {
   gap: 0.75rem;
 }
 
-.manage .league-form + .manage-buttons {
+.league-picture {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.league-picture h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.picture-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.picture-choice .league-badge {
+  --size: min(5rem, 28vw);
+}
+
+.picture-choice > div {
+  display: grid;
+  flex: 1 1 11rem;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* The hidden input stays at its button, so that the page doesn't scroll away from it. */
+.file-button {
+  position: relative;
+}
+
+.file-button :focus-visible + .button {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.manage > * + :is(.league-picture, .manage-buttons) {
   padding-top: 1rem;
   border-top: 1px solid var(--board-edge);
 }

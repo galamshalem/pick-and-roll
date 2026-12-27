@@ -85,16 +85,16 @@ export function LeaguesPage() {
         )}
         {leagues && leagues.length > 0 && (
           <ul className="league-list" aria-label="My leagues">
-            {leagues.map(({ id, name, member_count }) => (
-              <li key={id}>
+            {leagues.map((league) => (
+              <li key={league.id}>
                 <Link
-                  id={leagueAnchor(id)}
-                  to={leaguePath(id)}
-                  onClick={markPlace(leagueAnchor(id))}
+                  id={leagueAnchor(league.id)}
+                  to={leaguePath(league.id)}
+                  onClick={markPlace(leagueAnchor(league.id))}
                 >
-                  <LeagueBadge league={{ id, name }} />
-                  <span className="league-name">{name}</span>{' '}
-                  <span className="league-people">{countPeople(member_count)}</span>
+                  <LeagueBadge league={league} />
+                  <span className="league-name">{league.name}</span>{' '}
+                  <span className="league-people">{countPeople(league.member_count)}</span>
                 </Link>
               </li>
             ))}

@@ -365,6 +365,7 @@ describe('managing a league', () => {
 
   it('renames it at once, in the title and the table page, and says so', async () => {
     const { user } = await openLeague();
+    const renamed = () => within(nameBox().closest('form')!).getByRole('status');
     const box = nameBox();
     expect(box).toHaveValue(NAME);
     await user.clear(box);
@@ -376,10 +377,10 @@ describe('managing a league', () => {
     await user.click(manage().getByRole('button', { name: 'Rename' }));
     await title('Sunday hoops');
     expect(document.title).toBe('Sunday hoops | Pick & Roll');
-    expect(manage().getByRole('status')).toHaveTextContent('Saved. Everybody sees the new name.');
+    expect(renamed()).toHaveTextContent('Saved. Everybody sees the new name.');
     expect(box).toHaveValue('Sunday hoops');
     await user.type(box, '!');
-    expect(manage().getByRole('status')).toBeEmptyDOMElement();
+    expect(renamed()).toBeEmptyDOMElement();
   });
 
   it('offers only leaving to somebody who does not manage it', async () => {

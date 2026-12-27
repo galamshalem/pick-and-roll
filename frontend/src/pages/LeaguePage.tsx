@@ -44,8 +44,8 @@ export function LeaguePage() {
     // Replaces this address, so Back doesn't lead to a league that is gone.
     if (isHere.current) void navigate('/leagues', { replace: true, state: goneMessage(message) });
   }
-  function showRenamed(league: League) {
-    // A refresh on its way may still have the old name.
+  function showChanged(league: League) {
+    // A refresh on its way may still have the old name or picture.
     cancelRefresh();
     update((before) => ({ ...before, league }));
   }
@@ -101,7 +101,7 @@ export function LeaguePage() {
           <ManageLeague
             key={data.league.id}
             league={data.league}
-            onRenamed={showRenamed}
+            onChanged={showChanged}
             onGone={leavePage}
             onReload={() => void refresh()}
           />

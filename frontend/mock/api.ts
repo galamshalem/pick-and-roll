@@ -28,6 +28,7 @@ export interface MockRequest {
   method: string;
   /** Path after /api, with its query string. */
   url: string;
+  /** What the JSON says, or a data: address for a file. */
   body?: unknown;
   session?: string;
 }
@@ -85,12 +86,16 @@ interface MockLeague {
   name: string;
   invite_code: string;
   createdAt: number;
+  /** The file itself as a data: address. The real server has a path here. */
+  picture: string | null;
   /** In the order they joined. The first one manages the league. */
   members: Account[];
 }
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+/** 2 MB, as base64. */
+const MOST_PICTURE = (2 * 1024 * 1024 * 4) / 3;
 
 // abbreviation: [id, name, wins, losses]
 const TEAMS: Record<string, [string, string, number, number]> = {
@@ -170,13 +175,13 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     invite_code = inviteCode(leaguesMade),
   ): MockLeague {
     leaguesMade += 1;
-    const league = { id: leaguesMade, name, invite_code, createdAt, members };
+    const league = { id: leaguesMade, name, invite_code, createdAt, picture: null, members };
     leagues.push(league);
     return league;
   }
 
   function leagueView(league: MockLeague, me: Account): League {
-    const { id, name, invite_code, createdAt, members } = league;
+    const { id, name, invite_code, createdAt, picture, members } = league;
     return {
       id,
       name,
@@ -184,6 +189,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       member_count: members.length,
       is_manager: members[0] === me,
       created_at: new Date(createdAt).toISOString(),
+      picture_url: picture,
     };
   }
 
@@ -318,10 +324,26 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     }
     const league = mine.find((one) => one.id === Number(id));
     if (!league) return failure(404, 'not_found', 'That league does not exist.');
-    if (rest === '' && (method === 'PATCH' || method === 'DELETE')) {
-      if (league.members[0] !== account) {
-        return failure(403, 'not_manager', 'Only the manager of the league can do that.');
+    const notManager = () =>
+      league.members[0] === account
+        ? null
+        : failure(403, 'not_manager', 'Only the manager of the league can do that.');
+    if (rest === 'picture' && (method === 'PUT' || method === 'DELETE')) {
+      const refusal = notManager();
+      if (refusal) return refusal;
+      const file = method === 'PUT' ? String(body) : null;
+      if (file !== null && file.length > MOST_PICTURE) {
+        return failure(413, 'picture_too_large', 'A picture can have at most 2 MB.');
       }
+      if (file !== null && !/^data:image\/(jpeg|png|webp);base64,./.test(file)) {
+        return failure(400, 'bad_picture', 'That is not a picture we can read.');
+      }
+      league.picture = file;
+      return { status: 200, body: leagueView(league, account) };
+    }
+    if (rest === '' && (method === 'PATCH' || method === 'DELETE')) {
+      const refusal = notManager();
+      if (refusal) return refusal;
       if (method === 'DELETE') {
         leagues.splice(leagues.indexOf(league), 1);
         return { status: 204 };

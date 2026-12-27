@@ -46,8 +46,7 @@ export function startServer() {
     const name = `${method} ${url}`;
     requests.push(name);
     const answer =
-      (await server.intercept?.(name)) ??
-      send({ method, url, body: init.body ? JSON.parse(String(init.body)) : undefined });
+      (await server.intercept?.(name)) ?? send({ method, url, body: await readBody(init.body) });
     if (init.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     if (answer === 'offline') throw new TypeError('Failed to fetch');
     if (answer === 'html') return new Response('<h1>secret stack trace</h1>', { status: 502 });
@@ -56,6 +55,16 @@ export function startServer() {
     });
   });
   return server;
+}
+
+/** A file reaches the mock as a data: address. */
+async function readBody(body: RequestInit['body']): Promise<unknown> {
+  if (!(body instanceof Blob)) return body ? JSON.parse(String(body)) : undefined;
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.readAsDataURL(body);
+  });
 }
 
 export type TestServer = ReturnType<typeof startServer>;

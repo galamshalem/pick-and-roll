@@ -88,6 +88,53 @@ test('two friends share a league and see the same table', async ({ page, otherBr
     await expectNoOverflow(otherBrowser);
   });
 
+  await test.step('the creator adds a picture, and the friend sees it', async () => {
+    const group = page.getByRole('group', { name: 'League picture' });
+    const file = group.locator('input[type=file]');
+    await file.setInputFiles({
+      name: 'notes.jpg',
+      mimeType: 'image/jpeg',
+      buffer: Buffer.from('These are only words.'),
+    });
+    await expect(group.getByRole('alert')).toContainText("We can't read this as a picture.");
+    await file.setInputFiles({
+      name: 'us.jpg',
+      mimeType: 'image/jpeg',
+      buffer: await photoOnItsSide(page),
+    });
+    await expect(group.getByText('This is how it will look.')).toBeVisible();
+    await expect(group.getByRole('alert')).toHaveCount(0);
+    const preview = group.locator('.league-badge img');
+    expect(await look(preview)).toEqual({ width: 512, height: 512, top: 'red', bottom: 'blue' });
+    // Nothing of what the camera wrote into the file is left.
+    const sent = Buffer.from((await preview.getAttribute('src'))!.split(',')[1]!, 'base64');
+    expect(sent.includes('Exif')).toBe(false);
+    await expectNoOverflow(page);
+    await group.getByRole('button', { name: 'Save picture' }).click();
+    await expect(group.getByText('Saved. Everybody in the league')).toBeVisible();
+    const saved = { width: 256, height: 256, top: 'red', bottom: 'blue' };
+    expect(await look(page.locator('.hero .league-badge img'))).toEqual(saved);
+    await expectNoOverflow(page);
+
+    await otherBrowser.reload();
+    expect(await look(otherBrowser.locator('.hero .league-badge img'))).toEqual(saved);
+    await expect(otherBrowser.getByRole('button', { name: 'Leave league' })).toBeVisible();
+    await expect(otherBrowser.getByText('League picture')).toHaveCount(0);
+    await expect(otherBrowser.locator('input[type=file]')).toHaveCount(0);
+    await otherBrowser.getByRole('link', { name: 'Back to Leagues' }).click();
+    const inList = otherBrowser.getByRole('list', { name: 'My leagues' });
+    expect(await look(inList.locator('.league-badge img'))).toEqual(saved);
+
+    await group.getByRole('button', { name: 'Remove picture' }).click();
+    await expect(group.getByText('Removed.')).toBeVisible();
+    await expect(page.locator('.league-badge img')).toHaveCount(0);
+    await otherBrowser.reload();
+    await expect(inList.locator('.league-badge')).toHaveText('WB');
+    await expect(inList.locator('.league-badge img')).toHaveCount(0);
+    await inList.getByRole('link').click();
+    await expect(otherBrowser.getByRole('heading', { level: 1, name: RENAMED })).toBeVisible();
+  });
+
   await test.step('the dialogs keep the focus, and Escape cancels', async () => {
     for (const name of ['Delete league', 'Leave league']) {
       const button = page.getByRole('button', { name });
@@ -129,6 +176,52 @@ test('two friends share a league and see the same table', async ({ page, otherBr
     }
   });
 });
+
+/**
+ * A photo like that of a phone held upright: 1200 by 800 pixels with its left side red and its right side
+ * blue, and a note in the file (Exif) to turn it a quarter to the right. So red belongs at the top.
+ */
+async function photoOnItsSide(page: Page): Promise<Buffer> {
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 800;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = 'red';
+    context.fillRect(0, 0, 600, 800);
+    context.fillStyle = 'blue';
+    context.fillRect(600, 0, 600, 800);
+    return canvas.toDataURL('image/jpeg').split(',')[1]!;
+  });
+  const jpeg = Buffer.from(base64, 'base64');
+  // One entry: orientation (0x0112), a short, once, with the value 6.
+  const exif = Buffer.from(
+    'ffe100224578696600004d4d002a00000008000101120003000000010006000000000000',
+    'hex',
+  );
+  return Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]);
+}
+
+/** The size of a loaded picture, and its colors near the top and the bottom. */
+async function look(image: Locator) {
+  await expect
+    .poll(() => image.evaluate((one: HTMLImageElement) => one.complete && one.naturalWidth > 0))
+    .toBe(true);
+  return image.evaluate((one: HTMLImageElement) => {
+    const { naturalWidth: width, naturalHeight: height } = one;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(one, 0, 0);
+    const colorAt = (share: number) => {
+      const [red, green, blue] = context.getImageData(width / 2, height * share, 1, 1).data;
+      if (red! > 200 && green! < 60 && blue! < 60) return 'red';
+      return blue! > 200 && red! < 60 && green! < 60 ? 'blue' : `${red} ${green} ${blue}`;
+    };
+    return { width, height, top: colorAt(0.1), bottom: colorAt(0.9) };
+  });
+}
 
 /** The + is in the bottom right corner of the green box, and covers none of the words in it. */
 async function expectCorner(page: Page) {

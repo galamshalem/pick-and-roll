@@ -129,7 +129,7 @@ their seasons. The first visit to each takes a few seconds, as with the real sou
 | Friday night hoops                                 | `/leagues/1` | A full table. Its code is `FRDAYHPS`                      |
 | The Very Serious Office Championship of Winter 26! | `/leagues/2` | A name of 50 characters, and no game that has counted yet |
 
-`demo` manages the first, and so can rename and delete it. The second is managed by a friend.
+`demo` manages the first, and so can rename it, delete it and give it a picture (kept in memory like the rest). The second is managed by a friend.
 
 The code `PACKED22` belongs to a full league, and any other code to none. Friends' picks are on the pages of games
 that have started, such as `/games/t-correct`. Nobody else picked Bulls vs Bucks, `/games/t-live`.
@@ -172,7 +172,8 @@ these addresses in the browser and go back to the page. Every number is made up.
   bonus (`src/components/EarnedRow.tsx`). `src/lib/usePicksPage.ts` loads one page of picks for both lists
 - `src/pages/StatsPage.tsx` is My stats, opened from My picks. The server counts, `src/lib/stats.ts` has the words
 - `src/pages/LeaguesPage.tsx` and `LeaguePage.tsx` are the leagues. The server ranks the table. `src/components/ManageLeague.tsx` renames, leaves and
-  deletes, and asks first with `ConfirmDialog.tsx`. `AddLeague.tsx` is the + button and its
+  deletes, and asks first with `ConfirmDialog.tsx`. `LeaguePicture.tsx` adds and removes the picture, and
+  `src/lib/leaguePicture.ts` makes it a small square before it is sent, which drops what is hidden in a photo. `AddLeague.tsx` is the + button and its
   window, and `LeagueBadge.tsx` the picture. `src/components/FriendsPicks.tsx`
   asks who picked what only when a game has started, because the server refuses before
 - `src/lib/botReport.ts` turns the bot's results into words. It never assumes that the bot won

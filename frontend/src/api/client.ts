@@ -33,7 +33,8 @@ export function setSessionExpiredHandler(handler: () => void): () => void {
 }
 
 interface Options {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** Sent as JSON, or as it is when it is a file. */
   body?: unknown;
   signal?: AbortSignal;
   /** Needs no session: a 401 means wrong details, not an ended session. */
@@ -42,6 +43,8 @@ interface Options {
 
 async function request<T>(path: string, options: Options = {}): Promise<T> {
   const { method = 'GET', body, signal, isPublic = false } = options;
+
+  const isFile = body instanceof Blob;
 
   let response: Response;
   let text: string;
@@ -52,9 +55,9 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
       credentials: 'same-origin',
       headers: {
         Accept: 'application/json',
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(body === undefined ? {} : { 'Content-Type': isFile ? body.type : 'application/json' }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isFile ? body : JSON.stringify(body),
     });
     text = await response.text();
   } catch (error) {
@@ -154,6 +157,14 @@ export function joinLeague(inviteCode: string): Promise<League> {
 
 export function renameLeague(leagueId: number, name: string): Promise<League> {
   return request(`/leagues/${leagueId}`, { method: 'PATCH', body: { name } });
+}
+
+export function setLeaguePicture(leagueId: number, picture: Blob): Promise<League> {
+  return request(`/leagues/${leagueId}/picture`, { method: 'PUT', body: picture });
+}
+
+export function removeLeaguePicture(leagueId: number): Promise<League> {
+  return request(`/leagues/${leagueId}/picture`, { method: 'DELETE' });
 }
 
 export function deleteLeague(leagueId: number): Promise<void> {

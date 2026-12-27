@@ -314,6 +314,30 @@ export interface paths {
         patch: operations["renameLeague"];
         trace?: never;
     };
+    "/leagues/{league_id}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                league_id: components["parameters"]["LeagueId"];
+            };
+            cookie?: never;
+        };
+        /** The picture, for members only. Use `picture_url`, which changes with every new picture */
+        get: operations["getLeaguePicture"];
+        /**
+         * Add or replace the picture. Only for the manager
+         * @description The body is the file itself. The server reads it, cuts out the middle square, makes it 256 by 256 pixels and saves it again, so nothing hidden in the file (like the place where a photo was taken) is kept.
+         */
+        put: operations["setLeaguePicture"];
+        post?: never;
+        /** Remove the picture, if there is one. Only for the manager */
+        delete: operations["deleteLeaguePicture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/leagues/{league_id}/leave": {
         parameters: {
             query?: never;
@@ -763,6 +787,8 @@ export interface components {
             is_manager: boolean;
             /** Format: date-time */
             created_at: string;
+            /** @description A path on this site, like /api/leagues/3/picture?v=5f2c. Null without a picture */
+            picture_url: string | null;
         };
         StandingRow: {
             /** @description By points. Equal points share a rank (1, 1, 3), and are listed by accuracy, then username */
@@ -1396,6 +1422,104 @@ export interface operations {
             403: components["responses"]["NotManager"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Invalid"];
+        };
+    };
+    getLeaguePicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                league_id: components["parameters"]["LeagueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A square picture. The browser may keep it, but no shared cache */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setLeaguePicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                league_id: components["parameters"]["LeagueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description The league with its new picture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["League"];
+                };
+            };
+            /** @description Code is `bad_picture`; not a JPEG, PNG or WebP picture that can be read */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["NotManager"];
+            404: components["responses"]["NotFound"];
+            /** @description Code is `picture_too_large`; more than 2 MB, or more than 12 million pixels */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteLeaguePicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                league_id: components["parameters"]["LeagueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The league, without a picture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["League"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["NotManager"];
+            404: components["responses"]["NotFound"];
         };
     };
     leaveLeague: {

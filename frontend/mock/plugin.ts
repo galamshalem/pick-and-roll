@@ -18,7 +18,7 @@ export function mockApi(): Plugin {
       server.config.logger.info('\n  Using the MOCK API: data is made up and kept in memory.\n');
 
       server.middlewares.use('/api', (req, res, next) => {
-        readJson(req)
+        readBody(req)
           .then(async (body) => {
             const url = req.url ?? '/';
             const isFirst = url.startsWith('/players/') && !visited.has(url);
@@ -52,9 +52,13 @@ export function mockApi(): Plugin {
   };
 }
 
-async function readJson(req: IncomingMessage): Promise<unknown> {
-  let text = '';
-  for await (const chunk of req) text += String(chunk);
+async function readBody(req: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  const file = Buffer.concat(chunks);
+  const type = req.headers['content-type'] ?? '';
+  if (type.startsWith('image/')) return `data:${type};base64,${file.toString('base64')}`;
+  const text = file.toString();
   try {
     return text === '' ? undefined : JSON.parse(text);
   } catch {
