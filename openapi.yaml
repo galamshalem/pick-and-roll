@@ -331,6 +331,54 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /leagues/{league_id}:
+    parameters:
+      - $ref: "#/components/parameters/LeagueId"
+    patch:
+      tags: [leagues]
+      operationId: renameLeague
+      summary: Rename a league I manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 50, description: Counted without spaces at the start and end }
+      responses:
+        "200":
+          description: Renamed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/League" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/NotManager" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    delete:
+      tags: [leagues]
+      operationId: deleteLeague
+      summary: Delete a league I manage, for everybody. Nobody's picks change.
+      responses:
+        "204":
+          description: Deleted
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/NotManager" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /leagues/{league_id}/leave:
+    parameters:
+      - $ref: "#/components/parameters/LeagueId"
+    post:
+      tags: [leagues]
+      operationId: leaveLeague
+      summary: Leave a league. When the last person leaves, the league is deleted.
+      responses:
+        "204":
+          description: No longer a member
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /leagues/{league_id}/standings:
     parameters:
       - $ref: "#/components/parameters/LeagueId"
@@ -457,6 +505,11 @@ components:
           schema: { $ref: "#/components/schemas/User" }
     Unauthorized:
       description: Not logged in, or wrong email or password
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotManager:
+      description: Code is `not_manager`; I am in the league, but somebody else manages it
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -856,12 +909,13 @@ components:
         wrong: { type: integer, minimum: 0 }
     League:
       type: object
-      required: [id, name, invite_code, member_count, created_at]
+      required: [id, name, invite_code, member_count, is_manager, created_at]
       properties:
         id: { type: integer }
         name: { type: string }
         invite_code: { type: string, pattern: "^[A-HJKMNP-Z2-9]{8}$", description: "Without 0, O, 1, I and L, which look alike" }
         member_count: { type: integer, minimum: 1, description: People only, not the bot }
+        is_manager: { type: boolean, description: "Whether I manage it, and so can rename and delete it. The manager is the member who has been in it longest: the creator, until they leave" }
         created_at: { type: string, format: date-time }
     StandingRow:
       type: object

@@ -485,6 +485,22 @@ off, the two sides would have had a different number of games.
 - "Best team" can be a team the owner is mostly wrong about, when it is the only one picked three times. The page shows "Right 1 of 4"
   beside it, so nobody is misled, but it should be looked at again when there are more picks.
 
+### Step 3.3: leaving, renaming and deleting a league (2026-12-27)
+
+The owner decided: members can leave, and the creator can rename or delete the league.
+
+**Rules**
+
+- Anyone can leave. Their row and their names on game pages disappear from the league at once. Their picks and points in My picks stay.
+- Someone who left can come back with the code. They bring the same picks as before.
+- The creator manages the league. If the creator leaves, the member who has been in it longest manages it, so a league always has
+  somebody who can rename or delete it. A creator who comes back is the newest member.
+- When the last person leaves, the league is deleted. Nobody could ever see it again.
+- Deleting removes the league for everybody and can't be undone. Picks and points stay with their owners.
+- Leaving and deleting ask for a confirmation that says what will happen. Renaming doesn't, because it can be changed back.
+- The code and the date the table counts from stay the same after a rename.
+- Not included, because the owner hasn't decided: removing somebody else from a league, and getting a new code.
+
 ## Turn 4: online for friends (decided 2026-12-24, planned)
 
 The owner wants friends to play from home, so the app gets its own small server, separate from the owner's other projects. An always-on
