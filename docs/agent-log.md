@@ -279,3 +279,15 @@ Both worked at the same time from the contract.
 - backend-dev: five routes and two tables, with limits that also hold when requests arrive together; 604 tests.
 - frontend-dev: the pages; 343 tests, 13 end-to-end tests.
 - Nothing was sent back.
+
+## Turn 3, step 3.2: My stats (2026-12-27)
+
+- **main agent:** the rules and a fairer contract for the comparison, before the work began; tried it with the owner's real picks.
+- **backend-dev:** `GET /me/stats`.
+- **frontend-dev:** the My stats page and the way to it from My picks.
+
+**Returned**
+
+- backend-dev: the endpoint, with the record function now shared with leagues; 635 tests.
+- frontend-dev: the page, and a gap in the contract: the best team had no logo.
+- **Fixed by the main agent:** `logo_url` added to the contract, the backend and the page.

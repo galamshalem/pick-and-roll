@@ -470,6 +470,21 @@ One page answers three questions: how good are my picks, am I better than the Si
 The planned contract compared all of a user's picks with the bot's. That was changed before building: after a night when the app was
 off, the two sides would have had a different number of games.
 
+**Evaluation**
+
+- 635 backend tests, 358 frontend tests and 13 end-to-end tests pass.
+- Tried on a temporary copy of the real data. With the owner's 13 finished picks the page showed what was worked out by hand: 8 of 13,
+  88 points and a streak of 6, against 9 of 13 and 98 points for the Sixth Man.
+- Four older picks without a forecast were then added to the copy. The owner's record changed to 9 of 17, and the comparison stayed at
+  the same 13 games, as it should.
+
+**What we learned**
+
+- The first contract had no logo for the best team, so the page had to ask for all 30 teams to show one picture. The logo is now part
+  of the answer.
+- "Best team" can be a team the owner is mostly wrong about, when it is the only one picked three times. The page shows "Right 1 of 4"
+  beside it, so nobody is misled, but it should be looked at again when there are more picks.
+
 ## Turn 4: online for friends (decided 2026-12-24, planned)
 
 The owner wants friends to play from home, so the app gets its own small server, separate from the owner's other projects. An always-on
