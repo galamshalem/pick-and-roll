@@ -643,3 +643,17 @@ The owner wants picks from before the league to count. This replaces a rule of s
 **4.5 done (2026-12-27).** 704 backend, 411 frontend and 13 end-to-end tests pass. On a copy of the real data, a league made just now started with
 the Sixth Man on 98 points and the owner on 88, from 13 games each: the same as in My picks. A new player begins behind the Sixth Man, and
 whether friends mind that is a question for the first real league.
+
+### Step 4.6: a picture for a league (decided 2026-12-27, before building)
+
+The owner asked to add a picture to a league. This replaces a rule of step 4.2, that nothing can be uploaded.
+
+- **Who:** the league's manager adds, changes or removes it, in "Manage this league". Everybody in the league sees it in place of the round
+  letters: in the list of leagues and on the league's page. Without a picture the letters stay.
+- **What:** a JPEG, PNG or WebP photo from the computer or the phone. The middle square is used, shown in a circle. The manager
+  sees how it will look before saving.
+- **Privacy:** only members can open the picture. A phone photo can hold the place where it was taken, so the picture is made small in the
+  browser before sending, and the server makes a new file from it and keeps nothing else.
+- **Safety:** the server decides by reading the picture, not by the file's name, and refuses more than 2 MB or 40 million pixels.
+- **Kept in the database,** in a table of its own, so that one backup holds everything. It goes when the league is deleted.
+- The app doesn't check what is in a picture. The manager is responsible for it, and it is seen by at most 20 people who know each other.

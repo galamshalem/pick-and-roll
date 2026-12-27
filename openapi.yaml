@@ -373,6 +373,69 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/NotManager" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /leagues/{league_id}/picture:
+    parameters:
+      - $ref: "#/components/parameters/LeagueId"
+    get:
+      tags: [leagues]
+      operationId: getLeaguePicture
+      summary: The picture, for members only. Use `picture_url`, which changes with every new picture
+      responses:
+        "200":
+          description: A square picture. The browser may keep it, but no shared cache
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [leagues]
+      operationId: setLeaguePicture
+      summary: Add or replace the picture. Only for the manager
+      description: >-
+        The body is the file itself. The server reads it, cuts out the middle square, makes it 256 by 256 pixels and saves it again, so
+        nothing hidden in the file (like the place where a photo was taken) is kept.
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+          image/webp:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: The league with its new picture
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/League" }
+        "400":
+          description: Code is `bad_picture`; not a JPEG, PNG or WebP picture that can be read
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/NotManager" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413":
+          description: Code is `picture_too_large`; more than 2 MB, or more than 40 million pixels
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [leagues]
+      operationId: deleteLeaguePicture
+      summary: Remove the picture, if there is one. Only for the manager
+      responses:
+        "200":
+          description: The league, without a picture
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/League" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/NotManager" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /leagues/{league_id}/leave:
     parameters:
       - $ref: "#/components/parameters/LeagueId"
@@ -937,7 +1000,7 @@ components:
         wrong: { type: integer, minimum: 0 }
     League:
       type: object
-      required: [id, name, invite_code, member_count, is_manager, created_at]
+      required: [id, name, invite_code, member_count, is_manager, created_at, picture_url]
       properties:
         id: { type: integer }
         name: { type: string }
@@ -945,6 +1008,7 @@ components:
         member_count: { type: integer, minimum: 1, description: People only, not the bot }
         is_manager: { type: boolean, description: "Whether I manage it, and so can rename and delete it. The manager is the member who has been in it longest: the creator, until they leave" }
         created_at: { type: string, format: date-time }
+        picture_url: { type: [string, "null"], description: "A path on this site, like /api/leagues/3/picture?v=5f2c. Null without a picture" }
     StandingRow:
       type: object
       required: [rank, username, is_bot, is_me, record]
