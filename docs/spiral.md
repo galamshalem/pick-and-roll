@@ -411,10 +411,30 @@ The owner wants to search for a player by name on the Teams page, without knowin
 |---|---|
 | All three search bars, also the older ones, could lose letters when somebody typed fast: the router updated the page too late | The router updates at once, and an end-to-end test types fast in each search |
 
-## Turn 3: leagues and stats (planned)
+## Turn 3: leagues and stats
 
 **Questions to answer:** Is the table fair when people pick a different number of games? Do friends
 understand the points without an explanation?
+
+### Step 3.1: friend leagues (2026-12-27)
+
+The owner chose the ranking: by points, with the number of picks and the percentage correct beside them. Someone who picks more games
+can lead with a lower percentage, and the table lets everybody see that.
+
+**Rules**
+
+- Anyone can create a league and gets a code of 8 letters and digits to send to friends. Every member sees the code. Capitals, spaces
+  and hyphens don't matter when typing it.
+- The table counts games that tip off after the league was created. A friend who joins later brings the picks they made since then.
+- A game gives the same points in a league as in My picks. A Heat Check that began before the league still counts, because
+  otherwise the two pages would disagree.
+- Equal points share a place (1, 1, 3). They are listed by percentage, then by name.
+- "Picks" means finished games only. Waiting and cancelled games are not in the percentage.
+- The Sixth Man has a row in every league, with every game it picked. It never misses a game, so it can lead by quantity.
+- Friends' picks appear on a game's page once the game has started, never before. Someone who didn't pick is not listed.
+- Only members can see a league. For anyone else it doesn't exist.
+- Limits: 50 people in a league, 20 leagues for one person.
+- Not included, because the owner hasn't decided: leaving, renaming or deleting a league, and removing a member.
 
 ## Turn 4: online for friends (decided 2026-12-24, planned)
 
