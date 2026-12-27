@@ -10,6 +10,7 @@ export interface Place {
 }
 
 export interface WayBackState {
+  /** A game, or My stats. */
   fromGame?: Place;
   fromTeam?: Place;
 }
@@ -49,6 +50,9 @@ export function fromGame(game: Game): { state: WayBackState } {
   const label = `${game.away.abbreviation} ${between} ${game.home.abbreviation}`;
   return { state: { fromGame: { path: gamePath(game), label } } };
 }
+
+/** For the link to a team on My stats. A team page treats every such place alike. */
+export const FROM_STATS: WayBackState = { fromGame: { path: '/stats', label: 'My stats' } };
 
 export function leagueAnchor(leagueId: number): string {
   return `league-${leagueId}`;

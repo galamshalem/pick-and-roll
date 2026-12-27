@@ -276,6 +276,13 @@ test('no page is wider than a 320px phone', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'My picks' })).toBeInViewport();
   await expect(row).toBeInViewport({ ratio: 1 });
 
+  // A new user's picks aren't finished.
+  await page.getByRole('link', { name: 'See my stats' }).click();
+  await expect(page).toHaveURL('/stats');
+  await expectNoOverflow(page.getByRole('heading', { name: 'No finished picks yet' }));
+  await page.getByRole('link', { name: 'Back to My picks' }).click();
+  await expect(page).toHaveURL('/picks');
+
   await page.getByRole('link', { name: /^My account/ }).click();
   await expectNoOverflow(page.getByRole('region', { name: 'Your details' }));
 

@@ -46,6 +46,9 @@ export function MyPicksPage() {
             )}
           </div>
         </div>
+        <Link className="hero-link" to="/stats">
+          See my stats
+        </Link>
       </div>
 
       {!data && !error && <Loading label="Loading your picks" />}

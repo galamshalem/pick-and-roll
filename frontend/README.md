@@ -118,6 +118,8 @@ their seasons. The first visit to each takes a few seconds, as with the real sou
 The code `PACKED22` belongs to a full league, and any other code to none. Friends' picks are on the pages of games
 that have started, such as `/games/t-correct`. Nobody else picked Bulls vs Bucks, `/games/t-live`.
 
+My stats (`/stats`) of `demo` is worked out from the same picks. A new account shows the page without finished picks.
+
 The page about the bot (`/bot`) starts with a report where the bot wins. To see another one, open one of
 these addresses in the browser and go back to the page. Every number is made up.
 
@@ -148,6 +150,7 @@ these addresses in the browser and go back to the page. Every number is made up.
   columns at a time, chosen in a select; from 1024px every column is visible
 - `src/lib/wayBack.ts` and `src/components/WayBack.tsx` are the arrow buttons. A page has one: back to the game or team
   it was opened from, from a game to its box on its own day, from a team to all teams, and otherwise to Vote (`TonightPage`, the current game day)
+- `src/pages/StatsPage.tsx` is My stats, opened from My picks. The server counts, `src/lib/stats.ts` has the words
 - `src/pages/LeaguesPage.tsx` and `LeaguePage.tsx` are the leagues. The server ranks the table. `src/components/FriendsPicks.tsx`
   asks who picked what only when a game has started, because the server refuses before
 - `src/lib/botReport.ts` turns the bot's results into words. It never assumes that the bot won

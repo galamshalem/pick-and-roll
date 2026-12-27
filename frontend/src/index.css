@@ -260,7 +260,7 @@ main:focus {
   color: #fff;
 }
 
-.top nav a[aria-current='page'] {
+.top nav a[aria-current] {
   border-color: var(--neon);
   color: #fff;
 }
@@ -376,7 +376,8 @@ main:focus {
 }
 
 .day-nav a,
-.pager a {
+.pager a,
+.hero-link {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -390,13 +391,18 @@ main:focus {
 }
 
 .day-nav a:hover,
-.pager a:hover {
+.pager a:hover,
+.hero-link:hover {
   background: #fff;
   color: var(--ink);
 }
 
 .pager {
   margin-top: 1.25rem;
+}
+
+.hero-link {
+  margin-top: 0.75rem;
 }
 
 .loading {
@@ -1883,7 +1889,8 @@ fieldset:disabled .team-choice {
 
 /* Leagues */
 .leagues,
-.league {
+.league,
+.stats {
   display: grid;
   gap: 1rem;
   align-items: start;
@@ -1894,14 +1901,14 @@ fieldset:disabled .team-choice {
   margin-top: 1rem;
 }
 
-:is(.leagues, .league, .game-page) > .board {
+:is(.leagues, .league, .stats, .game-page) > .board {
   display: grid;
   gap: 0.75rem;
   min-width: 0;
   padding: 1rem;
 }
 
-:is(.leagues, .league, .friends) h2 {
+:is(.leagues, .league, .stats, .friends) h2 {
   font-size: 1.35rem;
   font-stretch: 85%;
   font-weight: 800;
@@ -2061,6 +2068,102 @@ fieldset:disabled .team-choice {
   padding: 0.2rem 0;
   line-height: 1.3;
   overflow-wrap: anywhere;
+}
+
+/* My stats */
+.stats-big {
+  font-family: var(--display);
+  font-size: 4.5rem;
+  font-stretch: 62%;
+  font-weight: 850;
+  line-height: 0.95;
+}
+
+.duel {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+}
+
+.duel :is(th, td) {
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--board-edge);
+  text-align: right;
+}
+
+.duel :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.duel thead th,
+.duel tbody td {
+  font-weight: 700;
+}
+
+.duel tbody th {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.duel :is(th, td):nth-child(2) {
+  background: var(--neon-tint);
+}
+
+.duel :is(th, td):nth-child(3) {
+  background: var(--bot);
+}
+
+.duel .duel-percent td {
+  font-family: var(--display);
+  font-size: 2rem;
+  font-stretch: 65%;
+  font-weight: 850;
+  line-height: 1.1;
+}
+
+.streaks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 0;
+}
+
+.streaks dt {
+  color: var(--ink-soft);
+}
+
+.streaks dd {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 2.5rem;
+  font-stretch: 65%;
+  font-weight: 850;
+  line-height: 1.1;
+}
+
+.heat-on {
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: var(--neon);
+}
+
+.best-team {
+  --round: 4rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.best-team a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--neon-dark);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 /* A player's page */
@@ -2778,7 +2881,8 @@ fieldset:disabled .team-choice {
     grid-template-columns: repeat(2, minmax(0, 24rem));
   }
 
-  .leagues {
+  .leagues,
+  .stats {
     grid-template-columns: 1fr 1fr;
   }
 

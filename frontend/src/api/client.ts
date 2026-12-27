@@ -15,6 +15,7 @@ import type {
   Registration,
   Side,
   Standings,
+  Stats,
   TeamPage,
   TeamStanding,
   TeamSummary,
@@ -162,6 +163,10 @@ export function listLeaguePicks(
   signal?: AbortSignal,
 ): Promise<LeaguePick[]> {
   return request(`/leagues/${leagueId}/games/${encodeURIComponent(gameId)}/picks`, { signal });
+}
+
+export function getMyStats(signal?: AbortSignal): Promise<Stats> {
+  return request('/me/stats', { signal });
 }
 
 export function listMyPicks(

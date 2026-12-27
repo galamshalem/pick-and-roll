@@ -6,10 +6,12 @@ import type {
   Game,
   League,
   Pick,
+  PickRecord,
   Points,
   Registration,
   Side,
   StandingRow,
+  Stats,
   Team,
   TeamStanding,
   TeamSummary,
@@ -172,31 +174,76 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     return { id, name, invite_code, member_count: members.length, created_at };
   }
 
+  /** The bot as somebody who picks each of these games that it has a forecast for. */
+  function botAccount(among: MockGame[]): Account {
+    const picks: Account['picks'] = new Map();
+    for (const { id, forecast } of among) {
+      if (forecast) picks.set(id, { side: forecast.side, lockedAt: 0 });
+    }
+    return { user: demo.user, password: '', picks };
+  }
+
+  /** The results of the picks for these games. The streaks behind the points count every pick. */
+  function recordOf(account: Account, among: MockGame[]): PickRecord {
+    const picks = among
+      .filter(({ id }) => account.picks.has(id))
+      .map((game) => pickView(game, account.picks.get(game.id)!, account));
+    const correct = picks.filter(({ result }) => result === 'correct').length;
+    const wrong = picks.filter(({ result }) => result === 'wrong').length;
+    return {
+      correct,
+      wrong,
+      points: picks.reduce((sum, pick) => sum + (pick.points?.total ?? 0), 0),
+      accuracy: correct + wrong === 0 ? null : correct / (correct + wrong),
+    };
+  }
+
+  function statsOf(account: Account): Stats {
+    const mine = games.filter(
+      (game) => account.picks.has(game.id) && statusAt(game, now()) === 'final',
+    );
+    const both = mine.filter(({ forecast }) => forecast !== null);
+    let streak = 0;
+    let best = 0;
+    const byTeam = new Map<string, { correct: number; wrong: number }>();
+    for (const game of mine) {
+      const { side } = account.picks.get(game.id)!;
+      const isCorrect = side === winnerOf(game);
+      streak = isCorrect ? streak + 1 : 0;
+      best = Math.max(best, streak);
+      const { correct, wrong } = byTeam.get(game[side]) ?? { correct: 0, wrong: 0 };
+      byTeam.set(game[side], {
+        correct: correct + (isCorrect ? 1 : 0),
+        wrong: wrong + (isCorrect ? 0 : 1),
+      });
+    }
+    const share = ({ correct, wrong }: { correct: number; wrong: number }) =>
+      correct / (correct + wrong);
+    const [bestTeam] = [...byTeam]
+      .filter(([, { correct, wrong }]) => correct > 0 && correct + wrong >= 3)
+      .map(([abbreviation, results]) => {
+        return { ...teamSummary(abbreviation), ...results };
+      })
+      .sort((a, b) => share(b) - share(a) || b.correct - a.correct || a.name.localeCompare(b.name));
+    return {
+      me: recordOf(account, mine),
+      same_games: { me: recordOf(account, both), bot: recordOf(botAccount(both), both) },
+      current_streak: streak,
+      best_streak: best,
+      best_team: bestTeam ?? null,
+    };
+  }
+
   /** Finished games that tipped off after the league was created. */
   function standingsOf(league: MockLeague, me: Account): StandingRow[] {
-    // The bot as somebody who picks every game it has a forecast for.
-    const bot: Account = { user: me.user, password: '', picks: new Map() };
-    for (const game of games) {
-      if (game.forecast) bot.picks.set(game.id, { side: game.forecast.side, lockedAt: 0 });
-    }
-    const rows = [...league.members, bot].map((member) => {
-      const picks = games
-        .filter((game) => game.tipoff > league.createdAt && member.picks.has(game.id))
-        .map((game) => pickView(game, member.picks.get(game.id)!, member));
-      const correct = picks.filter(({ result }) => result === 'correct').length;
-      const wrong = picks.filter(({ result }) => result === 'wrong').length;
-      return {
-        username: member === bot ? 'Sixth Man' : member.user.username,
-        is_bot: member === bot,
-        is_me: member === me,
-        record: {
-          correct,
-          wrong,
-          points: picks.reduce((sum, pick) => sum + (pick.points?.total ?? 0), 0),
-          accuracy: correct + wrong === 0 ? null : correct / (correct + wrong),
-        },
-      };
-    });
+    const bot = botAccount(games);
+    const counted = games.filter(({ tipoff }) => tipoff > league.createdAt);
+    const rows = [...league.members, bot].map((member) => ({
+      username: member === bot ? 'Sixth Man' : member.user.username,
+      is_bot: member === bot,
+      is_me: member === me,
+      record: recordOf(member, counted),
+    }));
     return rows
       .map((row) => ({
         rank: 1 + rows.filter(({ record }) => record.points > row.record.points).length,
@@ -462,6 +509,8 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       const points = earned.reduce((sum, value) => sum + value, 0);
       return { status: 200, body: { total: picked.length, points, games: page } };
     }
+
+    if (route === 'GET /me/stats') return { status: 200, body: statsOf(account) };
 
     if (route === 'GET /bot/report') {
       const report = BOT_REPORTS[botCase];

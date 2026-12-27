@@ -12,6 +12,7 @@ import { LeaguesPage } from './pages/LeaguesPage';
 import { MyPicksPage } from './pages/MyPicksPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlayerPage } from './pages/PlayerPage';
+import { StatsPage } from './pages/StatsPage';
 import { TeamPage } from './pages/TeamPage';
 import { TeamsPage } from './pages/TeamsPage';
 import { TonightPage } from './pages/TonightPage';
@@ -35,6 +36,7 @@ export function App() {
             <Route path="/players/:playerId" element={<PlayerPage />} />
             <Route path="/bot" element={<BotPage />} />
             <Route path="/picks" element={<MyPicksPage />} />
+            <Route path="/stats" element={<StatsPage />} />
             <Route path="/leagues" element={<LeaguesPage />} />
             <Route path="/leagues/:leagueId" element={<LeaguePage />} />
             <Route path="/account" element={<AccountPage />} />

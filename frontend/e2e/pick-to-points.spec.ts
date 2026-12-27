@@ -195,6 +195,47 @@ test('a pick stays final and hides the bot until it is locked, and ends in the r
     await expect(page.getByText('from 7 locked picks')).toBeVisible();
   });
 
+  await test.step('My stats counts the same picks, for the bot too', async () => {
+    let botRight = 0;
+    for (const game of CASES) {
+      const { bot } = await apiGame(page, game);
+      const [away, home] = game.score;
+      if (bot!.home_win_probability >= 0.5 === home > away) botRight += 1;
+    }
+
+    const before = page.viewportSize()!;
+    await page.getByRole('link', { name: 'See my stats' }).click();
+    const mine = page.getByRole('region', { name: 'My record' });
+    await expect(mine).toContainText('86% correct');
+    await expect(mine).toContainText('Right in 6 of 7 finished picks');
+    await expect(mine).toContainText(TOTAL);
+    const versus = page.getByRole('region', { name: 'You vs. the Sixth Man' });
+    await expect(versus.getByRole('row', { name: /^Right/ })).toHaveText(`Right6${botRight}`);
+    await expect(versus.getByRole('row', { name: /^Wrong/ })).toHaveText(`Wrong1${7 - botRight}`);
+    const streaks = page.getByRole('region', { name: 'Correct picks in a row' });
+    await expect(streaks.getByRole('definition')).toHaveText(['2', '4']);
+    // Seven games, and no team picked three times.
+    await expect(page.getByRole('region', { name: 'Best team' })).toContainText('None yet.');
+
+    await page.setViewportSize({ width: 320, height: 720 });
+    const outside = await page.evaluate(
+      () =>
+        [...document.querySelectorAll('main *')].filter(
+          (element) =>
+            !element.closest('.visually-hidden, svg') &&
+            element.getBoundingClientRect().right > window.innerWidth + 0.5,
+        ).length,
+    );
+    expect(outside).toBe(0);
+    // The table has the whole box, so no number is broken over two lines.
+    const [box, table] = [
+      await versus.boundingBox(),
+      await versus.getByRole('table').boundingBox(),
+    ];
+    expect(table!.width).toBeGreaterThan(box!.width - 40);
+    await page.setViewportSize(before);
+  });
+
   await test.step('the boxes say who was right', async () => {
     for (const day of [1, 2] as const) {
       await openDay(page, day);

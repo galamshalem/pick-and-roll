@@ -671,12 +671,32 @@ export interface components {
             accuracy: number | null;
         };
         Stats: {
+            /** @description All my finished picks. The points equal those of /me/picks */
             me: components["schemas"]["Record"];
-            bot_same_games: components["schemas"]["Record"];
+            /** @description Only finished games that I picked and the bot had a forecast for, so both records have the same number of games */
+            same_games: {
+                /** @description My points for these games, as in /me/picks */
+                me: components["schemas"]["Record"];
+                /** @description Scored as if the bot had picked only these games, so its streaks skip the others */
+                bot: components["schemas"]["Record"];
+            };
+            /** @description Correct picks in a row up to my last finished pick */
             current_streak: number;
             best_streak: number;
-            /** @description Abbreviation of the team I pick best (at least 3 scored picks), or null */
-            best_team: string | null;
+            /** @description The team I am right about most often when I pick it to win; null until I have picked a team in 3 finished games and was right at least once */
+            best_team: components["schemas"]["BestTeam"] | null;
+        };
+        BestTeam: {
+            id: string;
+            abbreviation: string;
+            name: string;
+            /**
+             * Format: uri
+             * @description The team logo at our data source. Show the abbreviation if it does not load
+             */
+            logo_url: string;
+            correct: number;
+            wrong: number;
         };
         League: {
             id: number;
@@ -1144,7 +1164,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description My results, and the bot's on the same games */
+            /** @description My results, and mine and the bot's on the games we both picked */
             200: {
                 headers: {
                     [name: string]: unknown;

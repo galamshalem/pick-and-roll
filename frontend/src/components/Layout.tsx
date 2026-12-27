@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/useAuth';
 import { Court } from './Court';
@@ -60,7 +60,15 @@ export function Layout() {
               Vote
             </NavLink>
             <NavLink to="/teams">Teams</NavLink>
-            <NavLink to="/picks">My picks</NavLink>
+            {/* My stats opens from My picks and has no item of its own. */}
+            <Link
+              to="/picks"
+              aria-current={
+                pathname === '/picks' ? 'page' : pathname === '/stats' ? 'true' : undefined
+              }
+            >
+              My picks
+            </Link>
             <NavLink to="/leagues">Leagues</NavLink>
           </nav>
           <div className="account">

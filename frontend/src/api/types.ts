@@ -26,6 +26,9 @@ export type ValidationErrorBody = Schemas['ValidationError'];
 
 export type BotReport = Schemas['BotReport'];
 
+export type PickRecord = Schemas['Record'];
+export type Stats = Schemas['Stats'];
+export type BestTeam = Schemas['BestTeam'];
 export type League = Schemas['League'];
 export type StandingRow = Schemas['StandingRow'];
 export type Standings = operations['getStandings']['responses'][200]['content']['application/json'];
