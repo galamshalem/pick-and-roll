@@ -7,7 +7,7 @@ or when ESPN fails, the visitor gets the saved copy or none.
 
 import logging
 import threading
-from concurrent.futures import CancelledError, Future, ThreadPoolExecutor
+from concurrent.futures import CancelledError, Future
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -21,6 +21,7 @@ from app.espn.players import fetch_career
 from app.espn.saving import holds_sample_data
 from app.models import PlayerCareer
 from app.schemas import Career
+from app.threads import start_thread
 
 logger = logging.getLogger(__name__)
 
@@ -62,14 +63,20 @@ class Careers:
         self._session_factory = session_factory
         self._client = client
         self._clock = clock
-        self._pool = ThreadPoolExecutor(PLAYERS_AT_ONCE, thread_name_prefix="careers")
+        self._turns = threading.BoundedSemaphore(PLAYERS_AT_ONCE)
         self._visitors = threading.BoundedSemaphore(MOST_VISITORS)
-        self._lock = threading.Lock()  # for the two below; never held while waiting
+        self._lock = threading.Lock()  # for the three below; never held while waiting
+        self._stopped = False
         self._fetches: dict[str, Future[SavedCareer | None]] = {}
         self._failed_at: dict[str, datetime] = {}
 
     def stop(self) -> None:
-        self._pool.shutdown(wait=False, cancel_futures=True)
+        """Send waiting visitors on their way, and save nothing from now on."""
+        with self._lock:
+            self._stopped = True
+            fetches = list(self._fetches.values())
+        for fetch in fetches:
+            fetch.cancel()
 
     def get(self, player_id: str) -> SavedCareer | None:
         """Only for players on a roster. Call it without an open transaction: it may wait."""
@@ -97,6 +104,8 @@ class Careers:
     def _start(self, player_id: str) -> Future[SavedCareer | None] | None:
         """The fetch of this player that is running or in line, or a new one if it may start."""
         with self._lock:
+            if self._stopped:
+                return None
             if player_id in self._fetches:
                 return self._fetches[player_id]
             failed_at = self._failed_at.get(player_id)
@@ -104,17 +113,22 @@ class Careers:
                 return None
             if len(self._fetches) >= MOST_FETCHES:
                 return None
-            fetch = self._pool.submit(self._fetch, player_id)
+            fetch = start_thread("career", self._fetch, player_id)
             self._fetches[player_id] = fetch
             return fetch
 
     def _fetch(self, player_id: str) -> SavedCareer | None:
         try:
-            with self._session_factory() as db:
-                saved = _saved(db, player_id)
-            if self._is_fresh(saved):  # another visit fetched it just before
-                return saved
-            career = fetch_career(self._client, player_id)  # no session is open meanwhile
+            with self._turns:
+                if self._stopped:
+                    return None
+                with self._session_factory() as db:
+                    saved = _saved(db, player_id)
+                if self._is_fresh(saved):  # another visit fetched it just before
+                    return saved
+                career = fetch_career(self._client, player_id)  # no session is open meanwhile
+            if self._stopped:
+                return None
             now = self._clock.now()
             with self._session_factory() as db:
                 save_career(db, player_id, career, now)

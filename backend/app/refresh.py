@@ -5,7 +5,8 @@ Games, team pages and forecasts each have their own thread, so none of them hold
 
 import logging
 import threading
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -44,6 +45,7 @@ GAME_SOON = timedelta(hours=1)
 INJURIES_EVERY_BEFORE_GAME = timedelta(minutes=5)
 STATS_EVERY = timedelta(hours=6)  # averages and rosters
 RETRY_FIRST = timedelta(minutes=1)
+STOP_SECONDS = 3
 RETRY_MOST = timedelta(hours=1)
 
 
@@ -61,9 +63,11 @@ class Background:
     def start(self) -> None:
         self._thread.start()
 
-    def stop(self) -> None:
+    def ask_to_stop(self) -> None:
         self._stop.set()
-        self._thread.join(timeout=2)
+
+    def wait_until_stopped(self, seconds: float) -> None:
+        self._thread.join(timeout=seconds)
 
     def _run(self) -> None:
         while not self._stop.is_set():
@@ -93,6 +97,16 @@ class Refresher(Background):
             logger.warning("Refreshing %s failed: %s", what, error)
             return False
         return True
+
+
+def stop_all(threads: Sequence[Background], seconds: float = STOP_SECONDS) -> None:
+    """Give them time to finish saving: `seconds` for all together, not for each. A thread that
+    still waits for ESPN then has nothing to save, and ends with the program."""
+    for thread in threads:
+        thread.ask_to_stop()
+    end = time.monotonic() + seconds
+    for thread in threads:
+        thread.wait_until_stopped(max(0, end - time.monotonic()))
 
 
 @dataclass

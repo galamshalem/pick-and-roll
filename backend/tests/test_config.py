@@ -17,6 +17,28 @@ def test_sample_data_has_its_own_file():
     assert load_settings({"SAMPLE_DATA": "true"}).database_path == DATA_DIR / "sample.db"
 
 
+def test_database_folder():
+    """Sample and real games keep their own files, and the app's own data stays where it is."""
+    real = load_settings({"DATABASE_DIR": "/data"})
+    sample = load_settings({"DATABASE_DIR": " /data ", "SAMPLE_DATA": "true"})
+    assert real.database_path == Path("/data/pick-and-roll.db")
+    assert sample.database_path == Path("/data/sample.db")
+    assert real.bot_report_path == DATA_DIR / "bot-report.json"
+
+
+@pytest.mark.parametrize("empty", ["", "  "])
+def test_empty_means_not_set(empty):
+    assert load_settings({"DATABASE_DIR": empty, "DATABASE_PATH": empty}) == load_settings({})
+    in_folder = load_settings({"DATABASE_DIR": "/data", "DATABASE_PATH": empty})
+    assert in_folder.database_path == Path("/data/pick-and-roll.db")
+
+
+def test_a_path_wins_over_a_folder():
+    for sample in ("true", "false"):
+        env = {"DATABASE_DIR": "/data", "DATABASE_PATH": "/tmp/x.db", "SAMPLE_DATA": sample}
+        assert load_settings(env).database_path == Path("/tmp/x.db")
+
+
 def test_values():
     settings = load_settings(
         {

@@ -12,7 +12,7 @@ from app.espn import EspnError
 from app.main import create_app
 from app.models import Game
 from app.nba import TEAMS
-from app.refresh import GameRefresher, TeamRefresher
+from app.refresh import GameRefresher, TeamRefresher, stop_all
 from tests.conftest import account, read_teams
 from tests.test_espn import event
 
@@ -147,7 +147,7 @@ def test_thread_keeps_running_and_stops(app, espn):
     deadline = time.monotonic() + 5
     while len(espn.requests) < 6 and time.monotonic() < deadline:
         time.sleep(0.01)
-    refresher.stop()
+    stop_all([refresher])
     assert len(espn.requests) >= 6
     assert not refresher._thread.is_alive()
 

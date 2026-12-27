@@ -1,0 +1,12 @@
+# Nothing enters the image unless it is listed here.
+*
+
+!pyproject.toml
+!uv.lock
+!app/**/*.py
+!data/bot-report.json
+!data/history/*.csv
+!data/sample/forecasts.json
+!data/sample/demo/*.json
+!data/sample/players/*.json
+!data/sample/teams/*.json

@@ -8,7 +8,7 @@ import logging
 import math
 import re
 from collections.abc import Callable, Iterable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import wait
 from typing import Any
 
 from app import images
@@ -28,6 +28,7 @@ from app.schemas import (
     SeasonLine,
     Title,
 )
+from app.threads import start_thread
 
 logger = logging.getLogger(__name__)
 
@@ -64,14 +65,14 @@ AWARD_RANKS = {name: rank for rank, name in enumerate(AWARDS)}
 
 def fetch_career(client: EspnClient, player_id: str) -> Career:
     """All four answers, asked at the same time, or an EspnError."""
-    with ThreadPoolExecutor(4, thread_name_prefix="player") as pool:
-        answers = [
-            pool.submit(client.player, player_id),
-            pool.submit(client.player_bio, player_id),
-            pool.submit(client.player_stats, player_id, REGULAR_SEASON),
-            pool.submit(client.player_stats, player_id, PLAYOFFS),
-        ]
-        return parse_career(player_id, *(answer.result() for answer in answers))
+    answers = [
+        start_thread("player", client.player, player_id),
+        start_thread("player", client.player_bio, player_id),
+        start_thread("player", client.player_stats, player_id, REGULAR_SEASON),
+        start_thread("player", client.player_stats, player_id, PLAYOFFS),
+    ]
+    wait(answers)  # also after a failure, so the requests of one player never pile up
+    return parse_career(player_id, *(answer.result() for answer in answers))
 
 
 def parse_career(

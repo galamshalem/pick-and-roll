@@ -44,9 +44,10 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
     sample_data = _flag(env, "SAMPLE_DATA", False)
     # Sample data gets its own file, so the demo never mixes with real games.
     default_name = "sample.db" if sample_data else "pick-and-roll.db"
+    folder = env.get("DATABASE_DIR", "").strip()
     path = env.get("DATABASE_PATH", "").strip()
     return Settings(
-        database_path=Path(path) if path else DATA_DIR / default_name,
+        database_path=Path(path) if path else Path(folder or DATA_DIR) / default_name,
         refresh_enabled=_flag(env, "REFRESH_ENABLED", True),
         refresh_seconds=_number(env, "REFRESH_SECONDS", 60, MIN_REFRESH_SECONDS),
         sample_data=sample_data,

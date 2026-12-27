@@ -15,7 +15,7 @@ from app.database import create_tables, make_engine, make_session_factory
 from app.errors import add_error_handlers
 from app.espn import EspnClient
 from app.espn.saving import holds_sample_data
-from app.refresh import ForecastMaker, GameRefresher, TeamRefresher
+from app.refresh import ForecastMaker, GameRefresher, TeamRefresher, stop_all
 from app.sample import load_sample
 from app.schemas import Health
 
@@ -45,9 +45,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     for refresher in refreshers:
         refresher.start()
     yield
-    for refresher in refreshers:
-        refresher.stop()
     app.state.careers.stop()
+    stop_all(refreshers)
     app.state.engine.dispose()
 
 

@@ -17,12 +17,30 @@ There is no CORS setup: the frontend must call `/api` on its own address, throug
 
 | Setting | Default | |
 |---|---|---|
-| `DATABASE_PATH` | `data/pick-and-roll.db` | `data/sample.db` with sample data |
+| `DATABASE_DIR` | `data` | Folder of the database: `pick-and-roll.db`, or `sample.db` with sample data |
+| `DATABASE_PATH` | | One file for the database, instead of the folder and its two names |
 | `SAMPLE_DATA` | `false` | Load the sample games at startup; ESPN is never contacted |
 | `REFRESH_ENABLED` | `true` | Update games in the background |
 | `REFRESH_SECONDS` | `60` | Time between updates of today's games (at least 15) |
 | `COOKIE_SECURE` | `false` | Set to `true` behind HTTPS |
 | `SESSION_DAYS` | `30` | How long a login lasts |
+
+## Container
+
+`docker compose up --build` in the main folder runs the whole app. Only the backend's image:
+
+```bash
+docker build -t pick-and-roll-backend .
+```
+
+- The database is in `/data` (`DATABASE_DIR`), which should be a volume. The server runs as user 10001, who can write only
+  there and in the temporary folders.
+- `.dockerignore` lists what may enter the image. **A new kind of file must be added there**, or the image won't have it.
+- One process on port 8200. Don't start more: the refresh and the bot run inside it.
+- Stopping takes up to 7 seconds, also while ESPN doesn't answer: 3 for open requests, then 3 for the background threads
+  to finish saving. **Give it 10** (`stop_grace_period: 10s` in Compose, `docker stop -t 10`): some versions of Docker
+  kill after 3 seconds if you don't say so. It exits with 0 as the container's first process, so without `init: true`.
+- The commands on this page work inside it too, for example `docker compose exec backend python -m app.sample finish ...`.
 
 ## Accounts
 

@@ -9,7 +9,14 @@ from pathlib import Path
 from typing import Any
 
 # Importing app.main reads the settings; a developer's own must not leak into the tests.
-for name in ("DATABASE_PATH", "SAMPLE_DATA", "COOKIE_SECURE", "SESSION_DAYS", "REFRESH_SECONDS"):
+for name in (
+    "DATABASE_DIR",
+    "DATABASE_PATH",
+    "SAMPLE_DATA",
+    "COOKIE_SECURE",
+    "SESSION_DAYS",
+    "REFRESH_SECONDS",
+):
     os.environ.pop(name, None)
 os.environ["REFRESH_ENABLED"] = "false"
 
