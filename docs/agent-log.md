@@ -317,3 +317,15 @@ Both worked at the same time from the contract.
 - frontend-dev: the container and its security rules; 373 tests. It named a gap in the contract, and pointed out that the pages should
   not wait for the backend. It also fixed a late keyboard focus from step 3.3.
 - **Fixed by the main agent:** the new code in the contract, the order of starting, and a new test that failed once in the full run.
+
+## Turn 4, step 4.2: the + button and the league list (2026-12-27)
+
+- **main agent:** the rules after the owner's request, the contract, and a try with 21 people in the packaged app.
+- **backend-dev:** 20 people per league.
+- **frontend-dev:** the + button and its window, the list with badges, and the league's header.
+
+**Returned**
+
+- backend-dev: the limit, also tested on a league that already has more people; 691 tests.
+- frontend-dev: the screens, with one shared part for both kinds of window; 396 tests.
+- Nothing was sent back.

@@ -570,3 +570,13 @@ The owner looked at the Leagues page and asked for changes. Two large forms took
   app: nothing is uploaded, so nobody can put an unwanted picture there.
 - **At most 20 people in a league,** not 50. The Sixth Man doesn't count. No league has more than 20 today.
 - The league's page also says how many of the 20 places are taken and when it was created.
+
+**4.2 The + button and the league list (2026-12-27): done.** 691 backend, 396 frontend and 13 end-to-end tests pass. In the packaged app,
+19 friends joined a league, and the next person was told that it is full. The pages were looked at in Chromium at 1280 and
+320px, with English, Hebrew and emoji names. Not tried on a real phone, whose keyboard takes part of the screen.
+
+| We learned | Change |
+|---|---|
+| Starting in the text box would open a phone's keyboard over the two choices | The window starts on the choice |
+| Orange already means "me" and the Sixth Man | No badge is orange |
+| With very large text, the menu made a small phone scroll sideways | The menu wraps. The league table is still cut off at that size |
