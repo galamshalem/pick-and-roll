@@ -342,3 +342,15 @@ Both worked at the same time from the contract.
 - backend-dev: the numbers, all from the one place that already gives the points; 699 tests.
 - frontend-dev: the page; 400 tests. It still opens with a backend that doesn't have the new numbers.
 - Nothing was sent back.
+
+## Turn 4, step 4.4: My points (2026-12-27)
+
+- **main agent:** the rules after the owner's request, the contract, and a try with a copy of the owner's real picks.
+- **backend-dev:** a filter for picks that earned points.
+- **frontend-dev:** the button, the page and the bonus lines.
+
+**Returned**
+
+- backend-dev: the filter, applied after scoring, so streaks stay right; 705 tests.
+- frontend-dev: the page; 410 tests. My picks and My points share their loading, pages and team lines.
+- Nothing was sent back.

@@ -616,3 +616,12 @@ The owner tried the list in My picks and wanted a shorter one: only the games th
 - **A bonus has its own line under the game,** with the word "Bonus", the reason and its points: "Bonus: 5 correct picks in a row (Heat Check)
   +2", or "Bonus: the Sixth Man gave Utah only 34% (upset) +5". A game can have both.
 - The total is at the top. My picks stays as it is, with every pick.
+
+**4.4 My points (2026-12-27): done.** 705 backend, 410 frontend and 13 end-to-end tests pass. On a copy of the owner's real picks, the page
+showed the 8 correct games of 13 finished ones, four with a Heat Check line, and 88 points. No upset has happened in the owner's picks
+yet, so that line was looked at with a changed forecast, only in the copy. Looked at in Chromium at 1280 and 320px.
+
+| We learned | Change |
+|---|---|
+| A game opened from this page led back to its day, not to the list | A game remembers the list it was opened from, also after a visit to a team page |
+| "+12 points" with a bonus of "+2" left out where the other 10 came from | A game with a bonus also has the line "Correct pick +10" |
