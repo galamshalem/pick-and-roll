@@ -523,3 +523,25 @@ server also fixes a weak point of running it at home: the bot misses every game 
 
 **Before it goes online:** one command that starts everything, HTTPS, a limit on login attempts, daily backups that have been restored
 once as a test, and a command on the server that sets a new password for a friend who forgot theirs.
+
+### Step 4.1: one command runs everything (decided 2026-12-27, before building)
+
+`docker compose up --build` builds and starts the whole app at <http://127.0.0.1:8210>. This is the same package the server will
+run later. Nothing goes online in this step.
+
+- **Two containers.** `web` (Caddy) serves the built pages and passes `/api` to `backend`. Only `web` can be reached from outside,
+  and until the app has HTTPS and a login limit, only from this computer. Caddy was chosen because it can get HTTPS certificates
+  by itself in the next step.
+- **Sample games by default,** so a fresh copy works without ESPN. `SAMPLE_DATA=false` in `.env` gives real games. The two kinds
+  never share a database.
+- **Nothing private in the package.** Databases, `.env` files and local folders are left out of the images.
+- **The data lives outside the containers,** in a Docker volume. Accounts and picks survive a restart and a new version. It is a new,
+  empty database: the one in `backend/data/` is not touched or copied.
+- **One backend process.** The refresh and the bot run inside it, so a second copy would do the same work twice.
+- **Stopping is clean:** within 10 seconds, without being killed in the middle of saving.
+- **While the backend is away,** the pages still open and say that the server can't be reached.
+- **Development stays as it is:** ports 8200 and 5210, without Docker. The address uses `127.0.0.1` and not `localhost`, because
+  browsers share a login cookie between ports, and the two copies would log each other out.
+
+**Checked by** a script, `scripts/smoke-test.sh`, that clones the repository into an empty folder, starts it under another name and
+port, plays a pick, restarts, replaces the containers, and deletes only what it made.
