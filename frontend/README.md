@@ -21,8 +21,22 @@ npm run api:types   # regenerate src/api/schema.d.ts after openapi.yaml changes
 npm run api:check   # fails if schema.d.ts no longer matches openapi.yaml
 ```
 
-`/api` is forwarded with its path unchanged (`/api/games` stays `/api/games`). In production, serve
-`dist/` and the API from one origin, and answer unknown paths with `index.html`.
+`/api` is forwarded with its path unchanged (`/api/games` stays `/api/games`). In production, the
+container below serves both from one origin.
+
+## The container
+
+`Dockerfile` builds the pages and puts them in an image with [Caddy](https://caddyserver.com), which passes `/api` to a
+container named `backend` on port 8200. `docker compose up --build` in the folder above starts both. `Caddyfile` has the rules:
+
+- `SITE_ADDRESS` is what it answers to. The default `:8080` is plain HTTP on that port. A domain gets HTTPS by itself; then it
+  uses ports 80 and 443, and `/data` needs a volume, or it asks for new certificates at every start.
+- Files in `/assets/` are kept for a year, because their names change. Pages are checked every time. Unknown addresses
+  get `index.html`, and unknown files in `/assets/` a 404.
+- While the backend is away, `/api` answers 503 with the code `backend_unavailable`, and the app says that it can't reach the server.
+- Pages may load only what the `Content-Security-Policy` lists. **A new source of images has to be added there.** The dev server
+  doesn't send this policy, so try such a change in the container.
+- Caddy runs without root rights. Its health check is `/healthz`.
 
 ## The end-to-end test
 

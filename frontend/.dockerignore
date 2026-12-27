@@ -1,0 +1,15 @@
+# Made on this computer, or private. e2e/ and mock/ stay: the build checks their types, and only
+# dist/ gets into the image.
+**/.git
+**/.DS_Store
+**/.env*
+**/*.log
+**/dist
+**/node_modules
+coverage
+playwright-report
+test-results
+.vite
+.dockerignore
+Dockerfile
+README.md

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { deleteLeague, leaveLeague, renameLeague } from '../api/client';
 import { ApiError, describeError } from '../api/errors';
 import type { League } from '../api/types';
@@ -22,8 +22,8 @@ export function ManageLeague({ league, onRenamed, onGone, onReload }: Props) {
   const deleteRef = useRef<HTMLButtonElement>(null);
   const explanationRef = useRef<HTMLParagraphElement>(null);
 
-  // What I pressed is about to disappear, so the explanation takes the focus.
-  useEffect(() => {
+  // What I pressed is about to disappear, so the explanation takes the focus, in the same step.
+  useLayoutEffect(() => {
     if (notManager) explanationRef.current?.focus();
   }, [notManager]);
 

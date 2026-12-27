@@ -28,7 +28,7 @@ export class SessionExpiredError extends Error {
   }
 }
 
-/** The request never got an answer. */
+/** The request never got an answer from the backend. */
 export class NetworkError extends Error {
   readonly name = 'NetworkError';
   constructor() {
@@ -44,7 +44,13 @@ export class ServerError extends Error {
   }
 }
 
+/** Said by the web server (see ../../Caddyfile) when the backend is away. */
+const BACKEND_UNAVAILABLE = 'backend_unavailable';
+
 export function errorFromBody(status: number, body: unknown): Error {
+  if (status === 503 && isRecord(body) && body.code === BACKEND_UNAVAILABLE) {
+    return new NetworkError();
+  }
   if (status < 500 && isRecord(body)) {
     if (status === 422 && Array.isArray(body.detail)) {
       return new ValidationError(fieldMessages(body.detail as ValidationErrorBody['detail']));

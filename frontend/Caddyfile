@@ -1,0 +1,72 @@
+{
+	# Nobody changes the settings of a running container.
+	admin off
+	persist_config off
+	# Docker waits 10 seconds before it kills.
+	grace_period 5s
+}
+
+# For the health check of the container. It can't be reached from outside.
+http://127.0.0.1:8081 {
+	bind 127.0.0.1
+	respond /healthz "ok" 200
+	respond 404
+}
+
+# ":8080" is plain HTTP on that port. A domain here gets HTTPS on 443.
+# There is no access log, so no addresses of visitors and no cookies are written anywhere.
+{$SITE_ADDRESS::8080} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+	}
+
+	handle /healthz {
+		header Cache-Control no-store
+		respond "ok" 200
+	}
+
+	@api path /api /api/*
+	handle @api {
+		# The page policy would break /api/docs, which loads its code from another site.
+		header Content-Security-Policy "frame-ancestors 'none'"
+		# The path stays as it is. The name is looked up for every new connection, so a new
+		# container is found, and Caddy starts without one.
+		reverse_proxy backend:8200 {
+			transport http {
+				dial_timeout 3s
+				# A player's career can take a while, because the backend asks ESPN first.
+				response_header_timeout 30s
+				# The backend closes idle connections after 5 seconds. Without this, a pick could be
+				# sent on one that is just closing.
+				keepalive 3s
+			}
+		}
+	}
+
+	# The names of these files change with their content.
+	handle /assets/* {
+		@found file
+		header @found Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Everything else is a page. The app decides what an address like /leagues/3 shows.
+	handle {
+		header Cache-Control no-cache
+		# Logos and photos come from ESPN, and the picture of the floor is inside the stylesheet.
+		header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://a.espncdn.com; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		try_files {path} /index.html
+		file_server
+	}
+
+	root /srv
+
+	# The backend is away or too slow. Its own errors pass through unchanged.
+	handle_errors 502 503 504 {
+		header Cache-Control no-store
+		header Content-Type application/json
+		respond `{"code":"backend_unavailable","message":"Can't reach the server. Try again in a moment."}` 503
+	}
+}

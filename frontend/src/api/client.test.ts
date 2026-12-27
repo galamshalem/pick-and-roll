@@ -1,7 +1,9 @@
+import caddyfile from '../../Caddyfile?raw';
 import { getGame, listGames, lockPick, login, register, setSessionExpiredHandler } from './client';
 import {
   ApiError,
   describeError,
+  errorFromBody,
   NetworkError,
   ServerError,
   SessionExpiredError,
@@ -79,6 +81,18 @@ it.each([
   const error = await getGame('1').catch((e: unknown) => e);
   expect(error).toBeInstanceOf(ServerError);
   expect(describeError(error)).not.toContain('secret');
+});
+
+it('says that the server is out of reach when the web server says so', async () => {
+  answer(503, { code: 'backend_unavailable', message: 'other words' });
+  const error = await getGame('1').catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(NetworkError);
+  expect(describeError(error)).toMatch(/^Can't reach the server\./);
+});
+
+it('knows the code that the web server sends', () => {
+  const body = /respond `(.+)` 503/.exec(caddyfile)?.[1];
+  expect(errorFromBody(503, JSON.parse(body!))).toBeInstanceOf(NetworkError);
 });
 
 it('reports a request that got no answer', async () => {
