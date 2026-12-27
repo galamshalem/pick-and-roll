@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { League, Standings } from '../api/types';
+import type { League, PicksPage, Standings } from '../api/types';
 import {
   backLinks,
   findCard,
@@ -150,7 +150,8 @@ describe('creating a league', () => {
     expect(location()).toBe('/leagues/3');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('1 of 20 people and the Sixth Man')).toBeInTheDocument();
-    expect(rows().map(([, name]) => name)).toEqual(['rookie You', 'Sixth Man']);
+    // The Sixth Man brings its points from before the league.
+    expect(rows().map(([, name]) => name)).toEqual(['Sixth Man', 'rookie You']);
     expect(document.querySelector('code')?.textContent).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
   });
 
@@ -260,10 +261,10 @@ describe('a league', () => {
     expect(within(table).getByRole('row', { name: /demo You/ })).toHaveClass('row-me');
     expect(within(table).getByRole('row', { name: /Sixth Man/ })).toHaveClass('row-bot');
     expect(screen.getByText(/^Ranked by points\./)).toHaveTextContent(
-      'Only games that start after the league was created count. Picks are those of finished games.',
+      'All picks of finished games count, also those from before the league was created.',
     );
     expect(screen.getByText(/^Created Dec 13, 2026, /)).toBeInTheDocument();
-    expect(screen.queryByText(/No game has counted yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No finished picks yet/)).not.toBeInTheDocument();
   });
 
   it('shows shared places, and a dash instead of 0% without finished picks', async () => {
@@ -280,10 +281,23 @@ describe('a league', () => {
     expect(rows()[4]!.slice(2)).toEqual(['0', '0', '–No finished picks']);
   });
 
-  it('explains a table without results', async () => {
+  it('counts picks from before a new league, as in My picks', async () => {
     openApp(NEW_LEAGUE);
     await title(LONG_NAME);
-    expect(screen.getByText(/No game has counted yet/)).toBeInTheDocument();
+    const { points } = server.send({ method: 'GET', url: '/me/picks' }).body as PicksPage;
+    expect(points).toBeGreaterThan(0);
+    const mine = rows().find(([, name]) => name === 'demo You');
+    expect(mine![2]).toBe(`${points}`);
+  });
+
+  it('explains a table without results', async () => {
+    const body = standings(NEW_LEAGUE);
+    const none = { correct: 0, wrong: 0, points: 0, accuracy: null };
+    body.rows = body.rows.map((row) => ({ ...row, rank: 1, record: none }));
+    server.intercept = (name) => (name.endsWith('/standings') ? { status: 200, body } : undefined);
+    openApp(NEW_LEAGUE);
+    await title(LONG_NAME);
+    expect(screen.getByText(/No finished picks yet/)).toBeInTheDocument();
     expect(rows()).toHaveLength(3);
   });
 

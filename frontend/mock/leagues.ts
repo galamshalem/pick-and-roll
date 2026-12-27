@@ -20,7 +20,7 @@ export const DEMO_LEAGUES = [
     friends: [0, 1, 2],
     isMine: true,
   },
-  // As long as a name can be, and so new that no game has counted.
+  // As long as a name can be, and made today.
   {
     name: 'The Very Serious Office Championship of Winter 26!',
     invite_code: 'NEWSTART',

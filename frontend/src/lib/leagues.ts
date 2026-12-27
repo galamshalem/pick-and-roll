@@ -26,7 +26,7 @@ export function readGoneMessage(state: unknown): string | null {
   return typeof message === 'string' ? message : null;
 }
 
-/** The Sixth Man picks every game, so without results nobody has any. */
+/** Whether any pick in the table is finished. */
 export function hasResults({ rows }: Standings): boolean {
   return rows.some(({ record }) => record.correct + record.wrong > 0);
 }

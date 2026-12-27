@@ -247,15 +247,14 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     };
   }
 
-  /** Finished games that tipped off after the league was created. */
+  /** All picks count, also from before the league. */
   function standingsOf(league: MockLeague, me: Account): StandingRow[] {
     const bot = botAccount(games);
-    const counted = games.filter(({ tipoff }) => tipoff > league.createdAt);
     const rows = [...league.members, bot].map((member) => ({
       username: member === bot ? 'Sixth Man' : member.user.username,
       is_bot: member === bot,
       is_me: member === me,
-      record: recordOf(member, counted),
+      record: recordOf(member, games),
     }));
     return rows
       .map((row) => ({

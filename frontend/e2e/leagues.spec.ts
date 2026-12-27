@@ -62,7 +62,8 @@ test('two friends share a league and see the same table', async ({ page, otherBr
       await expect(table.getByRole('rowheader', { name })).toBeVisible();
     }
     await expect(table.getByRole('rowheader', { name: `${me} You` })).toBeVisible();
-    await expect(one.getByText('No game has counted yet.')).toBeVisible();
+    // The Sixth Man's games from before the league count too.
+    await expect(one.getByText('No finished picks yet.')).toHaveCount(0);
     await expect(one.getByText('2 of 20 people and the Sixth Man')).toBeVisible();
     await expectNoOverflow(one);
   }

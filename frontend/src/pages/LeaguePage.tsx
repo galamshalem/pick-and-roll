@@ -118,8 +118,7 @@ function Table({ standings }: { standings: Standings }) {
       <h2 id="table">Table</h2>
       {!hasResults(standings) && (
         <p className="form-note">
-          <b>No game has counted yet.</b> Points appear when the first game that starts after the
-          league was created is final.
+          <b>No finished picks yet.</b> Points appear when the first picked game is final.
         </p>
       )}
       <table className="league-table" aria-labelledby="table">
@@ -142,8 +141,8 @@ function Table({ standings }: { standings: Standings }) {
         </tbody>
       </table>
       <p className="small-print">
-        Ranked by points. Only games that start after the league was created count. Picks are those
-        of finished games.
+        Ranked by points. All picks of finished games count, also those from before the league was
+        created.
       </p>
     </section>
   );

@@ -342,7 +342,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Points from games that tipped off after the league was created */
+        /** Points from all finished picks of the members, also from before the league was created or joined */
         get: operations["getStandings"];
         put?: never;
         post?: never;
