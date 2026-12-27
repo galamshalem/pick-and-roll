@@ -183,9 +183,10 @@ export function getMyStats(signal?: AbortSignal): Promise<Stats> {
 }
 
 export function listMyPicks(
-  page: { limit: number; offset: number },
+  page: { limit: number; offset: number; earned?: boolean },
   signal?: AbortSignal,
 ): Promise<PicksPage> {
   const query = new URLSearchParams({ limit: String(page.limit), offset: String(page.offset) });
+  if (page.earned) query.set('earned', 'true');
   return request(`/me/picks?${query}`, { signal });
 }

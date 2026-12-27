@@ -60,11 +60,15 @@ export function Layout() {
               Vote
             </NavLink>
             <NavLink to="/teams">Teams</NavLink>
-            {/* My stats opens from My picks and has no item of its own. */}
+            {/* My stats and My points open from My picks and have no item of their own. */}
             <Link
               to="/picks"
               aria-current={
-                pathname === '/picks' ? 'page' : pathname === '/stats' ? 'true' : undefined
+                pathname === '/picks'
+                  ? 'page'
+                  : pathname === '/stats' || pathname === '/points'
+                    ? 'true'
+                    : undefined
               }
             >
               My picks

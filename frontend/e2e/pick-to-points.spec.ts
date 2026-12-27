@@ -96,6 +96,12 @@ const STARTED: Matchup = {
   away: 'Portland Trail Blazers',
   home: 'Washington Wizards',
 };
+/** Never starts. */
+const WAITING: Matchup = {
+  id: '401910204',
+  away: 'Minnesota Timberwolves',
+  home: 'Golden State Warriors',
+};
 
 test('a pick stays final and hides the bot until it is locked, and ends in the right points', async ({
   page,
@@ -232,6 +238,60 @@ test('a pick stays final and hides the bot until it is locked, and ends in the r
     );
     expect(outside).toBe(0);
     await page.setViewportSize(size);
+  });
+
+  await test.step('My points has only the games that gave points, with their bonuses', async () => {
+    const waiting = await page.request.post(`/api/games/${WAITING.id}/pick`, {
+      data: { side: 'home' },
+    });
+    expect(waiting.ok()).toBe(true);
+    await page.reload();
+    await expect(page.locator('.pick-row')).toHaveCount(CASES.length + 1);
+    await page.getByRole('link', { name: 'See my points' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'My points' })).toBeVisible();
+    await expect(page.getByText(TOTAL, { exact: true })).toBeVisible();
+    const list = page.getByRole('list', { name: 'Games that gave you points, newest first' });
+    const rows = list.locator('.earned-row');
+    // The wrong pick is missing, and so is the one that still waits.
+    const earned = CASES.filter(({ result }) => result === 'Correct').reverse();
+    await expect(rows.getByRole('link')).toHaveText(
+      earned.map(({ away, home }) => new RegExp(`${away} at ${home}$`)),
+    );
+    const upset = (team: string) =>
+      new RegExp(`^Bonus: the Sixth Man gave ${team} only [\\d.]+% \\(upset\\) \\+5$`);
+    const heat = (count: number) => `Bonus: ${count} correct picks in a row (Heat Check) +2`;
+    const bonuses: Record<string, (string | RegExp)[]> = {
+      'Utah Jazz': [upset('Utah Jazz')],
+      'Brooklyn Nets': [heat(3)],
+      'Orlando Magic': [upset('Toronto Raptors'), heat(4)],
+    };
+    for (const [index, game] of earned.entries()) {
+      const row = rows.nth(index);
+      await expect(row.locator('.pick-score')).toHaveText(game.score.map(String));
+      await expect(row.getByText(game.points, { exact: true })).toBeVisible();
+      await expect(row.locator('.earned-bonus')).toHaveText(bonuses[game.home] ?? []);
+    }
+
+    const before = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: 720 });
+    const outside = await page.evaluate(
+      () =>
+        [...document.querySelectorAll('main *')].filter(
+          (element) =>
+            !element.closest('.visually-hidden, svg') &&
+            element.getBoundingClientRect().right > window.innerWidth + 0.5,
+        ).length,
+    );
+    expect(outside).toBe(0);
+    await page.setViewportSize(before);
+
+    // The whole row leads to the game, and the game back to the row.
+    await rows.last().click();
+    await expect(page.getByRole('link', { name: /^Back to/ })).toHaveText('Back to My points');
+    await page.getByRole('link', { name: 'Back to My points' }).click();
+    await expect(page).toHaveURL(new RegExp(`/points#game-${CASES[0]!.id}$`));
+    await expect(rows.last().getByRole('link')).toBeFocused();
+    await page.getByRole('link', { name: 'Back to My picks' }).click();
   });
 
   await test.step('My stats counts the same picks, for the bot too', async () => {

@@ -1,31 +1,16 @@
-import { useCallback, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
-import { listMyPicks } from '../api/client';
+import { Link } from 'react-router';
 import { describeError } from '../api/errors';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { PickRow } from '../components/PickRow';
+import { PicksPager } from '../components/PicksPager';
 import { PointSources } from '../components/PointSources';
 import { WayBack } from '../components/WayBack';
 import { formatCount } from '../lib/botReport';
-import { useLoad } from '../lib/useLoad';
-
-export const PAGE_SIZE = 20;
+import { usePicksPage } from '../lib/usePicksPage';
 
 export function MyPicksPage() {
-  const [params] = useSearchParams();
-  const page = Math.max(1, Math.min(1_000_000, Math.trunc(Number(params.get('page'))) || 1));
-  const offset = (page - 1) * PAGE_SIZE;
-  const load = useCallback(
-    (signal: AbortSignal) => listMyPicks({ limit: PAGE_SIZE, offset }, signal),
-    [offset],
-  );
-  const { data, error, refresh } = useLoad(load);
-  // Both numbers are about all picks, so they stay while another page loads.
-  const [lastPage, setLastPage] = useState(data);
-  if (data && data !== lastPage) setLastPage(data);
-  const summary = data ?? lastPage;
-  const linkTo = (target: number) => (target === 1 ? '/picks' : `/picks?page=${target}`);
+  const { page, data, summary, error, refresh } = usePicksPage(false);
 
   return (
     <>
@@ -47,9 +32,14 @@ export function MyPicksPage() {
             )}
           </div>
         </div>
-        <Link className="hero-link" to="/stats">
-          See my stats
-        </Link>
+        <div className="hero-links">
+          <Link className="hero-link" to="/stats">
+            See my stats
+          </Link>
+          <Link className="hero-link" to="/points">
+            See my points
+          </Link>
+        </div>
       </div>
 
       {/* An older backend doesn't send the sources. */}
@@ -88,17 +78,7 @@ export function MyPicksPage() {
               <PickRow key={game.id} game={game} isFirst={index < 4} />
             ))}
           </ol>
-          {data.total > PAGE_SIZE && (
-            <nav className="painted pager" aria-label="Pages">
-              {page > 1 && <Link to={linkTo(page - 1)}>Newer picks</Link>}
-              <span>
-                {offset + 1} to {offset + data.games.length} of {data.total}
-              </span>
-              {offset + data.games.length < data.total && (
-                <Link to={linkTo(page + 1)}>Older picks</Link>
-              )}
-            </nav>
-          )}
+          <PicksPager path="/picks" page={page} data={data} />
         </>
       )}
     </>

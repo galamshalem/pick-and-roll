@@ -1194,6 +1194,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                /** @description True for only the picks that earned points */
+                earned?: boolean;
             };
             header?: never;
             path?: never;
@@ -1208,9 +1210,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description All my picks */
+                        /** @description All picks in this list, not only this page. With `earned`, only those that earned points */
                         total: number;
-                        /** @description Points from all my picks, not only this page */
+                        /** @description Points from all my picks, not only this page. The same with and without `earned` */
                         points: number;
                         sources: components["schemas"]["PointSources"];
                         games: components["schemas"]["Game"][];

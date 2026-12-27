@@ -411,8 +411,16 @@ main:focus {
   margin-top: 1.25rem;
 }
 
-.hero-link {
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: 0.75rem;
+}
+
+/* Both fit beside each other on a phone of 360px. */
+.hero-links .hero-link {
+  padding: 0 0.8rem;
 }
 
 .loading {
@@ -1411,8 +1419,72 @@ fieldset:disabled .team-choice {
   font-size: 0.93rem;
 }
 
+/* My points: the game and its sum, with the parts of the sum under it. */
+.earned-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.earned-row .pick-when {
+  grid-column: 1;
+}
+
+.earned-row .pick-teams {
+  grid-column: 1 / -1;
+}
+
+/* Beside the date, so that the teams have the whole width on a phone. */
+.earned-total {
+  grid-row: 1;
+  grid-column: 2;
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  text-align: right;
+}
+
+.earned-parts {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.35rem;
+}
+
+.earned-parts li {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 0 0.75rem;
+  color: var(--ink-soft);
+}
+
+.earned-parts li > :last-child {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.earned-parts .earned-bonus {
+  padding-block: 0.4rem;
+  border-radius: 8px;
+  background: var(--neon-tint);
+  color: var(--ink);
+}
+
 /* A phone with very large text: one thing under the other. */
 @media (max-width: 15.99rem) {
+  .earned-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .earned-total {
+    grid-row: auto;
+    grid-column: 1;
+    text-align: left;
+  }
+
+  .earned-parts li {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+
   .pick-result {
     display: block;
   }
@@ -3161,7 +3233,7 @@ fieldset:disabled .team-choice {
     min-height: 4rem;
   }
 
-  .pick-row {
+  .pick-row:not(.earned-row) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
   }
 

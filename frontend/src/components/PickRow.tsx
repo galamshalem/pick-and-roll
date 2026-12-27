@@ -2,12 +2,11 @@ import { Link } from 'react-router';
 import type { Game, Pick } from '../api/types';
 import { formatCount } from '../lib/botReport';
 import { formatGameDate } from '../lib/dates';
-import { formatPoints, gameTitle, pickLabels, sidesOf } from '../lib/game';
+import { formatPoints, gameTitle } from '../lib/game';
 import { gamePath } from '../lib/wayBack';
 import { Breakdown } from './Breakdown';
 import { ResultIcon } from './MyResult';
-import { TeamLogo } from './RoundImage';
-import { TeamLabels } from './TeamLabels';
+import { PickTeams } from './PickTeams';
 
 const RESULT_LABEL: Record<Pick['result'], string> = {
   pending: 'Waiting',
@@ -48,22 +47,7 @@ export function PickRow({ game, isFirst }: { game: Game; isFirst: boolean }) {
         </Link>
         <span>{STATUS_NOTE[game.status]}</span>
       </p>
-      <p className="pick-teams">
-        {sidesOf(game).map(([side, team]) => {
-          const score = side === 'home' ? game.home_score : game.away_score;
-          return (
-            <span key={side} className="pick-team">
-              <TeamLogo team={team} lazy={!isFirst} />
-              <span className="team-code" aria-hidden="true">
-                {team.abbreviation}
-              </span>
-              <span className="visually-hidden">{team.name}</span>
-              {score !== null && <span className="pick-score">{score}</span>}
-              <TeamLabels kinds={pickLabels(game, side)} />
-            </span>
-          );
-        })}
-      </p>
+      <PickTeams game={game} isFirst={isFirst} />
       <div className="pick-detail">
         {/* Read aloud with each team above. */}
         <p aria-hidden="true">{gameTitle(game)}</p>

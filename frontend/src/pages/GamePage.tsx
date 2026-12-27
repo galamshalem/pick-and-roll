@@ -1,4 +1,4 @@
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { ApiError, describeError } from '../api/errors';
 import { DayNotes } from '../components/DayNotes';
 import { ErrorNotice } from '../components/ErrorNotice';
@@ -13,7 +13,7 @@ import { mayShowFriends } from '../lib/leagues';
 import { useGame } from '../lib/useGame';
 import { useNow } from '../lib/useNow';
 import { useToday } from '../lib/useToday';
-import { dayPath, gameAnchor } from '../lib/wayBack';
+import { dayPath, gameAnchor, readWayBack } from '../lib/wayBack';
 
 export function GamePage() {
   const { gameId = '' } = useParams();
@@ -24,6 +24,7 @@ export function GamePage() {
 function GameView({ gameId }: { gameId: string }) {
   const { game, error, refresh, replaceGame } = useGame(gameId);
   const { choices, choose } = useLayout();
+  const { fromList } = readWayBack(useLocation().state);
   const today = useToday();
   // Until the server has said which day it is, Vote is the one way back that is always right.
   const mayBeTonight = today === null || game?.date === today;
@@ -37,12 +38,13 @@ function GameView({ gameId }: { gameId: string }) {
         <WayBack
           firstOnly
           first={
-            game && !mayBeTonight
+            fromList ??
+            (game && !mayBeTonight
               ? {
                   path: `${dayPath(game.date, today)}#${gameAnchor(game.id)}`,
                   label: formatGameDate(game.date, 'button'),
                 }
-              : undefined
+              : undefined)
           }
           tonightAnchor={game && mayBeTonight ? `#${gameAnchor(game.id)}` : ''}
         />

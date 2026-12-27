@@ -18,7 +18,11 @@ export function WayBack({ first, firstOnly = false, tonightAnchor = '', children
   return (
     <nav className="way-back" aria-label="Back">
       {first && (
-        <Link className="back-button" to={first.path} state={first.state}>
+        <Link
+          className="back-button"
+          to={first.path}
+          state={first.state ?? (first.from && { fromList: first.from })}
+        >
           <Arrow />
           Back to {first.label}
         </Link>

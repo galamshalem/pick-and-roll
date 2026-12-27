@@ -550,9 +550,17 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       if (!Number.isInteger(offset) || offset < 0) {
         return { status: 422, body: { detail: [issue('offset', 'Input should be 0 or more')] } };
       }
-      const picked = games.filter((game) => account.picks.has(game.id)).reverse();
+      const onlyEarned = searchParams.get('earned') ?? 'false';
+      if (onlyEarned !== 'true' && onlyEarned !== 'false') {
+        return { status: 422, body: { detail: [issue('earned', 'Input should be a boolean')] } };
+      }
+      const history = historyOf(account);
+      const picked = games
+        .filter((game) => account.picks.has(game.id))
+        .filter(({ id }) => onlyEarned === 'false' || (history.get(id)?.earned.total ?? 0) > 0)
+        .reverse();
       const page = picked.slice(offset, offset + limit).map((game) => view(game, account));
-      const earned = [...historyOf(account).values()].map((entry) => entry.earned);
+      const earned = [...history.values()].map((entry) => entry.earned);
       const source = (kind: 'base' | 'upset' | 'heat_check') => ({
         count: earned.filter((one) => one[kind] > 0).length,
         points: earned.reduce((sum, one) => sum + one[kind], 0),

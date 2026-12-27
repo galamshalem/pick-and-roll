@@ -7,9 +7,13 @@ import type { Game } from '../api/types';
 export interface Place {
   path: string;
   label: string;
+  /** For a game: the list it was opened from, which its own way back leads to. */
+  from?: Place;
 }
 
 export interface WayBackState {
+  /** On a game page: the list it was opened from, when that isn't its day. */
+  fromList?: Place;
   /** A game, or My stats. */
   fromGame?: Place;
   fromTeam?: Place;
@@ -25,13 +29,17 @@ export function readWayBack(state: unknown): WayBackState {
     keyof WayBackState,
     unknown
   >;
-  return { fromGame: readPlace(found.fromGame), fromTeam: readPlace(found.fromTeam) };
+  return {
+    fromList: readPlace(found.fromList),
+    fromGame: readPlace(found.fromGame),
+    fromTeam: readPlace(found.fromTeam),
+  };
 }
 
 function readPlace(value: unknown): Place | undefined {
   const place = value as Partial<Place> | null | undefined;
   return typeof place?.path === 'string' && typeof place.label === 'string'
-    ? { path: place.path, label: place.label }
+    ? { path: place.path, label: place.label, from: readPlace(place.from) }
     : undefined;
 }
 
@@ -45,10 +53,11 @@ export function gamePath({ id }: Game): string {
 }
 
 /** Props for a link on a game page that leads to a page with a way back to the game. */
-export function fromGame(game: Game): { state: WayBackState } {
+export function useFromGame(game: Game): { state: WayBackState } {
+  const { fromList } = readWayBack(useLocation().state);
   const between = game.neutral_site ? 'vs' : 'at';
   const label = `${game.away.abbreviation} ${between} ${game.home.abbreviation}`;
-  return { state: { fromGame: { path: gamePath(game), label } } };
+  return { state: { fromGame: { path: gamePath(game), label, from: fromList } } };
 }
 
 /** For the link to a team on My stats. A team page treats every such place alike. */
