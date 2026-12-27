@@ -355,3 +355,7 @@ Both worked at the same time from the contract.
 - frontend-dev: the page; 410 tests. My picks and My points share their loading, pages and team lines.
 - Nothing was sent back.
 - **Changed by the main agent afterwards:** the points summary moved from My picks to My points, and each game there has the total after it.
+
+## Turn 4, step 4.5: a league counts every pick (2026-12-27)
+
+- **main agent:** the changed rule after the owner's request, with the small changes in the contract, the backend, the page and their tests.

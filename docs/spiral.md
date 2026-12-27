@@ -629,3 +629,17 @@ yet, so that line was looked at with a changed forecast, only in the copy. Looke
 **The summary moved to My points (2026-12-27).** The owner found the board too much on My picks, so it left that page. My points has a shorter
 one, "Points summary", without the explanations, and every game there says "Total after this game". On the copy of the real picks the
 totals went 10, 20, 30, 40, 52, 64, 76, 88.
+
+### Step 4.5: a league counts every pick (decided 2026-12-27, before building)
+
+The owner wants picks from before the league to count. This replaces a rule of step 3.1.
+
+- **The table counts all finished picks** of every member and of the Sixth Man, also from before the league was created or joined. The points
+  in a league are then always the same as in My picks.
+- **What this costs:** somebody who started playing weeks earlier begins with a lead, and two leagues with the same people have the same
+  table. The number of picks and the percentage correct stay beside the points, so that a lead by quantity can be seen.
+- Friends' picks on a game's page don't change. They already appear for every game that has started.
+
+**4.5 done (2026-12-27).** 704 backend, 411 frontend and 13 end-to-end tests pass. On a copy of the real data, a league made just now started with
+the Sixth Man on 98 points and the owner on 88, from 13 games each: the same as in My picks. A new player begins behind the Sixth Man, and
+whether friends mind that is a question for the first real league.

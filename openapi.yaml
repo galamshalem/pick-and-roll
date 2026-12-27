@@ -391,7 +391,7 @@ paths:
     get:
       tags: [leagues]
       operationId: getStandings
-      summary: Points from games that tipped off after the league was created
+      summary: Points from all finished picks of the members, also from before the league was created or joined
       responses:
         "200":
           description: The table, best first, including the bot
