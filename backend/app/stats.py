@@ -19,14 +19,8 @@ BEST_TEAM_FROM = 3  # finished picks of the team
 
 def _streaks(scored: Iterable[ScoredPick]) -> tuple[int, int]:
     """The current and the best one. `scored` must be in the order of tip-off."""
-    current = best = 0
-    for pick in scored:
-        if pick.result == "correct":
-            current += 1
-            best = max(best, current)
-        elif pick.result == "wrong":
-            current = 0
-    return current, best
+    streaks = [pick.streak for pick in scored if pick.streak is not None]
+    return (streaks[-1], max(streaks)) if streaks else (0, 0)
 
 
 def _best_team(finished: list[Pick], scored: dict[str, ScoredPick]) -> BestTeam | None:

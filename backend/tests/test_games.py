@@ -82,6 +82,8 @@ def test_lock_pick(client, add_game):
         "locked_at": "2026-12-25T15:00:00Z",
         "result": "pending",
         "points": None,
+        "streak": None,
+        "points_after": None,
     }
     assert body["bot"] == {
         "side": "home",
@@ -195,7 +197,14 @@ def test_my_picks(client, make_client, add_game):
     games = [add_game(hours=hours) for hours in (3, 1, 2)]
     not_picked = add_game(hours=4)
     pick(make_client("omer"), not_picked)
-    assert client.get("/api/me/picks").json() == {"total": 0, "points": 0, "games": []}
+    assert client.get("/api/me/picks").json() == {
+        "total": 0,
+        "points": 0,
+        "sources": dict.fromkeys(
+            ("correct_picks", "upsets", "heat_checks"), {"count": 0, "points": 0}
+        ),
+        "games": [],
+    }
     for game in games:
         pick(client, game)
 

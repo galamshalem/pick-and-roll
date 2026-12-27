@@ -104,6 +104,8 @@ class PickRead(BaseModel):
     locked_at: datetime
     result: Literal["pending", "correct", "wrong", "void"]
     points: PointsRead | None
+    streak: Annotated[int, Field(ge=0)] | None
+    points_after: Annotated[int, Field(ge=0)] | None
 
 
 class BotForecast(BaseModel):
@@ -133,9 +135,21 @@ class GameDay(BaseModel):
     games: list[GameRead]
 
 
+class PointSource(BaseModel):
+    count: Annotated[int, Field(ge=0)]
+    points: Annotated[int, Field(ge=0)]
+
+
+class PointSources(BaseModel):
+    correct_picks: PointSource
+    upsets: PointSource
+    heat_checks: PointSource
+
+
 class PickPage(BaseModel):
     total: int
     points: int
+    sources: PointSources
     games: list[GameRead]
 
 

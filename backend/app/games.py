@@ -25,7 +25,7 @@ from app.schemas import (
     PointsRead,
     TeamRead,
 )
-from app.scoring import score_picks, total_points
+from app.scoring import point_sources, score_picks, total_points
 
 router = APIRouter()
 
@@ -88,12 +88,15 @@ def present(db: Session, games: list[Game], picks: list[Pick], now: datetime) ->
         pick = by_game.get(game.id)
         pick_read = None
         if pick is not None:
-            points = scored[game.id].points
+            result_of_pick = scored[game.id]
+            points = result_of_pick.points
             pick_read = PickRead(
                 side=pick.side,
                 locked_at=pick.locked_at,
-                result=scored[game.id].result,
+                result=result_of_pick.result,
                 points=None if points is None else PointsRead.model_validate(points),
+                streak=result_of_pick.streak,
+                points_after=result_of_pick.points_after,
             )
         result.append(
             GameRead(
@@ -176,10 +179,12 @@ def list_my_picks(
 ) -> PickPage:
     # All picks are needed for the points and streaks, so the page is cut here and not in SQL.
     picks = picks_of(db, user)
+    scored = score_picks(picks).values()
     games = sorted((pick.game for pick in picks), key=lambda g: (g.tipoff_at, g.id), reverse=True)
     page = games[offset : offset + limit]
     return PickPage(
         total=len(picks),
-        points=total_points(score_picks(picks).values()),
+        points=total_points(scored),
+        sources=point_sources(scored),
         games=present(db, page, picks, clock.now()),
     )

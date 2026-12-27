@@ -7,10 +7,11 @@ and streak that depended on it.
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Literal
+from functools import cache
+from typing import Literal, NamedTuple
 
 from app.models import Game, Pick
-from app.schemas import PickRecord
+from app.schemas import PickRecord, PointSource, PointSources
 
 CORRECT_POINTS = 10
 UPSET_POINTS = 5
@@ -32,10 +33,25 @@ class Points:
         return self.base + self.upset + self.heat_check
 
 
-@dataclass(frozen=True)
-class ScoredPick:
+NO_POINTS = Points()
+
+
+@cache  # there are only four
+def _earned(is_upset: bool, is_heat_check: bool) -> Points:
+    """What a correct pick gives."""
+    return Points(
+        base=CORRECT_POINTS,
+        upset=UPSET_POINTS if is_upset else 0,
+        heat_check=HEAT_CHECK_POINTS if is_heat_check else 0,
+    )
+
+
+class ScoredPick(NamedTuple):  # a table makes thousands of these
     result: Result
+    # All three are None while the result is pending.
     points: Points | None
+    streak: int | None  # correct picks in a row, this one included
+    points_after: int | None  # the total after this pick
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +87,20 @@ def total_points(scored: Iterable[ScoredPick]) -> int:
     return sum(pick.points.total for pick in scored if pick.points is not None)
 
 
+def point_sources(scored: Iterable[ScoredPick]) -> PointSources:
+    """What the total is made of."""
+    points = [pick.points for pick in scored if pick.points is not None]
+
+    def source(amounts: list[int]) -> PointSource:
+        return PointSource(count=sum(amount > 0 for amount in amounts), points=sum(amounts))
+
+    return PointSources(
+        correct_picks=source([earned.base for earned in points]),
+        upsets=source([earned.upset for earned in points]),
+        heat_checks=source([earned.heat_check for earned in points]),
+    )
+
+
 def pick_record(scored: Iterable[ScoredPick]) -> PickRecord:
     """Finished picks only: waiting and void ones are not in it."""
     scored = list(scored)
@@ -87,23 +117,20 @@ def pick_record(scored: Iterable[ScoredPick]) -> PickRecord:
 
 def score_picks(picks: Iterable[Pick | Choice]) -> dict[str, ScoredPick]:
     """Score ALL of one user's picks, by game id and in the order of tip-off.
-    A subset would give the wrong streaks."""
+    A subset would give the wrong streaks and totals."""
     scored: dict[str, ScoredPick] = {}
-    streak = 0
+    streak = total = 0
     for pick in sorted(picks, key=lambda pick: (pick.game.tipoff_at, pick.game.id)):
         result = _result(pick.game, pick.side)
-        points: Points | None = None
+        if result == "pending":
+            scored[pick.game_id] = ScoredPick(result, None, None, None)
+            continue
+        points = NO_POINTS
         if result == "correct":
             streak += 1
-            points = Points(
-                base=CORRECT_POINTS,
-                upset=UPSET_POINTS if _is_upset(pick.game, pick.side) else 0,
-                heat_check=HEAT_CHECK_POINTS if streak >= HEAT_CHECK_FROM else 0,
-            )
+            points = _earned(_is_upset(pick.game, pick.side), streak >= HEAT_CHECK_FROM)
         elif result == "wrong":
             streak = 0
-            points = Points()
-        elif result == "void":
-            points = Points()
-        scored[pick.game_id] = ScoredPick(result, points)
+        total += points.total
+        scored[pick.game_id] = ScoredPick(result, points, streak, total)
     return scored

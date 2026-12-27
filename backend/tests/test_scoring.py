@@ -181,3 +181,140 @@ def test_corrected_result_changes_the_total(client, play, finish):
     assert total(client) == 30
     finish(games[1], "home")
     assert total(client) == 44
+
+
+# Where the points came from
+
+
+def statement(client):
+    """{game id: (result, points, streak, total after it)} from /me/picks."""
+    result = {}
+    for game in client.get("/api/me/picks", params={"limit": 100}).json()["games"]:
+        mine = game["pick"]
+        total_here = mine["points"] and mine["points"]["total"]
+        result[game["id"]] = (mine["result"], total_here, mine["streak"], mine["points_after"])
+    return result
+
+
+def sources(client, **params):
+    """(count, points) of the correct picks, upsets and Heat Checks."""
+    found = client.get("/api/me/picks", params=params).json()["sources"]
+    return [tuple(found[kind].values()) for kind in ("correct_picks", "upsets", "heat_checks")]
+
+
+@pytest.fixture
+def season(client, add_game, finish, db):
+    """Ten picks of the home team, in the order of tip-off. "e" and "f" start together."""
+    plan = [
+        # id, hours, chance of the home team, how it ends
+        ("a", 1, 0.7, "home"),
+        ("b", 2, 0.3, "home"),
+        ("c", 3, 0.7, "cancelled"),
+        ("d", 4, 0.7, "home"),
+        ("f", 5, 0.7, "away"),
+        ("e", 5, 0.2, "home"),
+        ("g", 6, None, "live"),
+        ("h", 7, None, "home"),
+        ("i", 8, 0.7, "postponed"),
+        ("j", 9, 0.1, "away"),
+    ]
+    games = {
+        game_id: add_game(id=game_id, hours=hours, forecast=chance)
+        for game_id, hours, chance, _ in plan
+    }
+    for game in games.values():
+        pick(client, game)
+    for game_id, _, _, end in plan:
+        if end in ("home", "away"):
+            finish(games[game_id], end)
+        else:
+            games[game_id].status = end
+    db.commit()
+    return games
+
+
+def test_every_pick_shows_its_streak_and_total(client, season):
+    assert statement(client) == {
+        "a": ("correct", 10, 1, 10),
+        "b": ("correct", 15, 2, 25),  # an upset
+        "c": ("void", 0, 2, 25),
+        "d": ("correct", 12, 3, 37),  # the third in a row
+        "e": ("correct", 17, 4, 54),  # an upset and a Heat Check, before "f" by its id
+        "f": ("wrong", 0, 0, 54),
+        "g": ("pending", None, None, None),
+        "h": ("correct", 10, 1, 64),
+        "i": ("pending", None, None, None),
+        "j": ("wrong", 0, 0, 64),
+    }
+    assert sources(client) == [(5, 50), (2, 10), (2, 4)]
+    assert total(client) == 64
+
+
+def test_a_corrected_result_changes_what_comes_after(client, season, finish):
+    finish(season["b"], "away")
+    after = statement(client)
+    assert after["a"] == ("correct", 10, 1, 10)
+    assert after["b"] == ("wrong", 0, 0, 10)
+    assert after["c"] == ("void", 0, 0, 10)
+    assert after["d"] == ("correct", 10, 1, 20)
+    assert after["e"] == ("correct", 15, 2, 35)
+    assert after["h"] == ("correct", 10, 1, 45)
+    assert sources(client) == [(4, 40), (1, 5), (0, 0)]
+    finish(season["b"], "home")
+    assert statement(client)["h"] == ("correct", 10, 1, 64)
+
+
+def test_a_late_result_goes_into_its_place(client, season, finish):
+    finish(season["g"], "home")
+    after = statement(client)
+    assert after["f"] == ("wrong", 0, 0, 54)
+    assert after["g"] == ("correct", 10, 1, 64)
+    assert after["h"] == ("correct", 10, 2, 74)
+
+
+def test_void_and_wrong_before_any_points(client, play, db):
+    games = play([None, "away"])
+    games[0].status = "cancelled"
+    db.commit()
+    assert [statement(client)[g.id] for g in games] == [("void", 0, 0, 0), ("wrong", 0, 0, 0)]
+
+
+def test_sources_add_up(client, season):
+    page = client.get("/api/me/picks").json()
+    assert sum(source["points"] for source in page["sources"].values()) == page["points"]
+    totals = [game["pick"]["points_after"] for game in page["games"]]  # newest first
+    assert next(after for after in totals if after is not None) == page["points"]
+
+
+def test_pages_do_not_change_the_sums(client, season):
+    whole = client.get("/api/me/picks").json()
+    paged = []
+    for offset in range(0, 12, 3):
+        page = client.get("/api/me/picks", params={"limit": 3, "offset": offset}).json()
+        assert (page["sources"], page["points"]) == (whole["sources"], whole["points"])
+        paged += page["games"]
+    assert paged == whole["games"]
+
+
+def test_the_same_pick_everywhere(client, season):
+    mine = {game["id"]: game["pick"] for game in client.get("/api/me/picks").json()["games"]}
+    days = {str(game.date) for game in season.values()}
+    listed = [
+        game
+        for day in days
+        for game in client.get("/api/games", params={"date": day}).json()["games"]
+    ]
+    assert {game["id"]: game["pick"] for game in listed} == mine
+    for game_id, expected in mine.items():
+        assert client.get(f"/api/games/{game_id}").json()["pick"] == expected
+
+
+def test_other_users_do_not_change_my_sums(client, make_client, season, add_game, finish):
+    before = statement(client), sources(client)
+    omer = make_client("omer")
+    game = add_game(hours=2.5)
+    pick(omer, game)
+    finish(game, "home")
+    assert (statement(client), sources(client)) == before
+    assert statement(omer) == {game.id: ("correct", 10, 1, 10)}
+    assert sources(omer) == [(1, 10), (0, 0), (0, 0)]

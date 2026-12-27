@@ -240,7 +240,8 @@ After this season, its results must be added to `data/history/` before the bot c
   abbreviation and the player's id. The server never fetches or stores the images.
 - **Players** are matched by ESPN id. A player has one team, so a trade moves them.
 - **Points are not stored.** `app/scoring.py` works them out from picks, results and forecasts, so a
-  corrected result fixes everything that depended on it.
+  corrected result fixes everything that depended on it. One walk through a person's picks (`score_picks`) gives the
+  points, the streak and the running total of each, and `sources` in My picks adds up the same points.
 - **Records before a game** (`app/records.py`) are counted from earlier regular-season games. Where
   our history is incomplete, ESPN's record without the game's own result is used. The NBA Cup final
   doesn't count.
