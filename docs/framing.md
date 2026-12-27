@@ -30,7 +30,7 @@ The project is done when every line can be shown to be true:
 | 7 | A team page shows every player's averages and availability, and never shows "available" without an injury report | API and component tests | Done |
 | 8 | Friends can join a league by code and see a table that includes the bot | End-to-end test | Done |
 | 9 | Every page works at 320px wide without sideways scrolling | Browser check and end-to-end test | Done for the pages built so far |
-| 10 | The app runs from a fresh copy with one documented command, using sample data and no internet | Clean-copy run | Not started |
+| 10 | The app runs from a fresh copy with one documented command, using sample data and no internet | Clean-copy run | Done: `docker compose up --build`, checked by `scripts/smoke-test.sh` |
 | 11 | Friends can play from their own homes at an HTTPS address, and accounts, picks and points survive a restart of the server | Check on the live site, from a phone on another network | Not started |
 
 The bot does not have to beat the baselines. Measuring it honestly is the requirement.

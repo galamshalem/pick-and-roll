@@ -304,3 +304,16 @@ Both worked at the same time from the contract.
   when a league was deleted at that very moment.
 - frontend-dev: the screens; 371 tests.
 - **Fixed by the main agent:** two tests that sometimes checked the keyboard focus too early.
+
+## Turn 4, step 4.1: one command runs everything (2026-12-27)
+
+- **main agent:** the rules, `compose.yaml`, the smoke test, and the run with real games.
+- **backend-dev:** the backend's container and a folder for the databases.
+- **frontend-dev:** the web container, with Caddy.
+
+**Returned**
+
+- backend-dev: the container, and a fix for something it found on the way: the app didn't stop while ESPN was slow; 690 tests.
+- frontend-dev: the container and its security rules; 373 tests. It named a gap in the contract, and pointed out that the pages should
+  not wait for the backend. It also fixed a late keyboard focus from step 3.3.
+- **Fixed by the main agent:** the new code in the contract, the order of starting, and a new test that failed once in the full run.

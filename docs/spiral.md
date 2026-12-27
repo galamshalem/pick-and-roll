@@ -543,5 +543,17 @@ run later. Nothing goes online in this step.
 - **Development stays as it is:** ports 8200 and 5210, without Docker. The address uses `127.0.0.1` and not `localhost`, because
   browsers share a login cookie between ports, and the two copies would log each other out.
 
-**Checked by** a script, `scripts/smoke-test.sh`, that clones the repository into an empty folder, starts it under another name and
+**Checked by** a script, `scripts/smoke-test.sh`, that puts a fresh copy of the code in an empty folder, starts it under another name and
 port, plays a pick, restarts, replaces the containers, and deletes only what it made.
+
+**4.1 One command (2026-12-27): done.** 690 backend, 373 frontend and 13 end-to-end tests pass, and all 16 checks of the smoke test. With
+real games, on another throwaway copy, the 12 games of the day arrived and the bot made its 12 forecasts by itself. The pages were
+looked at in Chromium at 1280 and 320px, with the live logos and photos. Not tried yet: the kind of processor a rented server has (this
+computer has another), and a restart in the middle of a real game.
+
+| We learned | Change |
+|---|---|
+| With ESPN not answering, the app was still running 20 seconds after it was asked to stop | Its threads no longer hold up the end; it stops in about 6 seconds, and a test covers it |
+| Waiting for a healthy backend meant no pages at all if it failed to start | The pages open anyway and say that the server can't be reached |
+| No code in the contract said "the backend is away" | `backend_unavailable`, sent by the web server |
+| A test read messages that two threads had written at the same moment, and failed once | Each message is written in one piece |
