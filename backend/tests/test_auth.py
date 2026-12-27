@@ -365,6 +365,9 @@ def test_session_expires(client, clock):
         ("GET", "/api/leagues"),
         ("POST", "/api/leagues"),
         ("POST", "/api/leagues/join"),
+        ("PATCH", "/api/leagues/1"),
+        ("DELETE", "/api/leagues/1"),
+        ("POST", "/api/leagues/1/leave"),
         ("GET", "/api/leagues/1/standings"),
         ("GET", "/api/leagues/1/games/1/picks"),
         ("GET", "/api/players/1966"),
@@ -375,6 +378,7 @@ def test_login_is_required(anonymous, method, path):
         "/api/games/1/pick": {"side": "home"},
         "/api/auth/password": CHANGE,
         "/api/leagues/join": {"invite_code": "ABCD2345"},
+        "/api/leagues/1": {"name": "Friends"},
     }
     if method == "POST":
         bodies["/api/leagues"] = {"name": "Friends"}

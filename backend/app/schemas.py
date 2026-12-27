@@ -295,7 +295,7 @@ class PlayerPage(BaseModel):
 Share = Annotated[float, Field(ge=0, le=1)]
 
 
-class LeagueCreate(BaseModel):
+class LeagueName(BaseModel):
     # The length counts after trimming.
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 
@@ -309,6 +309,7 @@ class LeagueRead(BaseModel):
     name: str
     invite_code: str
     member_count: Annotated[int, Field(ge=1)]
+    is_manager: bool
     created_at: datetime
 
 

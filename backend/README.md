@@ -96,7 +96,8 @@ and kept for 12 hours in the table `player_careers`.
 
 ## Leagues
 
-`app/leagues.py`. Anyone can create a league and gets an invite code. The rules are in `docs/spiral.md`, step 3.1.
+`app/leagues.py`. Anyone can create a league and gets an invite code. The rules are in `docs/spiral.md`, steps 3.1
+and 3.3.
 
 - **Table:** all of a member's picks are scored first, so streaks and points are the same as in My picks. Only then are
   the games left out that tipped off before the league was created. A postponed game counts by its new tip-off.
@@ -105,6 +106,10 @@ and kept for 12 hours in the table `player_careers`.
   is 409 `not_started`, also for a postponed or cancelled game.
 - **Limits** (50 people, 20 leagues) are checked while holding the database's write lock, so they hold when two
   requests arrive together.
+- **The manager** can rename and delete the league. It is the member who joined first, worked out from `joined_at` and
+  not stored: the creator, until they leave.
+- **Leaving** deletes the league when nobody is left. Every change checks its rules after taking the write lock, so two
+  requests together can't leave a league without members. Picks are never changed.
 - Someone who isn't a member gets the same 404 as for a league that doesn't exist.
 
 ## My stats

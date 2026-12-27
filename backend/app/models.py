@@ -141,6 +141,7 @@ class LeagueMember(Base):
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
     )
+    # The earliest member manages the league.
     joined_at: Mapped[datetime] = mapped_column(UtcDateTime)
 
 

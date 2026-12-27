@@ -88,6 +88,7 @@ def test_create(client):
         "id": 1,
         "name": "Sunday crew",
         "member_count": 1,
+        "is_manager": True,
         "created_at": NOW_TEXT,
     }
 
@@ -141,8 +142,10 @@ def test_join(client, make_client):
     league = create(client)
     omer = make_client("omer")
     response = join(omer, league["invite_code"])
-    assert (response.status_code, response.json()) == (200, {**league, "member_count": 2})
-    assert omer.get("/api/leagues").json() == [{**league, "member_count": 2}]
+    joined = {**league, "member_count": 2, "is_manager": False}
+    assert (response.status_code, response.json()) == (200, joined)
+    assert omer.get("/api/leagues").json() == [joined]
+    assert client.get("/api/leagues").json() == [{**league, "member_count": 2}]
 
 
 @pytest.mark.parametrize("typed", ["abcd2345", "ABCD-2345", " ab cd\t23-45 ", "a-b-c-d-2-3-4-5"])

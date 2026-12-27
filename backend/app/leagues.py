@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import delete, exists, func, or_, select
 from sqlalchemy.orm import Session, lazyload
 
 from app.auth import ClockDep, CurrentUser, Db
@@ -16,7 +16,7 @@ from app.games import game_or_404, has_started
 from app.models import Forecast, Game, League, LeagueMember, Pick, User
 from app.schemas import (
     JoinLeague,
-    LeagueCreate,
+    LeagueName,
     LeaguePick,
     LeagueRead,
     PickRecord,
@@ -34,23 +34,39 @@ CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # without 0, O, 1, I and L, w
 CODE_LENGTH = 8
 
 
-def _member_count(db: Session, league_id: int) -> int:
-    query = select(func.count()).where(LeagueMember.league_id == league_id)
-    return db.scalars(query).one()
+def _member_ids(db: Session, league_id: int) -> list[int]:
+    """Who has been in the league longest comes first, and manages it."""
+    return list(
+        db.scalars(
+            select(LeagueMember.user_id)
+            .where(LeagueMember.league_id == league_id)
+            .order_by(LeagueMember.joined_at, LeagueMember.user_id)
+        )
+    )
 
 
-def _read(league: League, member_count: int) -> LeagueRead:
+def _read(league: League, member_count: int, is_manager: bool) -> LeagueRead:
     return LeagueRead(
         id=league.id,
         name=league.name,
         invite_code=league.invite_code,
         member_count=member_count,
+        is_manager=is_manager,
         created_at=league.created_at,
     )
 
 
-def my_league(league_id: str, user: CurrentUser, db: Db) -> League:
+def _read_as(db: Session, league: League, user: User) -> LeagueRead:
+    member_ids = _member_ids(db, league.id)
+    return _read(league, len(member_ids), member_ids[0] == user.id)
+
+
+def _not_found() -> ApiError:
     """The same answer for a league of others and for one that doesn't exist."""
+    return ApiError(404, "not_found", "We can't find that league.")
+
+
+def my_league(league_id: str, user: CurrentUser, db: Db) -> League:
     # Text, because anything but a possible id is simply not found.
     if re.fullmatch(r"[1-9][0-9]{0,17}", league_id):
         league = db.scalar(
@@ -60,17 +76,18 @@ def my_league(league_id: str, user: CurrentUser, db: Db) -> League:
         )
         if league is not None:
             return league
-    raise ApiError(404, "not_found", "We can't find that league.")
+    raise _not_found()
 
 
+# Only for reading. A change must call my_league itself, after _lock.
 MyLeague = Annotated[League, Depends(my_league)]
 
 
-# Create and join
+# Create, join, rename, leave and delete
 
 
 def _lock(db: Session) -> None:
-    """Nobody else can write until we commit, so a limit we check still holds when we save."""
+    """Nobody else can write until we commit, so what we check still holds when we save."""
     db.connection().exec_driver_sql("BEGIN IMMEDIATE")
 
 
@@ -97,22 +114,24 @@ def _free_code(db: Session) -> str:
 
 @router.get("")
 def list_my_leagues(user: CurrentUser, db: Db) -> list[LeagueRead]:
-    count = (
-        select(func.count())
-        .where(LeagueMember.league_id == League.id)
-        .correlate(League)
+    members = select(LeagueMember).where(LeagueMember.league_id == League.id).correlate(League)
+    count = members.with_only_columns(func.count()).scalar_subquery()
+    manager_id = (  # as in _member_ids
+        members.with_only_columns(LeagueMember.user_id)
+        .order_by(LeagueMember.joined_at, LeagueMember.user_id)
+        .limit(1)
         .scalar_subquery()
     )
     rows = db.execute(
-        select(League, count)
+        select(League, count, manager_id == user.id)
         .where(League.id.in_(select(LeagueMember.league_id).where(LeagueMember.user_id == user.id)))
         .order_by(League.created_at.desc(), League.id.desc())
     )
-    return [_read(league, members) for league, members in rows]
+    return [_read(*row) for row in rows]
 
 
 @router.post("", status_code=201, responses=documented(409))
-def create_league(new: LeagueCreate, user: CurrentUser, db: Db, clock: ClockDep) -> LeagueRead:
+def create_league(new: LeagueName, user: CurrentUser, db: Db, clock: ClockDep) -> LeagueRead:
     _lock(db)
     now = clock.now()
     league = League(name=new.name, invite_code=_free_code(db), created_at=now)
@@ -120,7 +139,7 @@ def create_league(new: LeagueCreate, user: CurrentUser, db: Db, clock: ClockDep)
     db.flush()  # gives it an id
     _add_member(db, league, user, now)
     db.commit()
-    return _read(league, 1)
+    return _read(league, 1, is_manager=True)
 
 
 @router.post("/join", responses=documented(404, 409))
@@ -130,15 +149,63 @@ def join_league(join: JoinLeague, user: CurrentUser, db: Db, clock: ClockDep) ->
     league = db.scalar(select(League).where(League.invite_code == code))
     if league is None:
         raise ApiError(404, "not_found", "No league has that code.")
-    members = _member_count(db, league.id)
-    if db.get(LeagueMember, (league.id, user.id)) is None:
-        if members >= MOST_MEMBERS:
+    member_ids = _member_ids(db, league.id)
+    if user.id not in member_ids:
+        if len(member_ids) >= MOST_MEMBERS:
             message = f"That league is full: it has {MOST_MEMBERS} people."
             raise ApiError(409, "league_full", message)
         _add_member(db, league, user, clock.now())
-        members += 1
+        db.flush()
+    result = _read_as(db, league, user)
     db.commit()
-    return _read(league, members)
+    return result
+
+
+def _managed_league(league_id: str, user: User, db: Session) -> League:
+    """Call it after _lock."""
+    league = my_league(league_id, user, db)
+    if _member_ids(db, league.id)[0] != user.id:
+        message = "Only the person who manages the league can do that."
+        raise ApiError(403, "not_manager", message)
+    return league
+
+
+def _delete(db: Session, league_id: int) -> None:
+    db.execute(delete(LeagueMember).where(LeagueMember.league_id == league_id))
+    db.execute(delete(League).where(League.id == league_id))
+
+
+@router.patch("/{league_id}", responses=documented(403, 404))
+def rename_league(league_id: str, new: LeagueName, user: CurrentUser, db: Db) -> LeagueRead:
+    _lock(db)
+    league = _managed_league(league_id, user, db)
+    league.name = new.name
+    db.flush()
+    result = _read_as(db, league, user)
+    db.commit()
+    return result
+
+
+@router.delete("/{league_id}", status_code=204, responses=documented(403, 404))
+def delete_league(league_id: str, user: CurrentUser, db: Db) -> None:
+    _lock(db)
+    _delete(db, _managed_league(league_id, user, db).id)
+    db.commit()
+
+
+@router.post("/{league_id}/leave", status_code=204, responses=documented(404))
+def leave_league(league_id: str, user: CurrentUser, db: Db) -> None:
+    _lock(db)
+    league = my_league(league_id, user, db)
+    if _member_ids(db, league.id) == [user.id]:
+        _delete(db, league.id)  # nobody could ever see it again
+    else:
+        db.execute(
+            delete(LeagueMember).where(
+                LeagueMember.league_id == league.id, LeagueMember.user_id == user.id
+            )
+        )
+    db.commit()
 
 
 # The table
@@ -175,8 +242,15 @@ def _choices(db: Session, members: list[User]) -> tuple[dict[int, list[Choice]],
 @router.get("/{league_id}/standings", responses=documented(404))
 def get_standings(league: MyLeague, user: CurrentUser, db: Db) -> Standings:
     members = list(
-        db.scalars(select(User).join(LeagueMember).where(LeagueMember.league_id == league.id))
+        db.scalars(
+            select(User)
+            .join(LeagueMember)
+            .where(LeagueMember.league_id == league.id)
+            .order_by(LeagueMember.joined_at, LeagueMember.user_id)  # as in _member_ids
+        )
     )
+    if user.id not in [member.id for member in members]:
+        raise _not_found()  # left, or the league was deleted, at this very moment
     by_member, bot = _choices(db, members)
 
     def record(choices: list[Choice]) -> PickRecord:
@@ -203,7 +277,7 @@ def get_standings(league: MyLeague, user: CurrentUser, db: Db) -> Standings:
     )
     points = [entry[3].points for entry in entries]
     return Standings(
-        league=_read(league, len(members)),
+        league=_read(league, len(members), members[0].id == user.id),
         rows=[
             StandingRow(
                 rank=points.index(record.points) + 1,  # equal points share the first one's place
