@@ -97,7 +97,8 @@ import app.main
 from app.espn import EspnClient
 
 def hang(request):
-    print("ASKED", request.url.path, flush=True)
+    # In one piece: print writes the words one by one, and other lines can get in between.
+    sys.stdout.write(f"ASKED {request.url.path}\\n")
     threading.Event().wait()
 
 app.main.EspnClient = lambda: EspnClient(httpx2.MockTransport(hang))
