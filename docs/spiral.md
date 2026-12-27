@@ -501,6 +501,19 @@ The owner decided: members can leave, and the creator can rename or delete the l
 - The code and the date the table counts from stay the same after a rename.
 - Not included, because the owner hasn't decided: removing somebody else from a league, and getting a new code.
 
+**Evaluation**
+
+- 681 backend tests, 371 frontend tests and 13 end-to-end tests pass. The end-to-end test now goes from creating a league to a friend
+  taking it over and deleting it.
+- Tried with three people on a temporary copy of the real data: the league went from the creator to the second member and then to the
+  third, the creator came back as an ordinary member, and after deleting nothing was left behind. No pick changed.
+
+**What we learned**
+
+- Who manages a league can be worked out from who joined first, so the database didn't have to change.
+- One new test checked the keyboard focus a moment too early and failed once, when all the checks ran at the same time. It now waits.
+  A real browser showed that the page itself was right.
+
 ## Turn 4: online for friends (decided 2026-12-24, planned)
 
 The owner wants friends to play from home, so the app gets its own small server, separate from the owner's other projects. An always-on

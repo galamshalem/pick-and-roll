@@ -291,3 +291,16 @@ Both worked at the same time from the contract.
 - backend-dev: the endpoint, with the record function now shared with leagues; 635 tests.
 - frontend-dev: the page, and a gap in the contract: the best team had no logo.
 - **Fixed by the main agent:** `logo_url` added to the contract, the backend and the page.
+
+## Turn 3, step 3.3: leaving, renaming and deleting a league (2026-12-27)
+
+- **main agent:** the rules, above all who manages a league when its creator leaves, and the contract; tried it with three people.
+- **backend-dev:** the three routes and who manages a league.
+- **frontend-dev:** the "Manage this league" part and the confirmations.
+
+**Returned**
+
+- backend-dev: the routes, safe when two people act at the same moment; 681 tests. It also fixed a possible server error in the table
+  when a league was deleted at that very moment.
+- frontend-dev: the screens; 371 tests.
+- **Fixed by the main agent:** two tests that sometimes checked the keyboard focus too early.
