@@ -371,3 +371,8 @@ Both worked at the same time from the contract.
 - backend-dev: the routes; 84 new tests. It tried its own limit and found that one allowed file could stop a small server.
 - frontend-dev: the screens; 15 new tests. The security rules of the pages didn't have to be loosened.
 - **Fixed by the main agent:** the limit, from 40 to 12 million pixels, in the contract, the code and the tests.
+
+## Turn 4, step 4.7: + and pencil on the league's circle (2026-12-27)
+
+- **main agent:** the changed design after the owner's request, and a try in the packaged app.
+- **frontend-dev:** the button on the circle and the window for the picture; 429 tests. Nothing was sent back.

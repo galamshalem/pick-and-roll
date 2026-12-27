@@ -677,3 +677,6 @@ The owner wants to add the picture where it is seen, not at the bottom of the pa
 - **+** opens the choice of a photo at once, then a window with the round preview, "Save picture" and "Cancel".
 - **The pencil** opens the same kind of window with the picture as it is now, "Change picture" and "Remove picture".
 - The "League picture" part leaves "Manage this league". The list of leagues has no such buttons, because there the whole row opens the league.
+
+**4.7 done (2026-12-27).** 429 frontend and 13 end-to-end tests pass. Adding, changing and removing were tried in the packaged app at 1280 and
+320px. The button looks 30px wide, but 44px of it can be pressed, so that a thumb finds it. Not tried on a real phone.
