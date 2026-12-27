@@ -329,3 +329,4 @@ Both worked at the same time from the contract.
 - backend-dev: the limit, also tested on a league that already has more people; 691 tests.
 - frontend-dev: the screens, with one shared part for both kinds of window; 396 tests.
 - Nothing was sent back.
+- **Changed by the main agent afterwards:** the + moved into the green box, after the owner tried it.

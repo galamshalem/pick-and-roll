@@ -580,3 +580,6 @@ The owner looked at the Leagues page and asked for changes. Two large forms took
 | Starting in the text box would open a phone's keyboard over the two choices | The window starts on the choice |
 | Orange already means "me" and the Sixth Man | No badge is orange |
 | With very large text, the menu made a small phone scroll sideways | The menu wraps. The league table is still cut off at that size |
+
+**The + moved (2026-12-27).** The owner tried it and wanted the + in the bottom right corner of the green box with the title, not of the
+screen. It now scrolls away with the box, and no longer floats over the list or needs a taller footer.
