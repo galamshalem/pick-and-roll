@@ -321,6 +321,24 @@ class PickRecord(BaseModel):
     accuracy: Share | None
 
 
+class SameGames(BaseModel):
+    me: PickRecord
+    bot: PickRecord
+
+
+class BestTeam(TeamSummary):
+    correct: Annotated[int, Field(ge=1)]
+    wrong: Annotated[int, Field(ge=0)]
+
+
+class Stats(BaseModel):
+    me: PickRecord
+    same_games: SameGames
+    current_streak: Annotated[int, Field(ge=0)]
+    best_streak: Annotated[int, Field(ge=0)]
+    best_team: BestTeam | None
+
+
 class StandingRow(BaseModel):
     rank: Annotated[int, Field(ge=1)]
     username: str

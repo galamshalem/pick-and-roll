@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from app.models import Game, Pick
+from app.schemas import PickRecord
 
 CORRECT_POINTS = 10
 UPSET_POINTS = 5
@@ -70,8 +71,23 @@ def total_points(scored: Iterable[ScoredPick]) -> int:
     return sum(pick.points.total for pick in scored if pick.points is not None)
 
 
+def pick_record(scored: Iterable[ScoredPick]) -> PickRecord:
+    """Finished picks only: waiting and void ones are not in it."""
+    scored = list(scored)
+    results = [pick.result for pick in scored]
+    correct, wrong = results.count("correct"), results.count("wrong")
+    finished = correct + wrong
+    return PickRecord(
+        correct=correct,
+        wrong=wrong,
+        points=total_points(scored),
+        accuracy=correct / finished if finished else None,
+    )
+
+
 def score_picks(picks: Iterable[Pick | Choice]) -> dict[str, ScoredPick]:
-    """Score ALL of one user's picks, by game id. A subset would give the wrong streaks."""
+    """Score ALL of one user's picks, by game id and in the order of tip-off.
+    A subset would give the wrong streaks."""
     scored: dict[str, ScoredPick] = {}
     streak = 0
     for pick in sorted(picks, key=lambda pick: (pick.game.tipoff_at, pick.game.id)):

@@ -107,6 +107,12 @@ and kept for 12 hours in the table `player_careers`.
   requests arrive together.
 - Someone who isn't a member gets the same 404 as for a league that doesn't exist.
 
+## My stats
+
+`GET /api/me/stats` (`app/stats.py`) counts finished picks only. The comparison with the Sixth Man leaves out games it had
+no forecast for. There my points are the same as in My picks, but the bot is scored as if it had picked only these games,
+so its points can differ from its row in a league.
+
 ## Sample data
 
 `SAMPLE_DATA=true` loads 53 real games and moves them to the days around today: results for the

@@ -356,6 +356,7 @@ def test_session_expires(client, clock):
         ("GET", "/api/games/1"),
         ("POST", "/api/games/1/pick"),
         ("GET", "/api/me/picks"),
+        ("GET", "/api/me/stats"),
         ("GET", "/api/bot/report"),
         ("GET", "/api/teams"),
         ("GET", "/api/teams/18"),

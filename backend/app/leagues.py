@@ -3,7 +3,6 @@
 import re
 import secrets
 from collections import defaultdict
-from collections.abc import Iterable
 from datetime import datetime
 from typing import Annotated
 
@@ -24,7 +23,7 @@ from app.schemas import (
     StandingRow,
     Standings,
 )
-from app.scoring import Choice, ScoredPick, score_picks, total_points
+from app.scoring import Choice, pick_record, score_picks
 
 router = APIRouter(prefix="/leagues", tags=["leagues"], responses=documented(401))
 
@@ -145,20 +144,6 @@ def join_league(join: JoinLeague, user: CurrentUser, db: Db, clock: ClockDep) ->
 # The table
 
 
-def _record(scored: Iterable[ScoredPick]) -> PickRecord:
-    """Waiting and void picks are not in it."""
-    scored = list(scored)
-    results = [pick.result for pick in scored]
-    correct, wrong = results.count("correct"), results.count("wrong")
-    finished = correct + wrong
-    return PickRecord(
-        correct=correct,
-        wrong=wrong,
-        points=total_points(scored),
-        accuracy=correct / finished if finished else None,
-    )
-
-
 def _choices(db: Session, members: list[User]) -> tuple[dict[int, list[Choice]], list[Choice]]:
     """Every pick of every member, by user id, and every pick of the bot.
 
@@ -197,7 +182,7 @@ def get_standings(league: MyLeague, user: CurrentUser, db: Db) -> Standings:
     def record(choices: list[Choice]) -> PickRecord:
         # All picks are scored, for the streaks. Only then the games from before the league go.
         scored = score_picks(choices)
-        return _record(
+        return pick_record(
             scored[choice.game_id]
             for choice in choices
             if choice.game.tipoff_at > league.created_at

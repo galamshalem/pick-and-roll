@@ -846,11 +846,12 @@ components:
             - type: "null"
     BestTeam:
       type: object
-      required: [id, abbreviation, name, correct, wrong]
+      required: [id, abbreviation, name, logo_url, correct, wrong]
       properties:
         id: { type: string }
         abbreviation: { type: string }
         name: { type: string }
+        logo_url: { type: string, format: uri, description: The team logo at our data source. Show the abbreviation if it does not load }
         correct: { type: integer, minimum: 1 }
         wrong: { type: integer, minimum: 0 }
     League:
