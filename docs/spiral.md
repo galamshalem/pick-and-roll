@@ -453,6 +453,23 @@ can lead with a lower percentage, and the table lets everybody see that.
 - The Sixth Man led the test table with 98 points from 13 games, against the owner's 88. It picks every game, so somebody who skips
   days will fall behind it even with a better percentage.
 
+### Step 3.2: My stats (2026-12-27)
+
+One page answers three questions: how good are my picks, am I better than the Sixth Man, and which team do I know best?
+
+**Rules**
+
+- Only finished games count. Waiting and cancelled games change nothing.
+- **Against the Sixth Man:** only games that both picked. A game it missed is left out for both, so the two percentages are about
+  the same games. Its streaks are counted over these games only, so its points here can differ from its points in a league.
+- **Streaks:** correct picks in a row, in the order of tip-off, as for the Heat Check. A skipped game does not end one.
+- **Best team:** the team with the highest percentage of correct picks when the owner picked it to win, with at least 3 finished picks
+  and one of them correct. If equal: more correct picks, then the name.
+- The page opens from My picks. A fifth item in the menu would not fit on a small phone.
+
+The planned contract compared all of a user's picks with the bot's. That was changed before building: after a night when the app was
+off, the two sides would have had a different number of games.
+
 ## Turn 4: online for friends (decided 2026-12-24, planned)
 
 The owner wants friends to play from home, so the app gets its own small server, separate from the owner's other projects. An always-on

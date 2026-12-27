@@ -259,7 +259,7 @@ paths:
       operationId: getMyStats
       responses:
         "200":
-          description: My results, and the bot's on the same games
+          description: My results, and mine and the bot's on the games we both picked
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Stats" }
@@ -821,15 +821,38 @@ components:
           description: Null when no picks are scored yet
     Stats:
       type: object
-      required: [me, bot_same_games, current_streak, best_streak, best_team]
+      required: [me, same_games, current_streak, best_streak, best_team]
       properties:
-        me: { $ref: "#/components/schemas/Record" }
-        bot_same_games: { $ref: "#/components/schemas/Record" }
-        current_streak: { type: integer, minimum: 0 }
+        me:
+          description: All my finished picks. The points equal those of /me/picks
+          allOf: [{ $ref: "#/components/schemas/Record" }]
+        same_games:
+          type: object
+          description: Only finished games that I picked and the bot had a forecast for, so both records have the same number of games
+          required: [me, bot]
+          properties:
+            me:
+              description: My points for these games, as in /me/picks
+              allOf: [{ $ref: "#/components/schemas/Record" }]
+            bot:
+              description: Scored as if the bot had picked only these games, so its streaks skip the others
+              allOf: [{ $ref: "#/components/schemas/Record" }]
+        current_streak: { type: integer, minimum: 0, description: Correct picks in a row up to my last finished pick }
         best_streak: { type: integer, minimum: 0 }
         best_team:
-          type: [string, "null"]
-          description: Abbreviation of the team I pick best (at least 3 scored picks), or null
+          description: The team I am right about most often when I pick it to win; null until I have picked a team in 3 finished games and was right at least once
+          oneOf:
+            - $ref: "#/components/schemas/BestTeam"
+            - type: "null"
+    BestTeam:
+      type: object
+      required: [id, abbreviation, name, correct, wrong]
+      properties:
+        id: { type: string }
+        abbreviation: { type: string }
+        name: { type: string }
+        correct: { type: integer, minimum: 1 }
+        wrong: { type: integer, minimum: 0 }
     League:
       type: object
       required: [id, name, invite_code, member_count, created_at]
