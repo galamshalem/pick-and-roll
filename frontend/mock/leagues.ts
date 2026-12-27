@@ -13,13 +13,20 @@ export function friendPick(friend: number, gameId: string, index: number): Side 
 }
 
 export const DEMO_LEAGUES = [
-  { name: 'Friday night hoops', invite_code: 'FRDAYHPS', daysAgo: 12, friends: [0, 1, 2] },
+  {
+    name: 'Friday night hoops',
+    invite_code: 'FRDAYHPS',
+    daysAgo: 12,
+    friends: [0, 1, 2],
+    isMine: true,
+  },
   // As long as a name can be, and so new that no game has counted.
   {
     name: 'The Very Serious Office Championship of Winter 26!',
     invite_code: 'NEWSTART',
     daysAgo: 0,
     friends: [2],
+    isMine: false,
   },
 ];
 

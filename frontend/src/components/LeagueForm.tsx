@@ -1,12 +1,9 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { useRef, useState, type FormEvent } from 'react';
 import { ApiError, describeError, ValidationError } from '../api/errors';
 import type { League } from '../api/types';
-import { leaguePath } from '../lib/wayBack';
 import { Field } from './Field';
 
 interface Props {
-  title: string;
   label: string;
   /** The name of the field in the request, and so in the server's answer about it. */
   name: 'name' | 'invite_code';
@@ -15,17 +12,23 @@ interface Props {
   busy: string;
   check: (value: string) => string | undefined;
   send: (value: string) => Promise<League>;
+  initial?: string;
+  onDone: (league: League) => void;
+  /** Said after saving, for a form that stays on the page. */
+  done?: string;
+  /** True when the page itself deals with this error. */
+  onProblem?: (error: unknown) => boolean;
 }
 
-/** Creates or joins a league, and opens it. */
-export function LeagueForm({ title, label, name, hint, button, busy, check, send }: Props) {
-  const [value, setValue] = useState('');
+/** One box and a button: creates, joins or renames a league. */
+export function LeagueForm(props: Props) {
+  const { label, name, hint, button, busy, check, send, initial = '', done } = props;
+  const [value, setValue] = useState(initial);
+  const [isDone, setIsDone] = useState(false);
   const [wrong, setWrong] = useState<string>();
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const navigate = useNavigate();
-  const id = useId();
 
   function showWrong(message: string) {
     setWrong(message);
@@ -37,6 +40,7 @@ export function LeagueForm({ title, label, name, hint, button, busy, check, send
     if (saving) return;
     setProblem(null);
     setWrong(undefined);
+    setIsDone(false);
     const text = value.trim();
     const found = check(text);
     if (found) {
@@ -46,40 +50,46 @@ export function LeagueForm({ title, label, name, hint, button, busy, check, send
     setSaving(true);
     try {
       const league = await send(text);
-      void navigate(leaguePath(league.id));
+      props.onDone(league);
+      setValue(league.name);
+      setIsDone(true);
     } catch (error) {
+      if (props.onProblem?.(error)) return;
       const message = wrongValue(error, name);
       if (message) showWrong(message);
       else setProblem(explain(error));
+    } finally {
       setSaving(false);
     }
   }
 
   return (
-    <section className="board" aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
-      <form className="league-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
-        {problem && (
-          <p className="form-problem" role="alert">
-            {problem}
-          </p>
-        )}
-        <Field
-          label={label}
-          name={name}
-          hint={hint}
-          error={wrong}
-          inputRef={inputRef}
-          value={value}
-          onChange={setValue}
-          autoComplete="off"
-        />
-        {/* Not `disabled`, which would lose the keyboard's place. handleSubmit stops a second send. */}
-        <button type="submit" className="button" aria-disabled={saving}>
-          {saving ? busy : button}
-        </button>
-      </form>
-    </section>
+    <form className="league-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
+      {problem && (
+        <p className="form-problem" role="alert">
+          {problem}
+        </p>
+      )}
+      <Field
+        label={label}
+        name={name}
+        hint={hint}
+        error={wrong}
+        inputRef={inputRef}
+        value={value}
+        onChange={(text) => {
+          setValue(text);
+          setIsDone(false);
+        }}
+        autoComplete="off"
+      />
+      {/* Not `disabled`, which would lose the keyboard's place. handleSubmit stops a second send. */}
+      <button type="submit" className="button" aria-disabled={saving}>
+        {saving ? busy : button}
+      </button>
+      {/* Always here: screen readers announce only what changes inside it. */}
+      {done && <p role="status">{isDone && done}</p>}
+    </form>
   );
 }
 

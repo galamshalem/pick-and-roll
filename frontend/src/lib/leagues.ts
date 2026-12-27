@@ -18,6 +18,14 @@ export function countPeople(count: number): string {
   return count === 1 ? '1 person' : `${count} people`;
 }
 
+/** Router state for the list of leagues, after leaving or deleting one. */
+export const goneMessage = (message: string) => ({ goneMessage: message });
+
+export function readGoneMessage(state: unknown): string | null {
+  const message = (state as Partial<ReturnType<typeof goneMessage>> | null)?.goneMessage;
+  return typeof message === 'string' ? message : null;
+}
+
 /** The Sixth Man picks every game, so without results nobody has any. */
 export function hasResults({ rows }: Standings): boolean {
   return rows.some(({ record }) => record.correct + record.wrong > 0);

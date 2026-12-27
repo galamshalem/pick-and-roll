@@ -1,11 +1,13 @@
-import { Link } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { createLeague, joinLeague, listMyLeagues } from '../api/client';
 import { describeError } from '../api/errors';
+import type { League } from '../api/types';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { LeagueForm } from '../components/LeagueForm';
 import { Loading } from '../components/Loading';
 import { WayBack } from '../components/WayBack';
-import { countPeople, inviteCodeProblem, leagueNameProblem } from '../lib/leagues';
+import { countPeople, inviteCodeProblem, leagueNameProblem, readGoneMessage } from '../lib/leagues';
 import { useLoad } from '../lib/useLoad';
 import { useVisibleRefresh } from '../lib/useVisibleRefresh';
 import { leagueAnchor, leaguePath, useMarkPlace, useReturnToPlace } from '../lib/wayBack';
@@ -18,6 +20,23 @@ export function LeaguesPage() {
   const markPlace = useMarkPlace();
   // Coming back from a league: return to that row.
   useReturnToPlace(leagues !== undefined);
+  const navigate = useNavigate();
+  const open = ({ id }: League) => void navigate(leaguePath(id));
+
+  // Coming from a league that is gone. The message is said once, not again after Back or a reload.
+  const { state } = useLocation();
+  const [arrived] = useState(() => readGoneMessage(state));
+  // Back can lead from this list to the same list, opened earlier.
+  const message = useNavigationType() === 'POP' ? null : arrived;
+  const messageRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (message === null) return;
+    window.scrollTo(0, 0);
+    messageRef.current?.focus({ preventScroll: true });
+    void navigate('.', { replace: true, state: null });
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <>
@@ -28,6 +47,11 @@ export function LeaguesPage() {
         <p className="hero-date">Your picks against your friends' and the Sixth Man's.</p>
       </div>
 
+      {message !== null && (
+        <p ref={messageRef} className="notice notice-slim" role="status" tabIndex={-1}>
+          {message}
+        </p>
+      )}
       {!leagues && error === null && <Loading label="Loading your leagues" />}
       {!leagues && error !== null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
       {leagues && error !== null && (
@@ -66,26 +90,32 @@ export function LeaguesPage() {
             ))}
           </ul>
         )}
-        <LeagueForm
-          title="Create a league"
-          label="League name"
-          name="name"
-          hint="Up to 50 characters. You get a code for your friends."
-          button="Create league"
-          busy="Creating…"
-          check={leagueNameProblem}
-          send={createLeague}
-        />
-        <LeagueForm
-          title="Join a league"
-          label="Code"
-          name="invite_code"
-          hint="8 letters and digits. Capitals, spaces and hyphens don't matter."
-          button="Join league"
-          busy="Joining…"
-          check={inviteCodeProblem}
-          send={joinLeague}
-        />
+        <section className="board" aria-labelledby="create">
+          <h2 id="create">Create a league</h2>
+          <LeagueForm
+            label="League name"
+            name="name"
+            hint="Up to 50 characters. You get a code for your friends."
+            button="Create league"
+            busy="Creating…"
+            check={leagueNameProblem}
+            send={createLeague}
+            onDone={open}
+          />
+        </section>
+        <section className="board" aria-labelledby="join">
+          <h2 id="join">Join a league</h2>
+          <LeagueForm
+            label="Code"
+            name="invite_code"
+            hint="8 letters and digits. Capitals, spaces and hyphens don't matter."
+            button="Join league"
+            busy="Joining…"
+            check={inviteCodeProblem}
+            send={joinLeague}
+            onDone={open}
+          />
+        </section>
       </div>
     </>
   );

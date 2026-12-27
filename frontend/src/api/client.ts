@@ -33,7 +33,7 @@ export function setSessionExpiredHandler(handler: () => void): () => void {
 }
 
 interface Options {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
   /** Needs no session: a 401 means wrong details, not an ended session. */
@@ -150,6 +150,19 @@ export function createLeague(name: string): Promise<League> {
 
 export function joinLeague(inviteCode: string): Promise<League> {
   return request('/leagues/join', { method: 'POST', body: { invite_code: inviteCode } });
+}
+
+export function renameLeague(leagueId: number, name: string): Promise<League> {
+  return request(`/leagues/${leagueId}`, { method: 'PATCH', body: { name } });
+}
+
+export function deleteLeague(leagueId: number): Promise<void> {
+  return request(`/leagues/${leagueId}`, { method: 'DELETE' });
+}
+
+/** The last person who leaves deletes the league. */
+export function leaveLeague(leagueId: number): Promise<void> {
+  return request(`/leagues/${leagueId}/leave`, { method: 'POST' });
 }
 
 export function getStandings(leagueId: string, signal?: AbortSignal): Promise<Standings> {

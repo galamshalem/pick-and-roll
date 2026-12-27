@@ -1,15 +1,16 @@
-import { useCallback } from 'react';
-import { useParams } from 'react-router';
+import { useCallback, useEffect, useRef } from 'react';
+import { useNavigate, useParams } from 'react-router';
 import { getStandings } from '../api/client';
 import { ApiError, describeError, ValidationError } from '../api/errors';
-import type { StandingRow, Standings } from '../api/types';
+import type { League, StandingRow, Standings } from '../api/types';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { InviteCode } from '../components/InviteCode';
 import { Loading } from '../components/Loading';
+import { ManageLeague } from '../components/ManageLeague';
 import { WayBack } from '../components/WayBack';
 import { formatCount } from '../lib/botReport';
 import { formatDateTime } from '../lib/dates';
-import { countPeople, hasResults } from '../lib/leagues';
+import { countPeople, goneMessage, hasResults } from '../lib/leagues';
 import { useLoad } from '../lib/useLoad';
 import { useVisibleRefresh } from '../lib/useVisibleRefresh';
 import { leagueAnchor } from '../lib/wayBack';
@@ -19,12 +20,33 @@ const REFRESH_MS = 5 * 60_000;
 export function LeaguePage() {
   const { leagueId = '' } = useParams();
   const load = useCallback((signal: AbortSignal) => getStandings(leagueId, signal), [leagueId]);
-  const { data, error, refresh } = useLoad(load);
+  const { data: loaded, error, refresh, update, cancelRefresh } = useLoad(load);
   // The table changes with every finished game.
   useVisibleRefresh(refresh, REFRESH_MS);
   // An address like /leagues/abc is no league either.
   const isUnknown =
     error instanceof ValidationError || (error instanceof ApiError && error.status === 404);
+  // Deleted, or I left it somewhere else: then an old table would be wrong, not just old.
+  const data = isUnknown ? undefined : loaded;
+
+  const navigate = useNavigate();
+  // An answer can arrive when I am already on another page, and must not take me away from it.
+  const isHere = useRef(false);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, [leagueId]);
+  function leavePage(message: string) {
+    // Replaces this address, so Back doesn't lead to a league that is gone.
+    if (isHere.current) void navigate('/leagues', { replace: true, state: goneMessage(message) });
+  }
+  function showRenamed(league: League) {
+    // A refresh on its way may still have the old name.
+    cancelRefresh();
+    update((before) => ({ ...before, league }));
+  }
 
   return (
     <>
@@ -68,6 +90,13 @@ export function LeaguePage() {
         <div className="league">
           <Table standings={data} />
           <InviteCode code={data.league.invite_code} />
+          <ManageLeague
+            key={data.league.id}
+            league={data.league}
+            onRenamed={showRenamed}
+            onGone={leavePage}
+            onReload={() => void refresh()}
+          />
         </div>
       )}
     </>

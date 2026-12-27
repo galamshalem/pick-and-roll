@@ -504,6 +504,32 @@ main:focus {
   background: #ff9d2e;
 }
 
+/* Something that can't be undone. A bin says it too, for whoever doesn't see the color. */
+.button-danger-quiet {
+  border-style: dashed;
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.button-danger,
+.button-danger:hover:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--bad);
+  background: var(--bad);
+  color: #fff;
+}
+
+.bin {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-right: 0.45rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
 .button:active:not(:disabled, [aria-disabled='true']) {
   transform: translateY(1px);
 }
@@ -2039,6 +2065,62 @@ fieldset:disabled .team-choice {
   min-height: 1.5em;
 }
 
+.manage .league-form {
+  max-width: 28rem;
+}
+
+.manage .league-form .button {
+  justify-self: start;
+}
+
+.manage-buttons,
+.confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.manage .league-form + .manage-buttons {
+  padding-top: 1rem;
+  border-top: 1px solid var(--board-edge);
+}
+
+.confirm {
+  --focus: var(--ink);
+
+  width: min(28rem, 100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.25rem;
+  overflow-y: auto;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--board);
+  color: var(--ink);
+}
+
+.confirm[open] {
+  display: grid;
+  gap: 1rem;
+}
+
+.confirm::backdrop {
+  background: rgb(8 32 26 / 70%);
+}
+
+.confirm h2 {
+  overflow-wrap: anywhere;
+}
+
+.confirm-text {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.confirm-buttons {
+  justify-content: end;
+}
+
 .game-page > .friends {
   margin-top: 1rem;
 }
@@ -2892,6 +2974,10 @@ fieldset:disabled .team-choice {
 
   .league {
     grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+
+  .manage {
+    grid-column: 1 / -1;
   }
 
   .league-table :is(th, td) {

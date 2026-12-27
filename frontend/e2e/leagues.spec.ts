@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, signUp, test } from './helpers.ts';
 
 const LEAGUE = 'Friends who really like basketball a lot, season 1'; // 50 characters
+const RENAMED = 'WWWWWWWWWW basketball championship of the neighbor'; // 50 characters too
 // As long as usernames can be.
 const CREATOR = 'creator_WWWWWWWWWWWW';
 const FRIEND = 'friend_of_a_creator_';
@@ -50,6 +51,61 @@ test('two friends share a league and see the same table', async ({ page, otherBr
   const row = page.getByRole('link', { name: `${LEAGUE} 2 people` });
   await expect(row).toBeFocused();
   await expectNoOverflow(page);
+
+  await test.step('the creator renames it, and the friend sees that', async () => {
+    await row.click();
+    await expect(page.getByRole('heading', { level: 1, name: LEAGUE })).toBeVisible();
+    await page.getByLabel('League name').fill(RENAMED);
+    await page.getByRole('button', { name: 'Rename' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: RENAMED })).toBeVisible();
+    await expect(page.getByText('Saved. Everybody sees the new name.')).toBeVisible();
+    await otherBrowser.reload();
+    await expect(otherBrowser.getByRole('heading', { level: 1, name: RENAMED })).toBeVisible();
+    await expect(otherBrowser.getByRole('button', { name: 'Leave league' })).toBeVisible();
+    await expect(otherBrowser.getByRole('button', { name: 'Delete league' })).toHaveCount(0);
+    await expectNoOverflow(otherBrowser);
+  });
+
+  await test.step('the dialogs keep the focus, and Escape cancels', async () => {
+    for (const name of ['Delete league', 'Leave league']) {
+      const button = page.getByRole('button', { name });
+      await button.click();
+      const dialog = page.getByRole('alertdialog');
+      await expect(dialog).toContainText(RENAMED);
+      const cancel = dialog.getByRole('button', { name: 'Cancel' });
+      await expect(cancel).toBeFocused();
+      await expect(cancel).toBeInViewport({ ratio: 1 });
+      await expect(dialog.getByRole('button').last()).toBeInViewport({ ratio: 1 });
+      await expectNoOverflow(page);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(button).toBeFocused();
+    }
+  });
+
+  await test.step('the creator leaves, and the friend manages and deletes it', async () => {
+    await page.getByRole('button', { name: 'Leave league' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Leave league' }).click();
+    await expect(page.getByText(`You left “${RENAMED}”.`)).toBeFocused();
+    await expect(page.getByRole('heading', { name: "You aren't in a league yet" })).toBeVisible();
+    await expectNoOverflow(page);
+    // Back is the list again, with the row I came from in its address, and not the league.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/leagues(#league-\d+)?$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Leagues' })).toBeVisible();
+
+    await otherBrowser.reload();
+    await expect(otherBrowser.getByRole('table').getByRole('rowheader')).toHaveCount(2);
+    await otherBrowser.getByRole('button', { name: 'Delete league' }).click();
+    const dialog = otherBrowser.getByRole('alertdialog');
+    await expect(dialog).toContainText('You are the only one in this league.');
+    await dialog.getByRole('button', { name: 'Delete league' }).click();
+    await expect(otherBrowser.getByText(`“${RENAMED}” was deleted.`)).toBeFocused();
+    for (const one of [page, otherBrowser]) {
+      await one.goto('/leagues');
+      await expect(one.getByRole('heading', { name: "You aren't in a league yet" })).toBeVisible();
+    }
+  });
 });
 
 async function expectNoOverflow(page: Page) {

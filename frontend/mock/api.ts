@@ -83,6 +83,7 @@ interface MockLeague {
   name: string;
   invite_code: string;
   createdAt: number;
+  /** In the order they joined. The first one manages the league. */
   members: Account[];
 }
 
@@ -141,6 +142,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
   }
 
   const leagues: MockLeague[] = [];
+  let leaguesMade = 0;
   const friends = FRIENDS.map((username, friend) => {
     const email = `friend-${friend}@pick-and-roll.test`;
     const account = addAccount(
@@ -153,25 +155,34 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     });
     return account;
   });
-  for (const { name, invite_code, daysAgo, friends: members } of DEMO_LEAGUES) {
+  for (const { name, invite_code, daysAgo, friends: others, isMine } of DEMO_LEAGUES) {
     const createdAt = now() - daysAgo * 24 * HOUR;
-    addLeague(name, [demo, ...members.map((friend) => friends[friend]!)], createdAt, invite_code);
+    const members = others.map((friend) => friends[friend]!);
+    addLeague(name, isMine ? [demo, ...members] : [...members, demo], createdAt, invite_code);
   }
 
   function addLeague(
     name: string,
     members: Account[],
     createdAt = now(),
-    invite_code = inviteCode(leagues.length),
+    invite_code = inviteCode(leaguesMade),
   ): MockLeague {
-    const league = { id: leagues.length + 1, name, invite_code, createdAt, members };
+    leaguesMade += 1;
+    const league = { id: leaguesMade, name, invite_code, createdAt, members };
     leagues.push(league);
     return league;
   }
 
-  function leagueView({ id, name, invite_code, createdAt, members }: MockLeague): League {
-    const created_at = new Date(createdAt).toISOString();
-    return { id, name, invite_code, member_count: members.length, created_at };
+  function leagueView(league: MockLeague, me: Account): League {
+    const { id, name, invite_code, createdAt, members } = league;
+    return {
+      id,
+      name,
+      invite_code,
+      member_count: members.length,
+      is_manager: members[0] === me,
+      created_at: new Date(createdAt).toISOString(),
+    };
   }
 
   /** The bot as somebody who picks each of these games that it has a forecast for. */
@@ -275,13 +286,13 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     };
 
     if (pathname === '/leagues' && method === 'GET') {
-      return { status: 200, body: mine.toReversed().map(leagueView) };
+      return { status: 200, body: mine.toReversed().map((league) => leagueView(league, account)) };
     }
     if (pathname === '/leagues' && method === 'POST') {
       const name = field('name', 50);
       if (typeof name !== 'string') return name;
       if (mine.length >= 20) return tooMany();
-      return { status: 201, body: leagueView(addLeague(name, [account])) };
+      return { status: 201, body: leagueView(addLeague(name, [account]), account) };
     }
     if (pathname === '/leagues/join' && method === 'POST') {
       const text = field('invite_code', 20);
@@ -294,19 +305,38 @@ export function createMockApi(now: () => number = Date.now): MockApi {
         if (mine.length >= 20) return tooMany();
         league.members.push(account);
       }
-      return { status: 200, body: leagueView(league) };
+      return { status: 200, body: leagueView(league, account) };
     }
 
-    const [, id, rest = ''] = /^\/leagues\/([^/]+)\/(.+)$/.exec(pathname) ?? [];
-    if (id === undefined || method !== 'GET') return null;
+    const [, id, rest = ''] = /^\/leagues\/([^/]+)(?:\/(.+))?$/.exec(pathname) ?? [];
+    if (id === undefined) return null;
     if (!/^\d+$/.test(id)) {
       return { status: 422, body: { detail: [issue('league_id', 'Input should be an integer')] } };
     }
     const league = mine.find((one) => one.id === Number(id));
     if (!league) return failure(404, 'not_found', 'That league does not exist.');
+    if (rest === '' && (method === 'PATCH' || method === 'DELETE')) {
+      if (league.members[0] !== account) {
+        return failure(403, 'not_manager', 'Only the manager of the league can do that.');
+      }
+      if (method === 'DELETE') {
+        leagues.splice(leagues.indexOf(league), 1);
+        return { status: 204 };
+      }
+      const name = field('name', 50);
+      if (typeof name !== 'string') return name;
+      league.name = name;
+      return { status: 200, body: leagueView(league, account) };
+    }
+    if (rest === 'leave' && method === 'POST') {
+      league.members.splice(league.members.indexOf(account), 1);
+      if (league.members.length === 0) leagues.splice(leagues.indexOf(league), 1);
+      return { status: 204 };
+    }
+    if (method !== 'GET') return null;
     if (rest === 'standings') {
       const rows = standingsOf(league, account);
-      return { status: 200, body: { league: leagueView(league), rows } };
+      return { status: 200, body: { league: leagueView(league, account), rows } };
     }
     const gameId = /^games\/([^/]+)\/picks$/.exec(rest)?.[1];
     if (gameId === undefined) return null;

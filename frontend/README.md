@@ -115,6 +115,8 @@ their seasons. The first visit to each takes a few seconds, as with the real sou
 | Friday night hoops                                 | `/leagues/1` | A full table. Its code is `FRDAYHPS`                      |
 | The Very Serious Office Championship of Winter 26! | `/leagues/2` | A name of 50 characters, and no game that has counted yet |
 
+`demo` manages the first, and so can rename and delete it. The second is managed by a friend.
+
 The code `PACKED22` belongs to a full league, and any other code to none. Friends' picks are on the pages of games
 that have started, such as `/games/t-correct`. Nobody else picked Bulls vs Bucks, `/games/t-live`.
 
@@ -151,7 +153,8 @@ these addresses in the browser and go back to the page. Every number is made up.
 - `src/lib/wayBack.ts` and `src/components/WayBack.tsx` are the arrow buttons. A page has one: back to the game or team
   it was opened from, from a game to its box on its own day, from a team to all teams, and otherwise to Vote (`TonightPage`, the current game day)
 - `src/pages/StatsPage.tsx` is My stats, opened from My picks. The server counts, `src/lib/stats.ts` has the words
-- `src/pages/LeaguesPage.tsx` and `LeaguePage.tsx` are the leagues. The server ranks the table. `src/components/FriendsPicks.tsx`
+- `src/pages/LeaguesPage.tsx` and `LeaguePage.tsx` are the leagues. The server ranks the table. `src/components/ManageLeague.tsx` renames, leaves and
+  deletes, and asks first with `ConfirmDialog.tsx`. `src/components/FriendsPicks.tsx`
   asks who picked what only when a game has started, because the server refuses before
 - `src/lib/botReport.ts` turns the bot's results into words. It never assumes that the bot won
 - `src/test/harness.tsx` runs the whole app against the mock, at a fixed time and time zone
