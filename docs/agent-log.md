@@ -354,3 +354,4 @@ Both worked at the same time from the contract.
 - backend-dev: the filter, applied after scoring, so streaks stay right; 705 tests.
 - frontend-dev: the page; 410 tests. My picks and My points share their loading, pages and team lines.
 - Nothing was sent back.
+- **Changed by the main agent afterwards:** the points summary moved from My picks to My points, and each game there has the total after it.

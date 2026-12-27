@@ -625,3 +625,7 @@ yet, so that line was looked at with a changed forecast, only in the copy. Looke
 |---|---|
 | A game opened from this page led back to its day, not to the list | A game remembers the list it was opened from, also after a visit to a team page |
 | "+12 points" with a bonus of "+2" left out where the other 10 came from | A game with a bonus also has the line "Correct pick +10" |
+
+**The summary moved to My points (2026-12-27).** The owner found the board too much on My picks, so it left that page. My points has a shorter
+one, "Points summary", without the explanations, and every game there says "Total after this game". On the copy of the real picks the
+totals went 10, 20, 30, 40, 52, 64, 76, 88.
