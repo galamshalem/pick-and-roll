@@ -89,29 +89,35 @@ test('two friends share a league and see the same table', async ({ page, otherBr
   });
 
   await test.step('the creator adds a picture, and the friend sees it', async () => {
-    const group = page.getByRole('group', { name: 'League picture' });
-    const file = group.locator('input[type=file]');
-    await file.setInputFiles({
-      name: 'notes.jpg',
-      mimeType: 'image/jpeg',
-      buffer: Buffer.from('These are only words.'),
-    });
-    await expect(group.getByRole('alert')).toContainText("We can't read this as a picture.");
-    await file.setInputFiles({
-      name: 'us.jpg',
-      mimeType: 'image/jpeg',
-      buffer: await photoOnItsSide(page),
-    });
-    await expect(group.getByText('This is how it will look.')).toBeVisible();
-    await expect(group.getByRole('alert')).toHaveCount(0);
-    const preview = group.locator('.league-badge img');
+    const dialog = page.getByRole('dialog', { name: 'League picture' });
+    const add = page.getByRole('button', { name: 'Add league picture' });
+    const edit = page.getByRole('button', { name: 'Edit league picture' });
+    await expectOnCircle(page, add);
+    await choosePhoto(page, add, Buffer.from('These are only words.'));
+    await expect(dialog.getByRole('alert')).toContainText("We can't read this as a picture.");
+    const another = dialog.getByRole('button', { name: 'Choose another photo' });
+    await expect(another).toBeFocused();
+    await expectNoOverflow(page);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(add).toBeFocused();
+
+    await choosePhoto(page, add, await photoOnItsSide(page));
+    await expect(
+      dialog.getByText('This is how everybody in the league will see it.'),
+    ).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Save picture' })).toBeFocused();
+    const preview = dialog.locator('.league-badge img');
     expect(await look(preview)).toEqual({ width: 512, height: 512, top: 'red', bottom: 'blue' });
     // Nothing of what the camera wrote into the file is left.
     const sent = Buffer.from((await preview.getAttribute('src'))!.split(',')[1]!, 'base64');
     expect(sent.includes('Exif')).toBe(false);
     await expectNoOverflow(page);
-    await group.getByRole('button', { name: 'Save picture' }).click();
-    await expect(group.getByText('Saved. Everybody in the league')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Save picture' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText('Saved. Everybody in the league')).toBeVisible();
+    await expect(edit).toBeFocused();
+    await expectOnCircle(page, edit);
     const saved = { width: 256, height: 256, top: 'red', bottom: 'blue' };
     expect(await look(page.locator('.hero .league-badge img'))).toEqual(saved);
     await expectNoOverflow(page);
@@ -119,14 +125,30 @@ test('two friends share a league and see the same table', async ({ page, otherBr
     await otherBrowser.reload();
     expect(await look(otherBrowser.locator('.hero .league-badge img'))).toEqual(saved);
     await expect(otherBrowser.getByRole('button', { name: 'Leave league' })).toBeVisible();
-    await expect(otherBrowser.getByText('League picture')).toHaveCount(0);
+    await expect(otherBrowser.getByRole('button', { name: /league picture/ })).toHaveCount(0);
     await expect(otherBrowser.locator('input[type=file]')).toHaveCount(0);
     await otherBrowser.getByRole('link', { name: 'Back to Leagues' }).click();
     const inList = otherBrowser.getByRole('list', { name: 'My leagues' });
     expect(await look(inList.locator('.league-badge img'))).toEqual(saved);
 
-    await group.getByRole('button', { name: 'Remove picture' }).click();
-    await expect(group.getByText('Removed.')).toBeVisible();
+    await edit.click();
+    await expect(dialog.getByRole('button', { name: 'Change picture' })).toBeFocused();
+    await page.mouse.click(160, 715);
+    await expect(dialog).toHaveCount(0);
+    await expect(edit).toBeFocused();
+    await edit.click();
+    await choosePhoto(
+      page,
+      dialog.getByRole('button', { name: 'Change picture' }),
+      await photoOnItsSide(page),
+    );
+    await expect(dialog.getByRole('button', { name: 'Save picture' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(edit).toBeFocused();
+    await edit.click();
+    await dialog.getByRole('button', { name: 'Remove picture' }).click();
+    await expect(page.getByText('Removed.')).toBeVisible();
+    await expect(add).toBeFocused();
     await expect(page.locator('.league-badge img')).toHaveCount(0);
     await otherBrowser.reload();
     await expect(inList.locator('.league-badge')).toHaveText('WB');
@@ -176,6 +198,25 @@ test('two friends share a league and see the same table', async ({ page, otherBr
     }
   });
 });
+
+async function choosePhoto(page: Page, button: Locator, buffer: Buffer) {
+  const chooser = page.waitForEvent('filechooser');
+  await button.click();
+  await (await chooser).setFiles({ name: 'us.jpg', mimeType: 'image/jpeg', buffer });
+}
+
+/** The button is at the bottom right of the circle, large enough for a finger, and beside the name. */
+async function expectOnCircle(page: Page, button: Locator) {
+  const boxOf = async (one: Locator) => (await one.boundingBox())!;
+  const circle = await boxOf(page.locator('.hero .league-badge'));
+  const press = await boxOf(button);
+  const name = await boxOf(page.getByRole('heading', { level: 1 }));
+  expect(Math.min(press.width, press.height)).toBeGreaterThanOrEqual(44);
+  expect(press.x).toBeGreaterThan(circle.x + 10);
+  expect(press.y).toBeGreaterThan(circle.y + 10);
+  const isBeside = press.x + press.width <= name.x;
+  expect(isBeside || press.y + press.height <= name.y).toBe(true);
+}
 
 /**
  * A photo like that of a phone held upright: 1200 by 800 pixels with its left side red and its right side

@@ -2,23 +2,20 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { deleteLeague, leaveLeague, renameLeague } from '../api/client';
 import { ApiError, describeError } from '../api/errors';
 import type { League } from '../api/types';
-import { countPeople, leagueNameProblem } from '../lib/leagues';
+import { alreadyGone, countPeople, leagueNameProblem } from '../lib/leagues';
 import { BinIcon, ConfirmDialog } from './ConfirmDialog';
 import { LeagueForm } from './LeagueForm';
-import { LeaguePicture } from './LeaguePicture';
 
 interface Props {
   league: League;
-  /** It has a new name or picture. */
-  onChanged: (league: League) => void;
+  onRenamed: (league: League) => void;
   /** I am no longer in the league. The message says why. */
   onGone: (message: string) => void;
   onReload: () => void;
 }
 
-export function ManageLeague({ league, onChanged, onGone, onReload }: Props) {
+export function ManageLeague({ league, onRenamed, onGone, onReload }: Props) {
   const { id, name, member_count, is_manager } = league;
-  const { picture_url }: Partial<League> = league;
   const [asking, setAsking] = useState<'leave' | 'delete' | null>(null);
   const [notManager, setNotManager] = useState(false);
   const leaveRef = useRef<HTMLButtonElement>(null);
@@ -45,7 +42,7 @@ export function ManageLeague({ league, onChanged, onGone, onReload }: Props) {
   function handleProblem(error: unknown): boolean {
     if (!(error instanceof ApiError)) return false;
     if (error.status === 404) {
-      onGone(`“${name}” was already gone from your leagues.`);
+      onGone(alreadyGone(name));
       return true;
     }
     if (error.code === 'not_manager') {
@@ -72,7 +69,7 @@ export function ManageLeague({ league, onChanged, onGone, onReload }: Props) {
       <h2 id="manage">{is_manager ? 'Manage this league' : 'Leave this league'}</h2>
       {notManager && (
         <p ref={explanationRef} className="form-note" role="alert" tabIndex={-1}>
-          You don't manage this league now, so nothing was changed. Only its manager can change or
+          You don't manage this league now, so nothing was changed. Only its manager can rename or
           delete it.
         </p>
       )}
@@ -88,20 +85,9 @@ export function ManageLeague({ league, onChanged, onGone, onReload }: Props) {
           send={(newName) => renameLeague(id, newName)}
           onDone={(renamed) => {
             setNotManager(false);
-            onChanged(renamed);
+            onRenamed(renamed);
           }}
           done="Saved. Everybody sees the new name."
-          onProblem={handleProblem}
-        />
-      )}
-      {/* A backend that doesn't send this can't keep a picture either. */}
-      {is_manager && picture_url !== undefined && (
-        <LeaguePicture
-          league={league}
-          onChanged={(changed) => {
-            setNotManager(false);
-            onChanged(changed);
-          }}
           onProblem={handleProblem}
         />
       )}

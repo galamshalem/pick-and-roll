@@ -29,9 +29,13 @@ afterEach(() => vi.useRealTimers());
 
 const photo = new File(['a photo'], 'us.jpg', { type: 'image/jpeg' });
 const refusal = (status: number, code: string) => ({ status, body: { code, message: 'Refused.' } });
-const group = () => within(screen.getByRole('group', { name: 'League picture' }));
-const input = (name: string) => group().getByLabelText(name);
-const button = (name: string) => group().getByRole('button', { name });
+const ADD = 'Add league picture';
+const EDIT = 'Edit league picture';
+const onCircle = (name: string) => screen.getByRole('button', { name });
+const dialog = () => within(screen.getByRole('dialog', { name: 'League picture' }));
+const button = (name: string) => dialog().getByRole('button', { name });
+const isClosed = () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+const said = () => document.querySelector('.hero [role=status]');
 const images = () =>
   [...document.querySelectorAll('.league-badge img')].map((image) => image.getAttribute('src'));
 const openLeague = async () => {
@@ -39,11 +43,34 @@ const openLeague = async () => {
   await screen.findByRole('heading', { level: 1, name: 'Friday night hoops' });
   return view;
 };
+/** Presses a button that asks for a photo, and chooses one. */
+const choose = async (
+  user: ReturnType<typeof openApp>['user'],
+  press: HTMLElement,
+  file = photo,
+) => {
+  const inputs: HTMLInputElement[] = [];
+  const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (
+    this: HTMLInputElement,
+  ) {
+    inputs.push(this);
+  });
+  await user.click(press);
+  click.mockRestore();
+  expect(inputs).toHaveLength(1);
+  expect(inputs[0]).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');
+  fireEvent.change(inputs[0]!, { target: { files: [file] } });
+};
 const openWithChosen = async () => {
   const view = await openLeague();
-  await view.user.upload(input('Add picture'), photo);
-  await group().findByRole('button', { name: 'Save picture' });
+  await choose(view.user, onCircle(ADD));
+  await dialog().findByRole('button', { name: 'Save picture' });
   return view;
+};
+/** The league has a picture already. */
+const openWithPicture = async () => {
+  server.send({ method: 'PUT', url: '/leagues/1/picture', body: SMALL });
+  return openLeague();
 };
 /** What the server says about league 1, with changes. */
 const answerWith = (change: (league: League) => object) => {
@@ -79,93 +106,140 @@ describe('the picture', () => {
     await openLeague();
     expect(document.querySelector('.league-badge')).toHaveTextContent('FN');
     expect(images()).toEqual([]);
-    expect(screen.queryByRole('group', { name: 'League picture' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /league picture/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Rename' })).toBeInTheDocument();
   });
 
   it('is only for the manager to change', async () => {
     openApp('/leagues/2');
     await screen.findByRole('button', { name: 'Leave league' });
-    expect(screen.queryByRole('group', { name: 'League picture' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /league picture/ })).not.toBeInTheDocument();
   });
 });
 
 describe('changing the picture', () => {
-  it('shows it first, then saves it everywhere and says so', async () => {
+  it('+ shows the photo first, then saves it, and becomes a pencil', async () => {
     const { user } = await openWithChosen();
-    expect(group().getByText('This is how it will look.')).toBeInTheDocument();
+    expect(dialog().getByText(/^This is how everybody/)).toBeInTheDocument();
     expect(images()).toEqual([SMALL]);
     expect(button('Save picture')).toHaveFocus();
     expect(server.count(PUT)).toBe(0);
 
     await user.click(button('Save picture'));
-    expect(await group().findByText(/^Saved\. Everybody/)).toHaveRole('status');
-    // In the header and here.
-    expect(images()).toEqual([SMALL, SMALL]);
-    expect(input('Change picture')).toHaveFocus();
-
-    await user.click(button('Remove picture'));
-    expect(await group().findByText(/^Removed\./)).toHaveRole('status');
-    expect(images()).toEqual([]);
-    expect(input('Add picture')).toHaveFocus();
-    expect(group().queryByRole('button')).not.toBeInTheDocument();
+    await waitFor(isClosed);
+    expect(said()).toHaveTextContent('Saved. Everybody in the league sees the new picture.');
+    expect(images()).toEqual([SMALL]);
+    expect(onCircle(EDIT)).toHaveFocus();
+    expect(screen.queryByRole('button', { name: ADD })).not.toBeInTheDocument();
   });
 
-  it('forgets the picture on Cancel', async () => {
-    const { user } = await openWithChosen();
-    await user.click(button('Cancel'));
+  it('the pencil removes the picture, and becomes a +', async () => {
+    const { user } = await openWithPicture();
+    await user.click(onCircle(EDIT));
+    expect(button('Change picture')).toHaveFocus();
+    expect(
+      dialog()
+        .getAllByRole('button')
+        .map((one) => one.textContent),
+    ).toEqual(['', 'Change picture', 'Remove picture']);
+    // In the header and, larger, in the window.
+    expect(images()).toEqual([SMALL, SMALL]);
+    await user.click(button('Remove picture'));
+    await waitFor(isClosed);
+    expect(said()).toHaveTextContent('Removed. The league has its letters again.');
     expect(images()).toEqual([]);
-    expect(input('Add picture')).toHaveFocus();
+    expect(onCircle(ADD)).toHaveFocus();
+  });
+
+  it('the pencil changes the picture in the same window', async () => {
+    const { user } = await openWithPicture();
+    await user.click(onCircle(EDIT));
+    await choose(user, button('Change picture'));
+    await user.click(await dialog().findByRole('button', { name: 'Save picture' }));
+    await waitFor(isClosed);
+    expect(server.count(PUT)).toBe(1);
+    expect(onCircle(EDIT)).toHaveFocus();
+  });
+
+  it.each(['Cancel', 'Close'])('forgets the photo on %s', async (name) => {
+    const { user } = await openWithChosen();
+    await user.click(button(name));
+    isClosed();
+    expect(images()).toEqual([]);
+    expect(onCircle(ADD)).toHaveFocus();
+    expect(said()).toBeEmptyDOMElement();
     expect(server.count(PUT)).toBe(0);
   });
 
-  it('sends once', async () => {
+  it('sends once, and stays open meanwhile', async () => {
     await openWithChosen();
     let answer = (_: { status: number; body: object }) => {};
     server.intercept = (name) =>
       name === PUT ? new Promise((resolve) => (answer = resolve)) : undefined;
     fireEvent.click(button('Save picture'));
-    fireEvent.click(await group().findByRole('button', { name: 'Saving…' }));
+    fireEvent.click(await dialog().findByRole('button', { name: 'Saving…' }));
     fireEvent.click(button('Cancel'));
+    fireEvent.click(button('Close'));
+    expect(fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))).toBe(
+      false,
+    );
     await waitFor(() => expect(server.count(PUT)).toBe(1));
-    answer(refusal(400, 'bad_picture'));
-    expect(await group().findByRole('alert')).toHaveTextContent("can't read this picture");
+    answer({ status: 500, body: {} });
+    expect(await dialog().findByRole('alert')).toHaveTextContent('Something went wrong');
     expect(server.count(PUT)).toBe(1);
   });
 
-  it('says that a file is no picture, or too large, and sends nothing', async () => {
+  it('says that a file is no picture, or too large, and offers another one', async () => {
     const { user } = await openLeague();
-    decode.mockRejectedValue(new DOMException('no', 'InvalidStateError'));
-    await user.upload(input('Add picture'), photo);
-    expect(await group().findByRole('alert')).toHaveTextContent("We can't read this as a picture.");
+    decode.mockRejectedValueOnce(new DOMException('no', 'InvalidStateError'));
+    await choose(user, onCircle(ADD));
+    expect(await dialog().findByRole('alert')).toHaveTextContent(
+      "We can't read this as a picture.",
+    );
+    expect(button('Choose another photo')).toHaveFocus();
+    expect(dialog().queryByRole('button', { name: 'Remove picture' })).not.toBeInTheDocument();
 
     const large = new File(['x'], 'large.jpg', { type: 'image/jpeg' });
     Object.defineProperty(large, 'size', { value: 25 * 1024 * 1024 + 1 });
-    await user.upload(input('Add picture'), large);
-    expect(await group().findByText(/larger than 25 MB/)).toHaveRole('alert');
+    await choose(user, button('Choose another photo'), large);
+    expect(await dialog().findByText(/larger than 25 MB/)).toHaveRole('alert');
     expect(server.count(PUT)).toBe(0);
+
+    await choose(user, button('Choose another photo'));
+    expect(await dialog().findByRole('button', { name: 'Save picture' })).toHaveFocus();
+    expect(dialog().queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it.each([
     ['bad_picture', refusal(400, 'bad_picture'), /can't read this picture/],
     ['picture_too_large', refusal(413, 'picture_too_large'), /too large/],
-    ['a server that is away', 'offline' as const, /Can't reach the server/],
-  ])('explains %s, and keeps the picture for another try', async (_, answer, message) => {
+  ])('asks for another photo after %s', async (_, answer, message) => {
     const { user } = await openWithChosen();
     server.intercept = (name) => (name === PUT ? answer : undefined);
     await user.click(button('Save picture'));
-    expect(await group().findByRole('alert')).toHaveTextContent(message);
+    expect(await dialog().findByRole('alert')).toHaveTextContent(message);
+    expect(button('Choose another photo')).toHaveFocus();
+    expect(images()).toEqual([]);
+  });
+
+  it('keeps the photo for another try when the server is away', async () => {
+    const { user } = await openWithChosen();
+    server.intercept = (name) => (name === PUT ? 'offline' : undefined);
+    await user.click(button('Save picture'));
+    expect(await dialog().findByRole('alert')).toHaveTextContent("Can't reach the server");
     server.intercept = null;
     await user.click(button('Save picture'));
-    await group().findByText(/^Saved\./);
-    expect(group().queryByRole('alert')).not.toBeInTheDocument();
+    await waitFor(isClosed);
+    expect(said()).toHaveTextContent('Saved.');
   });
 
   it('says that I am no longer the manager', async () => {
     const { user } = await openWithChosen();
     server.intercept = (name) => (name === PUT ? refusal(403, 'not_manager') : undefined);
     await user.click(button('Save picture'));
-    expect(await screen.findByText(/You don't manage this league now/)).toHaveFocus();
+    await waitFor(isClosed);
+    expect(said()).toHaveTextContent("You don't manage this league now");
+    expect(said()).toHaveFocus();
   });
 
   it('goes to my leagues when this one is gone', async () => {

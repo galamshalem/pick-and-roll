@@ -18,6 +18,8 @@ export function countPeople(count: number): string {
   return count === 1 ? '1 person' : `${count} people`;
 }
 
+export const alreadyGone = (name: string) => `“${name}” was already gone from your leagues.`;
+
 /** Router state for the list of leagues, after leaving or deleting one. */
 export const goneMessage = (message: string) => ({ goneMessage: message });
 

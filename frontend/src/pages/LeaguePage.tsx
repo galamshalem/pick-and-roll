@@ -5,7 +5,7 @@ import { ApiError, describeError, ValidationError } from '../api/errors';
 import type { League, StandingRow, Standings } from '../api/types';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { InviteCode } from '../components/InviteCode';
-import { LeagueBadge } from '../components/LeagueBadge';
+import { LeagueTitle } from '../components/LeagueTitle';
 import { Loading } from '../components/Loading';
 import { ManageLeague } from '../components/ManageLeague';
 import { WayBack } from '../components/WayBack';
@@ -63,10 +63,13 @@ export function LeaguePage() {
         />
         {data && (
           <>
-            <div className="league-title">
-              <LeagueBadge league={data.league} />
-              <h1>{data.league.name}</h1>
-            </div>
+            <LeagueTitle
+              key={data.league.id}
+              league={data.league}
+              onChanged={showChanged}
+              onGone={leavePage}
+              onReload={() => void refresh()}
+            />
             <p className="hero-date">
               {data.league.member_count} of {MOST_PEOPLE} people and the Sixth Man
             </p>
@@ -101,7 +104,7 @@ export function LeaguePage() {
           <ManageLeague
             key={data.league.id}
             league={data.league}
-            onChanged={showChanged}
+            onRenamed={showChanged}
             onGone={leavePage}
             onReload={() => void refresh()}
           />

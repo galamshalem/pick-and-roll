@@ -4,6 +4,7 @@ import type { League } from '../api/types';
 import { inviteCodeProblem, leagueNameProblem } from '../lib/leagues';
 import { LeagueForm } from './LeagueForm';
 import { Modal } from './Modal';
+import { ModalTitle } from './ModalTitle';
 
 type Choice = 'create' | 'join';
 
@@ -62,22 +63,9 @@ function AddLeagueDialog(props: { onDone: (league: League) => void; onClose: () 
       aria-labelledby={id}
       onClose={props.onClose}
     >
-      <div className="add-title">
-        <h2 id={id}>Create or join a league</h2>
-        <button
-          type="button"
-          className="add-close"
-          aria-label="Close"
-          aria-disabled={isSending}
-          onClick={() => {
-            if (!isSending) dialogRef.current?.close();
-          }}
-        >
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M4.5 4.5l11 11M15.5 4.5l-11 11" />
-          </svg>
-        </button>
-      </div>
+      <ModalTitle id={id} dialogRef={dialogRef} isSending={isSending}>
+        Create or join a league
+      </ModalTitle>
       <fieldset className="add-choices" disabled={isSending}>
         <legend className="visually-hidden">What do you want to do?</legend>
         {CHOICES.map(([value, label], index) => (

@@ -172,7 +172,7 @@ these addresses in the browser and go back to the page. Every number is made up.
   bonus (`src/components/EarnedRow.tsx`). `src/lib/usePicksPage.ts` loads one page of picks for both lists
 - `src/pages/StatsPage.tsx` is My stats, opened from My picks. The server counts, `src/lib/stats.ts` has the words
 - `src/pages/LeaguesPage.tsx` and `LeaguePage.tsx` are the leagues. The server ranks the table. `src/components/ManageLeague.tsx` renames, leaves and
-  deletes, and asks first with `ConfirmDialog.tsx`. `LeaguePicture.tsx` adds and removes the picture, and
+  deletes, and asks first with `ConfirmDialog.tsx`. `LeagueTitle.tsx` has the + or pencil on the picture, `PictureDialog.tsx` is its window, and
   `src/lib/leaguePicture.ts` makes it a small square before it is sent, which drops what is hidden in a photo. `AddLeague.tsx` is the + button and its
   window, and `LeagueBadge.tsx` the picture. `src/components/FriendsPicks.tsx`
   asks who picked what only when a game has started, because the server refuses before
