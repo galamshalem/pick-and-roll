@@ -274,8 +274,6 @@ test('no page is wider than a 320px phone', async ({ page }) => {
   await expectNoOverflow(row.filter({ hasText: `${GAME.away}Your pick` }));
 
   await expect(page.getByRole('heading', { level: 1, name: 'My picks' })).toBeInViewport();
-  const sources = page.getByRole('region', { name: 'How you got your points' });
-  await expect(sources.getByRole('row', { name: /^Total/ })).toHaveText('Total0');
 
   // A new user's picks aren't finished.
   await page.getByRole('link', { name: 'See my stats' }).click();

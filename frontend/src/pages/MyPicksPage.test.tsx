@@ -15,11 +15,6 @@ const rows = async () => {
 };
 const result = (row?: HTMLElement) =>
   [...row!.querySelectorAll('.pick-result p, .pick-result li')].map((part) => part.textContent);
-const sources = () => screen.findByRole('region', { name: 'How you got your points' });
-const table = async () =>
-  within(await sources())
-    .getAllByRole('row')
-    .map((row) => [...row.children].map((cell) => cell.textContent));
 
 it('lists picks newest first, with results and points', async () => {
   server.logIn();
@@ -87,31 +82,6 @@ it('shows the sum of every finished pick, and what it came to', async () => {
   expect(result(row('y-wrong'))).toEqual(['Wrong', '0 points', `Total ${after('y-heat')}`]);
   expect(result(row('y-cancelled'))).toEqual(["VoidDoesn't count"]);
   expect(result(row('t-live-picked'))).toEqual(['Waiting']);
-});
-
-it('explains where all points came from, with the numbers of the server', async () => {
-  server.logIn();
-  const body = {
-    total: 9,
-    points: 1088,
-    sources: {
-      correct_picks: { count: 8, points: 1080 },
-      upsets: { count: 0, points: 0 },
-      heat_checks: { count: 4, points: 8 },
-    },
-    games: [],
-  };
-  server.intercept = (name) =>
-    name.startsWith('GET /me/picks') ? { status: 200, body } : undefined;
-  openApp('/picks');
-  // Not worked out here: 8 × 10 is not 1,080.
-  expect(await table()).toEqual([
-    ['For', 'Times', 'Points'],
-    ['Correct picks Your team won.', '8 × 10', '1,080'],
-    ['Upset bonuses It won, and the Sixth Man gave it less than 40%.', '0 × 5', '0'],
-    ['Heat Checks Your 3rd correct pick in a row, and every one after it.', '4 × 2', '8'],
-    ['Total', '1,088'],
-  ]);
 });
 
 it('adds up in the mock, down to the first pick', async () => {
@@ -203,7 +173,6 @@ it('shows the points of all picks, also on and between the other pages', async (
     name.startsWith('GET /me/picks') ? new Promise(() => {}) : undefined;
   await user.click(screen.getByRole('link', { name: 'Older picks' }));
   expect(await screen.findByText('Loading your picks…')).toBeInTheDocument();
-  expect(await sources()).toBeInTheDocument();
   expect(screen.getByText(`${points} points`)).toBeInTheDocument();
 });
 

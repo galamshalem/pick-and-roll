@@ -1236,61 +1236,54 @@ fieldset:disabled .team-choice {
 }
 
 /* My picks */
-.sources {
+.points-summary {
   max-width: 40rem;
   margin-bottom: 1rem;
   padding: 1rem;
 }
 
-.sources h2 {
+.points-summary h2 {
   font-size: 1.35rem;
   font-stretch: 85%;
   font-weight: 800;
   line-height: 1.2;
 }
 
-.sources table {
+.points-summary table {
   width: 100%;
   margin-top: 0.4rem;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 
-.sources :is(th, td) {
+.points-summary :is(th, td) {
   padding: 0.5rem 0;
   font-weight: 650;
   line-height: 1.3;
   text-align: left;
 }
 
-.sources td {
+.points-summary td {
   padding-left: 0.75rem;
   font-weight: 700;
   text-align: right;
   white-space: nowrap;
 }
 
-.sources .sources-times {
+.points-summary .summary-times {
   color: var(--ink-soft);
   font-weight: 400;
 }
 
-.sources small {
-  display: block;
-  color: var(--ink-soft);
-  font-size: 0.93rem;
-  font-weight: 400;
-}
-
-.sources tbody tr {
+.points-summary tbody tr {
   border-bottom: 1px solid var(--board-edge);
 }
 
-.sources tfoot tr {
+.points-summary tfoot tr {
   border-top: 2px solid var(--ink);
 }
 
-.sources tfoot :is(th, td) {
+.points-summary tfoot :is(th, td) {
   padding-bottom: 0;
   font-size: 1.15rem;
   font-weight: 750;
@@ -1468,6 +1461,19 @@ fieldset:disabled .team-choice {
   color: var(--ink);
 }
 
+.earned-after {
+  grid-column: 1 / -1;
+  padding: 0 0.75rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.earned-after b {
+  margin-left: 0.4rem;
+  color: var(--ink);
+}
+
 /* A phone with very large text: one thing under the other. */
 @media (max-width: 15.99rem) {
   .earned-row {
@@ -1498,11 +1504,11 @@ fieldset:disabled .team-choice {
     flex-wrap: wrap;
   }
 
-  .sources th {
+  .points-summary th {
     overflow-wrap: anywhere;
   }
 
-  .sources td {
+  .points-summary td {
     padding-left: 0.4rem;
     white-space: normal;
   }

@@ -4,7 +4,6 @@ import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { PickRow } from '../components/PickRow';
 import { PicksPager } from '../components/PicksPager';
-import { PointSources } from '../components/PointSources';
 import { WayBack } from '../components/WayBack';
 import { formatCount } from '../lib/botReport';
 import { usePicksPage } from '../lib/usePicksPage';
@@ -42,10 +41,6 @@ export function MyPicksPage() {
         </div>
       </div>
 
-      {/* An older backend doesn't send the sources. */}
-      {summary && summary.total > 0 && summary.sources && (
-        <PointSources sources={summary.sources} total={summary.points} />
-      )}
       {!data && !error && <Loading label="Loading your picks" />}
       {!data && error !== null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
       {data && error !== null && (

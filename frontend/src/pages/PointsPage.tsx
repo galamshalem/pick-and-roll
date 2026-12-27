@@ -4,6 +4,7 @@ import { EarnedRow } from '../components/EarnedRow';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { PicksPager } from '../components/PicksPager';
+import { PointsSummary } from '../components/PointsSummary';
 import { WayBack } from '../components/WayBack';
 import { formatCount } from '../lib/botReport';
 import { usePicksPage } from '../lib/usePicksPage';
@@ -37,6 +38,9 @@ export function PointsPage() {
         <p className="hero-date">Only the games that gave you points.</p>
       </div>
 
+      {summary && summary.points > 0 && (
+        <PointsSummary sources={summary.sources} total={summary.points} />
+      )}
       {!data && error === null && <Loading label="Loading your points" />}
       {!data && error !== null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
       {data && error !== null && (

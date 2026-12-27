@@ -4,33 +4,30 @@ import { WORTH } from '../lib/points';
 
 type Sources = PicksPage['sources'];
 
-const KINDS: { key: keyof Sources; name: string; what: string; worth: number }[] = [
+const KINDS: { key: keyof Sources; name: string; worth: number }[] = [
   {
     key: 'correct_picks',
     name: 'Correct picks',
-    what: 'Your team won.',
     worth: WORTH.correct,
   },
   {
     key: 'upsets',
     name: 'Upset bonuses',
-    what: 'It won, and the Sixth Man gave it less than 40%.',
     worth: WORTH.upset,
   },
   {
     key: 'heat_checks',
     name: 'Heat Checks',
-    what: 'Your 3rd correct pick in a row, and every one after it.',
     worth: WORTH.heatCheck,
   },
 ];
 
-/** Where the points of all picks came from. The server counts and adds up. */
-export function PointSources({ sources, total }: { sources: Sources; total: number }) {
+/** What the total is made of. The server counts and adds up. */
+export function PointsSummary({ sources, total }: { sources: Sources; total: number }) {
   return (
-    <section className="board sources" aria-labelledby="sources">
-      <h2 id="sources">How you got your points</h2>
-      <table aria-labelledby="sources">
+    <section className="board points-summary" aria-labelledby="summary">
+      <h2 id="summary">Points summary</h2>
+      <table aria-labelledby="summary">
         <thead className="visually-hidden">
           <tr>
             <th scope="col">For</th>
@@ -39,12 +36,10 @@ export function PointSources({ sources, total }: { sources: Sources; total: numb
           </tr>
         </thead>
         <tbody>
-          {KINDS.map(({ key, name, what, worth }) => (
+          {KINDS.map(({ key, name, worth }) => (
             <tr key={key}>
-              <th scope="row">
-                {name} <small>{what}</small>
-              </th>
-              <td className="sources-times">
+              <th scope="row">{name}</th>
+              <td className="summary-times">
                 {formatCount(sources[key].count)} × {worth}
               </td>
               <td>{formatCount(sources[key].points)}</td>

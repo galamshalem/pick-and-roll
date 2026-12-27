@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import type { Game, Pick } from '../api/types';
+import { formatCount } from '../lib/botReport';
 import { formatGameDate } from '../lib/dates';
 import { formatChances, formatPoints, gameTitle } from '../lib/game';
 import { useLinkToGame, type WayBackState } from '../lib/wayBack';
@@ -47,6 +48,9 @@ export function EarnedRow({ game, isFirst }: { game: Game; isFirst: boolean }) {
           ))}
         </ul>
       )}
+      <p className="earned-after">
+        Total after this game <b>{formatCount(pick.points_after ?? 0)}</b>
+      </p>
     </li>
   );
 }

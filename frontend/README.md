@@ -166,7 +166,7 @@ these addresses in the browser and go back to the page. Every number is made up.
   columns at a time, chosen in a select; from 1024px every column is visible
 - `src/lib/wayBack.ts` and `src/components/WayBack.tsx` are the arrow buttons. A page has one: back to the game or team
   it was opened from, from a game to My points if it was opened there or to its box on its own day, from a team to all teams, and otherwise to Vote (`TonightPage`, the current game day)
-- `src/components/PointSources.tsx` and `Breakdown.tsx` explain the points. Every amount comes from the server;
+- `src/components/PointsSummary.tsx` (My points) and `Breakdown.tsx` explain the points. Every amount comes from the server;
   `src/lib/points.ts` only says what one pick is worth
 - `src/pages/PointsPage.tsx` is My points, opened from My picks: only games that earned points, with a line for every
   bonus (`src/components/EarnedRow.tsx`). `src/lib/usePicksPage.ts` loads one page of picks for both lists

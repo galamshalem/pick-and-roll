@@ -91,6 +91,35 @@ it('has a line for every bonus, and none without one', async () => {
   expect(within(plain!).queryByText('Sixth Man')).not.toBeInTheDocument();
 });
 
+it('says my total after every game, and what it is made of', async () => {
+  server.logIn();
+  answerWith((page) => ({
+    ...page,
+    points: 1088,
+    sources: {
+      correct_picks: { count: 8, points: 1080 },
+      upsets: { count: 0, points: 0 },
+      heat_checks: { count: 4, points: 8 },
+    },
+  }));
+  openApp('/points');
+  const after = picks('?earned=true').games.map(({ pick }) => pick!.points_after);
+  expect((await rows()).map((row) => row.querySelector('.earned-after')!.textContent)).toEqual(
+    after.map((total) => `Total after this game ${total}`),
+  );
+  const summary = within(screen.getByRole('region', { name: 'Points summary' }));
+  // Not worked out here: 8 × 10 is not 1,080.
+  expect(
+    summary.getAllByRole('row').map((row) => [...row.children].map((cell) => cell.textContent)),
+  ).toEqual([
+    ['For', 'Times', 'Points'],
+    ['Correct picks', '8 × 10', '1,080'],
+    ['Upset bonuses', '0 × 5', '0'],
+    ['Heat Checks', '4 × 2', '8'],
+    ['Total', '1,088'],
+  ]);
+});
+
 it('shows two bonuses on one game, and a chance just under 40% as it is', async () => {
   server.logIn();
   answerWith((page) => {
@@ -162,6 +191,7 @@ it('is friendly when nothing was earned yet', async () => {
   openApp('/points');
   expect(await screen.findByRole('heading', { name: 'No points yet' })).toBeInTheDocument();
   expect(screen.getByText('0 points')).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Points summary' })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: "Pick tonight's games" })).toHaveAttribute('href', '/');
   expect(screen.queryByRole('list', { name: /^Games that gave/ })).not.toBeInTheDocument();
 });

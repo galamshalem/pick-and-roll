@@ -215,17 +215,6 @@ test('a pick stays final and hides the bot until it is locked, and ends in the r
     await expect(page.getByText(TOTAL, { exact: true })).toBeVisible();
     await expect(page.getByText('from 7 locked picks')).toBeVisible();
 
-    const sources = page.getByRole('region', { name: 'How you got your points' });
-    for (const [name, numbers] of [
-      ['Correct picks', '6 × 1060'],
-      ['Upset bonuses', '2 × 510'],
-      ['Heat Checks', '2 × 24'],
-      ['Total', '74'],
-    ] as const) {
-      const row = sources.getByRole('row', { name: new RegExp(`^${name}`) });
-      expect((await row.getByRole('cell').allInnerTexts()).join('')).toBe(numbers);
-    }
-
     const size = page.viewportSize()!;
     await page.setViewportSize({ width: 320, height: 720 });
     const outside = await page.evaluate(
@@ -270,6 +259,18 @@ test('a pick stays final and hides the bot until it is locked, and ends in the r
       await expect(row.locator('.pick-score')).toHaveText(game.score.map(String));
       await expect(row.getByText(game.points, { exact: true })).toBeVisible();
       await expect(row.locator('.earned-bonus')).toHaveText(bonuses[game.home] ?? []);
+      await expect(row.locator('.earned-after')).toHaveText(`Total after this game ${game.after}`);
+    }
+
+    const summary = page.getByRole('region', { name: 'Points summary' });
+    for (const [name, numbers] of [
+      ['Correct picks', '6 × 1060'],
+      ['Upset bonuses', '2 × 510'],
+      ['Heat Checks', '2 × 24'],
+      ['Total', '74'],
+    ] as const) {
+      const row = summary.getByRole('row', { name: new RegExp(`^${name}`) });
+      expect((await row.getByRole('cell').allInnerTexts()).join('')).toBe(numbers);
     }
 
     const before = page.viewportSize()!;
