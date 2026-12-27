@@ -173,15 +173,35 @@ def test_bad_code(client, code):
 
 def test_full_league(client, make_client, add_users):
     league = create(client)
-    add_users(*(f"user{n}" for n in range(48)), league=league)
+    add_users(*(f"user{n}" for n in range(18)), league=league)
     omer, noa = make_client("omer"), make_client("noa")
-    assert join(omer, league["invite_code"]).json()["member_count"] == 50
+    assert join(omer, league["invite_code"]).json()["member_count"] == 20
     response = join(noa, league["invite_code"])
     assert (response.status_code, response.json()["code"]) == (409, "league_full")
     assert noa.get("/api/leagues").json() == []
     # Whoever is in already gets the league.
     again = join(omer, league["invite_code"])
-    assert (again.status_code, again.json()["member_count"]) == (200, 50)
+    assert (again.status_code, again.json()["member_count"]) == (200, 20)
+
+
+def test_a_league_with_more_people_only_refuses_new_ones(client, make_client, add_users):
+    """From before the limit was lowered."""
+    league = create(client)
+    omer, noa = make_client("omer"), make_client("noa")
+    join(omer, league["invite_code"])
+    add_users(*(f"user{n}" for n in range(23)), league=league)
+    assert len(table(client, league)) == 26  # 25 people and the bot
+    assert client.get("/api/leagues").json()[0]["member_count"] == 25
+    again = join(omer, league["invite_code"])
+    assert (again.status_code, again.json()["member_count"]) == (200, 25)
+    renamed = client.patch(f"/api/leagues/{league['id']}", json={"name": "Big"})
+    assert (renamed.status_code, renamed.json()["member_count"]) == (200, 25)
+    assert join(noa, league["invite_code"]).json()["code"] == "league_full"
+    # One place less is still too many, also for the person who left.
+    assert omer.post(f"/api/leagues/{league['id']}/leave").status_code == 204
+    for person in (omer, noa):
+        assert join(person, league["invite_code"]).json()["code"] == "league_full"
+    assert len(table(client, league)) == 25
 
 
 def test_too_many_leagues(client, make_client):
@@ -212,11 +232,11 @@ def together(calls):
 
 def test_the_last_place_goes_to_one(client, make_client, add_users, db):
     league = create(client)
-    add_users(*(f"user{n}" for n in range(48)), league=league)
+    add_users(*(f"user{n}" for n in range(18)), league=league)
     people = [make_client(f"late{n}") for n in range(6)]
     calls = [lambda person=person: join(person, league["invite_code"]) for person in people]
     assert together(calls) == [200] + [409] * 5
-    assert db.scalar(select(func.count()).select_from(LeagueMember)) == 50
+    assert db.scalar(select(func.count()).select_from(LeagueMember)) == 20
 
 
 def test_twenty_leagues_also_when_requests_arrive_together(client, make_client):

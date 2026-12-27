@@ -122,8 +122,8 @@ and 3.3.
 - **The Sixth Man** picks every game it has a forecast for, and is scored by the same code.
 - **Friends' picks** follow the same rule as the bot's forecast (`has_started` in `app/games.py`). Before that the answer
   is 409 `not_started`, also for a postponed or cancelled game.
-- **Limits** (50 people, 20 leagues) are checked while holding the database's write lock, so they hold when two
-  requests arrive together.
+- **Limits** (20 people in a league, 20 leagues for a person) are checked while holding the database's write lock, so they
+  hold when two requests arrive together.
 - **The manager** can rename and delete the league. It is the member who joined first, worked out from `joined_at` and
   not stored: the creator, until they leave.
 - **Leaving** deletes the league when nobody is left. Every change checks its rules after taking the write lock, so two

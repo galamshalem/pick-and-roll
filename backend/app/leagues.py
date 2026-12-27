@@ -28,7 +28,7 @@ from app.scoring import Choice, pick_record, score_picks
 router = APIRouter(prefix="/leagues", tags=["leagues"], responses=documented(401))
 
 BOT_NAME = "Sixth Man"  # with a space, so no username can be the same
-MOST_MEMBERS = 50
+MOST_MEMBERS = 20
 MOST_LEAGUES = 20
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # without 0, O, 1, I and L, which look alike
 CODE_LENGTH = 8

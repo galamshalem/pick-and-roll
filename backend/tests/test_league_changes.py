@@ -228,11 +228,11 @@ def test_the_last_person_takes_the_league_along(client, omer, noa, league, db):
 
 def test_leaving_makes_room_in_a_full_league(client, omer, noa, add_users):  # noqa: F811
     league = create(client)
-    add_users(*(f"user{n}" for n in range(48)), league=league)
+    add_users(*(f"user{n}" for n in range(18)), league=league)
     join(omer, league["invite_code"])
     assert join(noa, league["invite_code"]).json()["code"] == "league_full"
     leave(omer, league)
-    assert join(noa, league["invite_code"]).json()["member_count"] == 50
+    assert join(noa, league["invite_code"]).json()["member_count"] == 20
     assert join(omer, league["invite_code"]).json()["code"] == "league_full"
 
 
