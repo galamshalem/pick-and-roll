@@ -8,8 +8,22 @@ picking the better record. Friends can share a league with a code and compare po
 
 ## Run it
 
-Needs [uv](https://docs.astral.sh/uv/) and Node 22.12 or newer. In one terminal, with sample games and no internet
-connection needed after installing:
+Needs [Docker](https://docs.docker.com/get-docker/). One command builds and starts everything, with sample games:
+
+```bash
+docker compose up --build
+```
+
+Then open <http://127.0.0.1:8210> and register with any email address; nothing is sent to it. Building downloads packages; after
+that the app needs no internet, except for the logos and photos, which come from ESPN.
+
+- **Stop:** `Ctrl+C`. Accounts and picks are kept, also after `docker compose down`. Adding `-v` to that command deletes them.
+- **Real games** from ESPN's unofficial feed: `cp .env.example .env`, set `SAMPLE_DATA=false` in it, and start again.
+- For now the app can be opened only on the computer it runs on.
+
+## Develop it
+
+Needs [uv](https://docs.astral.sh/uv/) and Node 22.12 or newer. In one terminal, with sample games:
 
 ```bash
 cd backend && uv sync && SAMPLE_DATA=true uv run uvicorn app.main:app --port 8200
@@ -21,7 +35,7 @@ In a second terminal, then open <http://localhost:5210>:
 cd frontend && npm ci && npm run dev
 ```
 
-Leave out `SAMPLE_DATA=true` to use real games from ESPN's unofficial feed.
+Leave out `SAMPLE_DATA=true` to use real games.
 
 ## Test it
 
@@ -35,6 +49,12 @@ temporary database. The browser has to be installed once.
 
 ```bash
 cd frontend && npx playwright install chromium && npm run test:e2e
+```
+
+This one tries the containers the way a new person would: a fresh copy, a pick, a restart and new containers, on throwaway data.
+
+```bash
+scripts/smoke-test.sh
 ```
 
 ## How it was built
