@@ -327,7 +327,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: Code is `league_full` (50 people) or `too_many_leagues` (one person can be in 20)
+          description: Code is `league_full` (20 people) or `too_many_leagues` (one person can be in 20)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }

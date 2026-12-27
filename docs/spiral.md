@@ -557,3 +557,16 @@ computer has another), and a restart in the middle of a real game.
 | Waiting for a healthy backend meant no pages at all if it failed to start | The pages open anyway and say that the server can't be reached |
 | No code in the contract said "the backend is away" | `backend_unavailable`, sent by the web server |
 | A test read messages that two threads had written at the same moment, and failed once | Each message is written in one piece |
+
+### Step 4.2: a + button and a list of leagues (decided 2026-12-27, before building)
+
+The owner looked at the Leagues page and asked for changes. Two large forms took most of the page, and the leagues were a small part.
+
+- **A round + button** in the bottom right corner of the Leagues page. It stays there while scrolling, and opens a window with "Create a
+  league" and "Join a league". The two forms leave the page.
+- **The page is the list of my leagues:** a picture, the name and the number of people. Pressing any of it opens the league,
+  with the table, the invite code and the rest, as before.
+- **The picture** is a round badge with the first letters of the league's name, in a colour that belongs to that league. It is drawn by the
+  app: nothing is uploaded, so nobody can put an unwanted picture there.
+- **At most 20 people in a league,** not 50. The Sixth Man doesn't count. No league has more than 20 today.
+- The league's page also says how many of the 20 places are taken and when it was created.
