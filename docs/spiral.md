@@ -727,3 +727,24 @@ No address or email was found in the logs.
 
 **Only the real server can show these:** a certificate from Let's Encrypt; that two visitors get two addresses (on a Mac Docker shows one for
 all); and how fast it answers many visitors at once. On this Mac, opening 120 connections at the same moment took 10 seconds, also for a page without a login.
+
+### Step 4.9: backups, restoring, and a new password (decided 2026-12-29, before building)
+
+Accounts and picks can't be made again, so nothing goes online before a backup has been restored once.
+
+**Backup**
+- **Once a day by itself,** also a short time after the start when the last one is more than a day old. Only for real games; the sample is not worth keeping.
+- **Made while the app runs,** as one complete file. It is checked before it counts as a backup, and a failed one never replaces a good one.
+- **The last 14 are kept,** in the folder `backups` next to the database. One can also be made by hand at any time.
+- **Logins are left out,** so nobody can use a backup to be logged in as somebody else. It still holds emails and scrambled passwords, so only
+  the app's own user can read the file, and it never goes into Git or an image.
+- **A backup on the same server doesn't help when the server is lost.** `scripts/copy-backup.sh` copies the newest one to the owner's computer.
+
+**Restore**
+- **A command, with the app stopped.** It refuses while the app runs, and refuses a file that is damaged or isn't from this app.
+- **The database of that moment is kept** beside it, so that a wrong restore can be undone.
+- Everybody has to log in again. Picks and accounts from after the backup are lost, and the command says from when the backup is.
+
+**A new password for somebody who forgot theirs**
+- **A command for the owner of the server:** it asks for the email address, makes a random password and shows it once. All logins of that person end.
+- The person logs in with it and chooses an own password on the Account page. The app sends no email.
