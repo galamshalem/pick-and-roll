@@ -811,3 +811,21 @@ The reviewer hung up in the middle of 1,000 requests, and every place in the lin
 | A busy app told people to check their connection | It now says that it is busy |
 | Under hundreds of requests that never stop, a new account can be saved after the person was told that the server didn't answer | Accepted: it needs about 650 open requests. Trying again says that the address already has an account |
 | One person with over 1,000 open requests can keep others out | Accepted while the app runs on one computer. Before it goes online: a limit for each address |
+
+**4.13 Seven wishes of the owner (2026-12-29).** After using the app, the owner asked for: a review that also uses the app; "Today" and a calendar on the Vote
+page; everything about managing a league behind one button; a clearer text on My picks; and pictures in the README. (The seventh was a question, about how often
+statistics are updated: averages and rosters every 6 hours.)
+
+- **A date we know nothing about is not a day without games.** The backend now says which of the two it is, so the page can say "No information for this date".
+- **Only the manager changes a league.** The server already refused others; now they don't see the buttons either. When the creator leaves, the
+  longest member still becomes manager, because otherwise nobody could ever rename or delete the league.
+
+| We learned from the review that used the app | Change |
+|---|---|
+| A double-click opened a window and closed it again | A window ignores the second click |
+| A tab that stays open past midnight in New York kept the old "today" | It asks again |
+| Escape pressed twice while saving hid a failure | The window stays |
+| On a phone held sideways the calendar opened without its top | It opens at the top |
+| If one month is missing between two others, its days say "no games" | Accepted: only until that month is loaded, a matter of minutes or hours |
+
+Our tests had found none of the first four.

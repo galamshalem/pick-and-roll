@@ -423,3 +423,11 @@ Both worked at the same time from the contract.
 - **frontend-dev:** the message for a busy app.
 - **reviewer:** the fix holds. It found the wrong message, and two limits under much heavier load that are written down in `docs/spiral.md`.
 - **main agent:** repeated the problem, read the change, and tried the packaged app with the limits of a small server.
+
+## Turn 4, step 4.13: seven wishes of the owner (2026-12-29)
+
+- **backend-dev:** `has_schedule` for a day; confirmed that tests already cover who may change a league.
+- **frontend-dev:** Today, the calendar, the managing window and the new text; then four fixes from the review.
+- **reviewer, now with two halves:** read the code and used the app as a creator, a member, an outsider, on a phone, with the keyboard, and at night in Israel. All
+  wishes work; five small problems, four of them fixed.
+- **main agent:** the reviewer's new role, the contract, all checks, and the README pictures with made-up players.

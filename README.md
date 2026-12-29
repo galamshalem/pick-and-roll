@@ -6,6 +6,23 @@ Predict tonight's NBA games, compete with friends, and try to beat the bot. Poin
 game on game day, if the app is running before tip-off; on the 2025-26 season it got 68.0% right, against 67.0% for always
 picking the better record. Friends can share a league with a code and compare points in one table; see [docs/framing.md](docs/framing.md).
 
+## Pictures
+
+![The Vote page: today's games as small boxes, and which of them are not picked yet](docs/pictures/vote.png)
+
+| | |
+|---|---|
+| **One game:** my pick, and what the Sixth Man thinks after it | **A league:** friends and the Sixth Man in one table |
+| ![A game page with my pick and the bot's 72% for the Lakers](docs/pictures/game.png) | ![A league table with five people and the bot](docs/pictures/league.png) |
+| **Calendar:** the games of any date | **My points:** which games they came from |
+| ![The calendar window on the Vote page](docs/pictures/calendar.png) | ![The page with my points for each game](docs/pictures/points.png) |
+
+On a phone:
+
+<img src="docs/pictures/phone.png" alt="The Vote page on a phone" width="280">
+
+The players in the pictures are made up, and the games are the sample games.
+
 ## Run it
 
 Needs [Docker](https://docs.docker.com/get-docker/). One command builds and starts everything, with sample games:
@@ -62,7 +79,8 @@ scripts/smoke-test.sh
 
 ## How it was built
 
-Two AI sub-agents (Claude) split the development, with a main agent and a person directing them.
+Two AI sub-agents (Claude) split the development, one for the backend and one for the frontend. A third one reviews: it reads the code and
+uses the app in a browser, but never changes anything. A main agent and a person direct them.
 
 | Document | What it holds |
 |---|---|
@@ -71,7 +89,7 @@ Two AI sub-agents (Claude) split the development, with a main agent and a person
 | [docs/agent-log.md](docs/agent-log.md) | What each agent was asked, returned and had to fix |
 | [PLAN.md](PLAN.md) | Game rules, data source, bot design and schedule |
 | [openapi.yaml](openapi.yaml) | The contract between backend and frontend |
-| [.claude/agents/](.claude/agents/) | The two agents' instructions |
+| [.claude/agents/](.claude/agents/) | The three agents' instructions |
 
 Not affiliated with the NBA or ESPN. Team logos and player photos belong to their owners; the app links to them at ESPN and this
-repository holds no copies.
+repository holds no copies, apart from the small logos that can be seen in the pictures above.
