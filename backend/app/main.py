@@ -11,12 +11,12 @@ from app.bot import routes as bot
 from app.careers import Careers
 from app.clock import Clock, SystemClock
 from app.config import Settings, load_settings
-from app.database import create_tables, make_engine, make_session_factory
+from app.database import create_tables, make_engine, make_session_factory, use_database
 from app.errors import add_error_handlers
 from app.espn import EspnClient
 from app.espn.saving import holds_sample_data
 from app.limits import Attempts
-from app.refresh import ForecastMaker, GameRefresher, TeamRefresher, stop_all
+from app.refresh import BackupMaker, ForecastMaker, GameRefresher, TeamRefresher, stop_all
 from app.sample import load_sample
 from app.schemas import Health
 
@@ -26,29 +26,31 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings: Settings = app.state.settings
-    create_tables(app.state.engine)
-    with app.state.session_factory() as db:
-        if settings.sample_data:
-            load_sample(db, app.state.clock)
-        is_sample = holds_sample_data(db)
-    client = EspnClient()
-    app.state.careers = Careers(app.state.session_factory, client, app.state.clock)
-    refreshers = []
-    if settings.refresh_enabled and not is_sample:
-        source = (app.state.session_factory, client, app.state.clock)
-        refreshers = [
-            GameRefresher(*source, settings.refresh_seconds),
-            TeamRefresher(*source),
-            ForecastMaker(app.state.session_factory, app.state.clock),
-        ]
-    elif is_sample:
-        logger.warning("This database holds sample data, so ESPN is not contacted")
-    for refresher in refreshers:
-        refresher.start()
-    yield
-    app.state.careers.stop()
-    stop_all(refreshers)
-    app.state.engine.dispose()
+    with use_database(settings.database_path):
+        create_tables(app.state.engine)
+        with app.state.session_factory() as db:
+            if settings.sample_data:
+                load_sample(db, app.state.clock)
+            is_sample = holds_sample_data(db)
+        client = EspnClient()
+        app.state.careers = Careers(app.state.session_factory, client, app.state.clock)
+        refreshers = []
+        if settings.refresh_enabled and not is_sample:
+            source = (app.state.session_factory, client, app.state.clock)
+            refreshers = [
+                GameRefresher(*source, settings.refresh_seconds),
+                TeamRefresher(*source),
+                ForecastMaker(app.state.session_factory, app.state.clock),
+                BackupMaker(app.state.session_factory, app.state.clock, settings.database_path),
+            ]
+        elif is_sample:
+            logger.warning("This database holds sample data, so ESPN is not contacted")
+        for refresher in refreshers:
+            refresher.start()
+        yield
+        app.state.careers.stop()
+        stop_all(refreshers)
+        app.state.engine.dispose()
 
 
 def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:

@@ -1,6 +1,10 @@
 """The SQLite engine, sessions, and a column type for UTC times."""
 
-from collections.abc import Generator
+import fcntl
+import logging
+import os
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -10,6 +14,8 @@ from sqlalchemy import Connection, DateTime, Engine, create_engine, event
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.types import TypeDecorator
+
+logger = logging.getLogger(__name__)
 
 
 class Base(DeclarativeBase):
@@ -33,6 +39,39 @@ class UtcDateTime(TypeDecorator[datetime]):
         return None if value is None else value.replace(tzinfo=UTC)
 
 
+class DatabaseInUse(Exception):
+    pass
+
+
+@contextmanager
+def use_database(path: Path, alone: bool = False) -> Iterator[None]:
+    """Hold a lock on a file beside the database, so it can't be replaced while the app runs.
+
+    Any number of programs can use the database together, but only one can have it `alone`. The
+    system drops the lock when a program ends, however it ends. The file itself stays: deleting it
+    would let two programs lock two different files.
+    """
+    path = path.resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(f"{path}-lock", os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        try:
+            fcntl.flock(descriptor, (fcntl.LOCK_EX if alone else fcntl.LOCK_SH) | fcntl.LOCK_NB)
+        except BlockingIOError:
+            what = "The app is running on" if alone else "A backup is being restored to"
+            raise DatabaseInUse(f"{what} {path}.") from None
+        except OSError as error:
+            if alone:
+                raise
+            # Some network folders have no locks. The app itself works without.
+            logger.warning(
+                "Can't lock the database, so never restore while the app runs: %s", error
+            )
+        yield
+    finally:
+        os.close(descriptor)
+
+
 def make_engine(path: Path) -> Engine:
     # Database errors are logged, and their parameters can hold an email address.
     engine = create_engine(f"sqlite:///{path}", connect_args={"timeout": 10}, hide_parameters=True)
@@ -46,6 +85,10 @@ def make_engine(path: Path) -> Engine:
         cursor.close()
 
     return engine
+
+
+# What the function below adds.
+ADDED_COLUMNS = {("users", "email")}
 
 
 def _add_email(connection: Connection) -> None:

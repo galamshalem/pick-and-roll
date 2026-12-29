@@ -12,12 +12,19 @@ import time
 from collections.abc import Callable
 from datetime import date
 from functools import partial
+from pathlib import Path
 
 from sqlalchemy.orm import Session
 
 from app.clock import Clock, SystemClock
 from app.config import load_settings
-from app.database import create_tables, make_engine, make_session_factory
+from app.database import (
+    DatabaseInUse,
+    create_tables,
+    make_engine,
+    make_session_factory,
+    use_database,
+)
 from app.espn.client import EspnClient, EspnError
 from app.espn.scoreboard import import_games, import_month
 from app.espn.teams import import_averages, import_injuries, import_roster
@@ -66,11 +73,20 @@ def main(arguments: list[str] | None = None, client: EspnClient | None = None) -
     )
     parser.add_argument("what", nargs="+", type=_what, metavar="YYYY-MM[-DD]|teams")
     options = parser.parse_args(arguments)
-    engine = make_engine(load_settings().database_path)
+    path = load_settings().database_path
+    try:
+        with use_database(path):
+            return _run(options.what, path, client or EspnClient())
+    except DatabaseInUse as error:
+        print(error, file=sys.stderr)
+        return 1
+
+
+def _run(whats: list[str], path: Path, client: EspnClient) -> int:
+    engine = make_engine(path)
     create_tables(engine)
-    client = client or EspnClient()
     failed = False
-    jobs = [job for what in options.what for job in _jobs(what, SystemClock())]
+    jobs = [job for what in whats for job in _jobs(what, SystemClock())]
     with make_session_factory(engine)() as db:
         for number, (text, job) in enumerate(jobs):
             if number:

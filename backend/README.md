@@ -20,7 +20,7 @@ There is no CORS setup: the frontend must call `/api` on its own address, throug
 | `DATABASE_DIR` | `data` | Folder of the database: `pick-and-roll.db`, or `sample.db` with sample data |
 | `DATABASE_PATH` | | One file for the database, instead of the folder and its two names |
 | `SAMPLE_DATA` | `false` | Load the sample games at startup; ESPN is never contacted |
-| `REFRESH_ENABLED` | `true` | Update games in the background |
+| `REFRESH_ENABLED` | `true` | Update games in the background, make forecasts and the daily backup |
 | `REFRESH_SECONDS` | `60` | Time between updates of today's games (at least 15) |
 | `COOKIE_SECURE` | `false` | Set to `true` behind HTTPS |
 | `SESSION_DAYS` | `30` | How long a login lasts |
@@ -56,6 +56,58 @@ all the user's other sessions end.
 
 A database from before email login is upgraded at the next start and keeps its users, picks and sessions. Its old
 accounts have no address: they stay logged in until their session ends, but can't log in again.
+
+### A forgotten password
+
+The app can't send one, so whoever runs the server makes a new one. It works while the app runs:
+
+```bash
+uv run python -m app.set_password                        # local
+docker compose exec backend python -m app.set_password   # Docker
+```
+
+It asks for the email address, shows a new password once, and ends all logins of that person, who can then choose
+their own on the Account page. (The address can also be an argument, but then the shell remembers it.)
+If the app tells them "Too many attempts", the new password works only after that wait: 15 minutes, or up to an hour after
+50 wrong tries. `docker compose restart backend` ends all waits at once.
+
+## Backups
+
+With real games, the running app makes a backup once a day in `backups/` beside the database, and also soon after the
+start if the last one is over a day old. The rules are in `docs/spiral.md`, step 4.9, and the code in `app/backup.py`,
+`app/restore.py` and `BackupMaker` in `app/refresh.py`.
+
+| | Local, in `backend/` | Docker, in the main folder |
+|---|---|---|
+| Make one now | `uv run python -m app.backup` | `docker compose exec backend python -m app.backup` |
+| List them | `uv run python -m app.backup --list` | `docker compose exec backend python -m app.backup --list` |
+| Restore one | stop the app, then `uv run python -m app.restore NAME` | see below |
+
+```bash
+docker compose stop backend
+docker compose run --rm backend python -m app.restore NAME
+docker compose start backend
+```
+
+A file on this computer goes in through standard input. Nobody can be asked then, so without `--yes` it only checks the
+file and says what is in it. Always use `-T` here: a terminal in between, as some versions of Docker make one, would damage the file:
+
+```bash
+docker compose run --rm -T backend python -m app.restore - --yes < pick-and-roll-20261229T095425Z.db
+```
+
+- **Which database:** the one of `SAMPLE_DATA`, `DATABASE_DIR` and `DATABASE_PATH`, as for the app. Sample data and real
+  games can't be restored over each other.
+- **Names:** `pick-and-roll-<UTC time>.db`, so they sort by time. The newest 14 are kept, and those made by hand count too.
+  Only files with exactly such a name are ever deleted.
+- **What is in it:** everything except the logins. It still holds emails and scrambled passwords, so keep it private.
+- **Restoring** refuses a file that is damaged, from another app or from a newer version of this one. An older one is
+  upgraded at the next start.
+- **The database of before** is kept as `...-before-restore.db`, and can be restored in the same way. A damaged one is kept
+  unchanged as `...-as-it-was-before-restore.db`, with its logins. These are never deleted by themselves.
+- **Is the app running?** The app and the commands hold a lock (`flock`) on `<database>-lock`. They share it, so a second
+  server or command works as before, but restoring needs it alone. It ends with the program, also when that is killed, and
+  works between containers on one volume, but not between computers. Never delete that file.
 
 ## Limits on guessing
 

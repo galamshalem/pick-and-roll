@@ -45,7 +45,13 @@ from sqlalchemy.orm import Session
 from app.careers import save_career
 from app.clock import EASTERN, Clock, SystemClock, eastern_date
 from app.config import DATA_DIR, load_settings
-from app.database import create_tables, make_engine, make_session_factory
+from app.database import (
+    DatabaseInUse,
+    create_tables,
+    make_engine,
+    make_session_factory,
+    use_database,
+)
 from app.espn.players import parse_career
 from app.espn.saving import SAMPLE_KEY, holds_sample_data
 from app.espn.scoreboard import GameData, parse_scoreboard, save_games
@@ -159,7 +165,7 @@ def change_game(path: Path, action: str, game_id: str, away_score: int, home_sco
     _require_sample(path)
     engine = make_engine(path)
     try:
-        with make_session_factory(engine)() as db:
+        with use_database(path), make_session_factory(engine)() as db:
             # Take the write lock before reading, so the game can't change in between.
             db.connection().exec_driver_sql("BEGIN IMMEDIATE")
             game = db.get(Game, game_id)
@@ -219,11 +225,12 @@ def main(arguments: Sequence[str] = ()) -> int:
     path = load_settings({**os.environ, "SAMPLE_DATA": "true"}).database_path
     try:
         if options.action is None:
-            print(_load(path))
+            with use_database(path):
+                print(_load(path))
         else:
             scores = options.away_score, options.home_score
             print(change_game(path, options.action, options.game_id, *scores))
-    except SampleError as error:
+    except (DatabaseInUse, SampleError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0

@@ -1,6 +1,6 @@
-"""Keeps our data up to date in the background, and makes the bot's forecasts.
+"""Keeps our data up to date in the background, and makes the bot's forecasts and the backups.
 
-Games, team pages and forecasts each have their own thread, so none of them holds up live scores.
+Each kind of work has its own thread, so none of them holds up live scores.
 """
 
 import logging
@@ -15,6 +15,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.backup import is_due, make_backup
 from app.bot.forecaster import NoForecasts, is_complete_until, make_forecasts
 from app.bot.history import HISTORY_DIR
 from app.clock import Clock, eastern_date
@@ -44,6 +45,7 @@ INJURIES_EVERY = timedelta(minutes=15)
 GAME_SOON = timedelta(hours=1)
 INJURIES_EVERY_BEFORE_GAME = timedelta(minutes=5)
 STATS_EVERY = timedelta(hours=6)  # averages and rosters
+BACKUP_EVERY = timedelta(days=1)
 RETRY_FIRST = timedelta(minutes=1)
 STOP_SECONDS = 3
 RETRY_MOST = timedelta(hours=1)
@@ -339,3 +341,33 @@ class ForecastMaker(Background):
         if message != self._last_message:
             logger.warning(message)
         self._last_message = message
+
+
+class BackupMaker(Background):
+    """A backup once a day. The files themselves tell when the last one was made, so restarting
+    the app doesn't make another, and a missed day is made up for soon after the start."""
+
+    name = "backups"
+
+    def __init__(
+        self,
+        session_factory: sessionmaker[Session],
+        clock: Clock,
+        database: Path,
+        seconds: float = 60,
+    ) -> None:
+        super().__init__(session_factory, clock)
+        self._database = database.resolve()
+        self._seconds = seconds
+        self._retry = _Retry(RETRY_MOST)
+
+    def refresh(self) -> float:
+        now = self._clock.now()
+        try:
+            if self._retry.may_run(now) and is_due(self._database, now, BACKUP_EVERY):
+                logger.info("Made the backup %s", make_backup(self._database, now).name)
+                self._retry.succeeded()
+        except Exception as error:  # like a full disk
+            self._retry.failed(now)
+            logger.error("No backup was made, trying again later: %s", error)
+        return self._seconds
