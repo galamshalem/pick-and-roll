@@ -388,3 +388,9 @@ Both worked at the same time from the contract.
 - backend-dev: many logins at once could have used more memory than a small server has, so only two passwords are checked at once.
 - frontend-dev: HTTPS tried without a real certificate. It left IPv6 off, because Docker can hide the visitor's address there.
 - **Fixed by the main agent:** nothing in the code. Its own attack script was wrong twice before it measured anything.
+
+## Turn 4, step 4.9: backups, restoring, and a new password (2026-12-29)
+
+- **main agent:** the rules, `scripts/copy-backup.sh`, losing everything in the smoke test, and a try with a copy of the real data.
+- **backend-dev:** the daily backup, the restore, and the command for a new password; 57 new tests, one of which breaks off a restore at every step.
+- **frontend-dev:** nothing to do in this step.

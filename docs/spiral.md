@@ -748,3 +748,13 @@ Accounts and picks can't be made again, so nothing goes online before a backup h
 **A new password for somebody who forgot theirs**
 - **A command for the owner of the server:** it asks for the email address, makes a random password and shows it once. All logins of that person end.
 - The person logs in with it and chooses an own password on the Account page. The app sends no email.
+
+**4.9 done (2026-12-29).** 886 backend, 433 frontend and 14 end-to-end tests pass. The smoke test now deletes the containers and the whole volume, and
+brings the account and the pick back from a file outside Docker. A copy of the owner's real database was backed up and restored too:
+all 16 tables were the same, except for the logins, which are left out on purpose.
+
+| We learned | Change |
+|---|---|
+| A restore while the app runs would mix the old and the new data | The app and the commands share a lock, and a restore needs it alone |
+| Deleted logins can still be read in the unused parts of a database file | The copy is written again completely, so that they are really gone |
+| A backup made by hand counts among the 14 | The copy script is for now and then, not for every day |
