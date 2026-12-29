@@ -28,6 +28,8 @@
   --sign: #ffe27a;
   --good: #14663f;
   --bad: #a8261c;
+  /* A player who may not play. Always filled and with ink on it, yellower than the neon. */
+  --maybe: #ffb81a;
   --focus: var(--ink);
   --round: 2.5rem;
   --radius: 14px;
@@ -2482,8 +2484,9 @@ fieldset:disabled .team-choice {
 }
 
 .availability-questionable {
-  background: #ffe3bd;
-  color: #6b3300;
+  border-color: var(--maybe);
+  background: var(--maybe);
+  color: var(--ink);
 }
 
 .availability-out {
