@@ -849,3 +849,22 @@ requests for each address, planned in step 4.12, was built as well.
 
 After seeing it, the owner moved the search to the upper right corner of the Vote page. The matches now open over the page, so typing no longer pushes the games down.
 On a phone it stays under the day buttons, where it fits.
+
+**4.15 Trade news (2026-12-30).** On the day of a big trade the owner asked how the app hears of trades. It read every team's roster each 6 hours; now it does so every hour. The
+owner then asked for a window called "Trade news" with all about a trade, which only its X closes.
+
+- **ESPN's list of transactions was too slow:** hours after the trade its newest entry was a day old, while the rosters already showed all four players on their new teams. So trades are
+  found by comparing rosters, and the list only corrects this: it tells a trade from a signing, and whether draft picks were part of it.
+- **No news is better than wrong news.** The first roster we ever read, sample data, and a long time without reading say nothing by themselves. A trade is shown only when the rosters of
+  all its teams were read, so never half of one.
+- **Closed means closed on every device,** so the server remembers it. A window that a browser closes in another way comes back.
+
+Tried on a copy of the owner's data from before the trade, with ESPN's real rosters: one trade with the right four players, about a minute after the start.
+
+| We learned from the review | Change |
+|---|---|
+| The X also closed a player who had joined the trade while the window was open, so nobody ever saw him | A trade has a version, and the X closes only what was on the screen |
+| A double click on the X pressed what was behind it, on a phone "Log out" or "Leagues" | A window takes the second click with it |
+| If ESPN sent old rosters for one reading, a closed trade came back as a new one | The trade is remembered for two days |
+| In summer many players are released and signed within a day, which looks like a trade | From July to September ESPN's list must confirm it |
+| Two trades with a common team within two hours are shown as one | Accepted |

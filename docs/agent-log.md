@@ -439,3 +439,10 @@ Both worked at the same time from the contract.
 - **frontend-dev:** the search on the Vote page and the page of a team's games.
 - **reviewer:** wrote its own version of the tie-breaks and compared 14,417 random seasons: no differences. Tried to get around the limit and the hidden bot pick
   without success. Found three small problems in the search: "la" didn't show the Lakers, and two about the keyboard. All fixed by frontend-dev.
+
+## Turn 4, step 4.15: Trade news (2026-12-30)
+
+- **main agent:** compared ESPN's two sources on a real trade, wrote the contract, and kept a copy of the data from before the trade to test with.
+- **backend-dev:** rosters every hour, and finding trades in them, with the real trade as a test. It broke 7 rules on purpose; its tests missed 3, so it added 5 more.
+- **frontend-dev:** the window. It waits while somebody types or has another window open.
+- **reviewer:** 84 made-up leagues with failing and late rosters: no trade that wasn't one. Four problems in how news is closed and comes back, all fixed by both agents.
