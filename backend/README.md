@@ -167,12 +167,14 @@ The running app keeps everything up to date:
 | This season's earlier months | once, then every week for corrected results |
 | This season's later months, to April | once, the nearest first, then every week. After failures at most once a day |
 | Injuries | every 15 minutes, and every 5 in the hour before a tip-off |
-| Season averages, and the 30 rosters | every 6 hours, 2 seconds between requests |
+| The 30 rosters, so that a trade shows soon | every hour, 2 seconds between requests |
+| Season averages | every 6 hours |
 
 Months are imported one at a time, 2 seconds apart. Restarting doesn't ask for months or team data
 again before they are due. After a failure the app waits 1 minute,
 then 2, 4 and so on, up to an hour (15 minutes for months and
-injuries, 5 for injuries in the hour before a tip-off). To import once (dates are US Eastern):
+injuries, 5 for injuries in the hour before a tip-off). A broken roster waits alone, but once two different ones fail in
+a row, all rosters wait together, because then ESPN itself is down. To import once (dates are US Eastern):
 
 ```bash
 uv run python -m app.espn 2026-12-25          # a day

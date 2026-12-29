@@ -44,7 +44,8 @@ INJURIES_EVERY = timedelta(minutes=15)
 # In the last hour before a tip-off, when teams say who plays and picks are still open.
 GAME_SOON = timedelta(hours=1)
 INJURIES_EVERY_BEFORE_GAME = timedelta(minutes=5)
-STATS_EVERY = timedelta(hours=6)  # averages and rosters
+AVERAGES_EVERY = timedelta(hours=6)
+ROSTERS_EVERY = timedelta(hours=1)  # so that a trade shows soon
 RETRY_LATER_MONTH_MOST = timedelta(days=1)  # nobody waits for these
 BACKUP_EVERY = timedelta(days=1)
 RETRY_FIRST = timedelta(minutes=1)
@@ -235,11 +236,12 @@ class _Job:
     every: timedelta
     retry: _Retry
     run: Callable[..., int]
+    is_roster: bool = False
 
 
 class TeamRefresher(Refresher):
-    """Injuries every 15 minutes, and every 5 in the hour before a game. Averages and rosters every
-    6 hours. One request at a time.
+    """Injuries every 15 minutes, and every 5 in the hour before a game. Rosters every hour, and
+    averages every 6 hours. One request at a time.
 
     The times of the last imports are read from the database, so restarting the app doesn't
     ask for everything again.
@@ -258,17 +260,20 @@ class TeamRefresher(Refresher):
         super().__init__(session_factory, client, clock)
         self._pause_seconds = pause_seconds
         self._idle_seconds = idle_seconds
-        # All rosters share one wait: when ESPN is down, one failure is enough to know.
-        rosters = _Retry(RETRY_MOST)
+        # Each roster has its own wait after a failure, so a broken one doesn't hold up the others.
+        # Once two different ones fail in a row, ESPN itself is down: then all of them share a wait.
+        self._all_rosters = _Retry(RETRY_MOST)
+        self._failed_rosters: set[str] = set()  # since the last one that worked
         self._jobs = [
             _Job(INJURIES, INJURIES_EVERY, _Retry(INJURIES_EVERY), import_injuries),
-            _Job(AVERAGES, STATS_EVERY, _Retry(RETRY_MOST), import_averages),
+            _Job(AVERAGES, AVERAGES_EVERY, _Retry(RETRY_MOST), import_averages),
             *(
                 _Job(
                     roster_name(team_id),
-                    STATS_EVERY,
-                    rosters,
+                    ROSTERS_EVERY,
+                    _Retry(RETRY_MOST),
                     partial(import_roster, team_id=team_id),
+                    is_roster=True,
                 )
                 for team_id, _, _ in TEAMS
             ),
@@ -281,9 +286,16 @@ class TeamRefresher(Refresher):
             return self._idle_seconds
         if self._import(job.name, partial(job.run, now=now)):
             job.retry.succeeded()
+            if job.is_roster:
+                self._all_rosters.succeeded()
+                self._failed_rosters.clear()
         else:
             job.retry.failed(now)
-            # Last in line, so one broken roster doesn't keep the others waiting.
+            if job.is_roster:
+                self._failed_rosters.add(job.name)
+                if len(self._failed_rosters) > 1:
+                    self._all_rosters.failed(now)
+            # Last in line, so that another roster is tried next.
             self._jobs.remove(job)
             self._jobs.append(job)
         return self._pause_seconds
@@ -308,11 +320,14 @@ class TeamRefresher(Refresher):
             # A time in the future means the computer's clock was wrong: import again.
             last = done.get(job.name)
             is_due = last is None or not timedelta() <= now - last < every
-            return is_due and job.retry.may_run(now, every)
+            may_run = job.retry.may_run(now, every)
+            if job.is_roster:
+                may_run = may_run and self._all_rosters.may_run(now, every)
+            return is_due and may_run
 
-        # Injuries first, as the most urgent; the others in the order of the list.
+        # Injuries first, as the most urgent, then the averages, and the 30 rosters last.
         ready = [job for job in self._jobs if is_ready(job)]
-        return min(ready, key=lambda job: job.name != INJURIES, default=None)
+        return min(ready, key=lambda job: (job.name != INJURIES, job.is_roster), default=None)
 
 
 class ForecastMaker(Background):
