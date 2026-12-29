@@ -11,6 +11,7 @@ export type Pick = Schemas['Pick'];
 export type TeamSummary = Schemas['TeamSummary'];
 export type TeamStanding = Schemas['TeamStanding'];
 export type TeamPage = Schemas['TeamPage'];
+export type TeamSchedule = Schemas['TeamSchedule'];
 export type Player = Schemas['Player'];
 export type PlayerSummary = Schemas['PlayerSummary'];
 export type PlayerPage = Schemas['PlayerPage'];

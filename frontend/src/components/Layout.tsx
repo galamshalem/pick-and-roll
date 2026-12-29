@@ -16,7 +16,9 @@ export function Layout() {
 
   // A link to another page starts at its top. Going back is left to the browser, and an address
   // with a #game is handled by the day's page.
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  // The games of a team are a page of their own at Vote's address.
+  const team = new URLSearchParams(search).get('team');
   const navigation = useNavigationType();
   const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -25,7 +27,7 @@ export function Layout() {
     mainRef.current?.focus({ preventScroll: true });
     // Only a new page counts, not a new day or filter on the same one.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [pathname, team]);
 
   async function leave() {
     setLeaving(true);

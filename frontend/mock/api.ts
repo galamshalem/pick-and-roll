@@ -14,6 +14,7 @@ import type {
   StandingRow,
   Stats,
   Team,
+  TeamSchedule,
   TeamStanding,
   TeamSummary,
   User,
@@ -660,6 +661,20 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       if (!found) return failure(404, 'not_found', 'That team does not exist.');
       const { wins, losses } = team(found);
       const body = { team: teamSummary(found), wins, losses, ...rosterOf(found, now()) };
+      return { status: 200, body };
+    }
+
+    const scheduleId = /^\/teams\/([^/]+)\/games$/.exec(pathname)?.[1];
+    if (scheduleId !== undefined && method === 'GET') {
+      const found = Object.keys(TEAMS).find((key) => TEAMS[key]![0] === scheduleId);
+      if (!found) return failure(404, 'not_found', 'That team does not exist.');
+      const own = games.filter(({ home, away }) => home === found || away === found);
+      // The mock's schedule ends in three days.
+      const body: TeamSchedule = {
+        team: teamSummary(found),
+        is_complete: false,
+        games: own.map((game) => view(game, account)),
+      };
       return { status: 200, body };
     }
 

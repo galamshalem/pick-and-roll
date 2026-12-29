@@ -17,6 +17,7 @@ import type {
   Standings,
   Stats,
   TeamPage,
+  TeamSchedule,
   TeamStanding,
   TeamSummary,
   User,
@@ -127,6 +128,11 @@ export function listTeams(signal?: AbortSignal): Promise<TeamStanding[] | TeamSu
 
 export function getTeam(teamId: string, signal?: AbortSignal): Promise<TeamPage> {
   return request(`/teams/${encodeURIComponent(teamId)}`, { signal });
+}
+
+/** Every game of the newest season, by tip-off. */
+export function listTeamGames(teamId: string, signal?: AbortSignal): Promise<TeamSchedule> {
+  return request(`/teams/${encodeURIComponent(teamId)}/games`, { signal });
 }
 
 /** Everybody on a current roster, by name. */

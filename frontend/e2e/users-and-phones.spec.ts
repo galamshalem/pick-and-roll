@@ -454,11 +454,79 @@ test('goes to any day from the calendar, and back with Today', async ({ page }) 
   });
 });
 
+test("finds a team's games on Vote, picks one, and comes back to it", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await signUp(page, 'team_follower');
+  const search = page.getByRole('searchbox', { name: "Find a team's games" });
+  const games = page.locator('.game-box');
+  const fitsPhone = async () => {
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await page.evaluate(() =>
+        [...document.querySelectorAll('main *')]
+          .filter((one) => !one.closest('.visually-hidden, .day-words, svg'))
+          .filter((one) => one.getBoundingClientRect().right > innerWidth + 0.5)
+          .map((one) => one.className),
+      ),
+    ).toEqual([]);
+  };
+
+  await test.step('with the keyboard only', async () => {
+    await search.focus();
+    await page.keyboard.type('zzz');
+    await expect(page.getByText('No team matches.')).toBeVisible();
+    await search.fill('');
+    await page.keyboard.type('state w');
+    await expect(page.getByRole('list', { name: 'Teams' }).getByRole('link')).toHaveCount(1);
+    await fitsPhone();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('link', { name: GAME.home, exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/?team=9');
+    await expect(page.getByRole('heading', { level: 1, name: GAME.home })).toBeVisible();
+    await expect(page.locator('main')).toBeFocused();
+  });
+
+  await expect(page.getByRole('navigation', { name: 'Back' }).getByRole('link')).toHaveCount(1);
+  for (const name of await games.allInnerTexts()) expect(name).toContain(GAME.home);
+  await fitsPhone();
+  await page.reload();
+
+  const box = page
+    .getByRole('link', { name: new RegExp(`${GAME.away}.* vs ${GAME.home}`) })
+    .first();
+  await expect(box).toContainText('Not picked');
+  await box.click();
+  await lockPick(page, GAME.home);
+  await expect(page.getByRole('navigation', { name: 'Back' }).getByRole('link')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Back to GS games' }).click();
+  await expect(box).toBeFocused();
+  await expect(box).toBeInViewport();
+  await expect(box).toContainText('Picked GS');
+
+  // The browser's own Back does the same.
+  await box.click();
+  await expect(page.getByText(`You locked in ${GAME.home}`)).toBeVisible();
+  await page.goBack();
+  await expect(box).toBeFocused();
+
+  await page.getByRole('link', { name: /^Earlier games/ }).click();
+  await expect(page).toHaveURL('/?team=9&show=earlier');
+  await expect(box).toHaveCount(0);
+  await fitsPhone();
+  await page.getByRole('link', { name: 'Back to Vote' }).click();
+  await expect(page).toHaveURL('/');
+
+  await page.goto('/?team=999');
+  await expect(page.getByRole('heading', { name: "We don't know that team" })).toBeVisible();
+});
+
 test('a search keeps every letter of somebody who types fast', async ({ page }) => {
   await signUp(page, 'fast_typer');
   for (const [path, name] of [
     ['/teams', 'Find a player'],
     ['/teams', 'Find a team'],
+    ['/', "Find a team's games"],
     ['/teams/20', 'Find a player'],
   ] as const) {
     await page.goto(path);

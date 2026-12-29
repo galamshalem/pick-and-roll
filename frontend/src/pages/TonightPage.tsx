@@ -7,6 +7,8 @@ import { DayNotes } from '../components/DayNotes';
 import { GameBox } from '../components/GameBox';
 import { useLayout } from '../components/useLayout';
 import { Loading } from '../components/Loading';
+import { TeamScheduleView } from '../components/TeamScheduleView';
+import { TeamSearch } from '../components/TeamSearch';
 import { WayBack } from '../components/WayBack';
 import type { GameDay } from '../api/types';
 import { formatGameDate, isGameDate, yearOf } from '../lib/dates';
@@ -18,6 +20,10 @@ import { useReturnToPlace } from '../lib/wayBack';
 export function TonightPage() {
   const [params] = useSearchParams();
   const date = params.get('date');
+  const team = params.get('team');
+
+  // A key, so that nothing of one team stays for the next.
+  if (team) return <TeamScheduleView key={team} teamId={team} />;
 
   if (date !== null && !isGameDate(date)) {
     return (
@@ -63,6 +69,7 @@ function GameDayView({ date }: { date: string | null }) {
         <h1>{title}</h1>
         <p className="hero-date">{isToday ? shown && formatGameDate(shown) : yearOf(date)}</p>
         <DayNav shown={shown} today={today} isToday={isToday} />
+        <TeamSearch />
       </div>
 
       {!day && !error && <Loading label="Loading games" />}

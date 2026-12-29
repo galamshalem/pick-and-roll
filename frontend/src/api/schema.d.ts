@@ -191,6 +191,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{team_id}/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: components["parameters"]["TeamId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * All games of one team in the newest season we have games of, ordered by tip-off then id
+         * @description The same Game as everywhere, so the bot's forecast stays hidden under the same rule. Picking uses `POST /games/{game_id}/pick`.
+         */
+        get: operations["listTeamGames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players": {
         parameters: {
             query?: never;
@@ -485,12 +507,18 @@ export interface components {
             logo_url: string;
             /** @enum {string} */
             conference: "east" | "west";
-            /** @description Place in the conference by winning percentage. Equal percentages share a place, and the next place is skipped (1, 2, 2, 4) */
+            /** @description Place in the conference by winning percentage, then by the NBA's tie-break rules. Teams that the rules can't separate share a place, and the next place is skipped (1, 2, 2, 4) */
             rank: number;
             /** @description Season wins now */
             wins: number;
             /** @description Season losses now */
             losses: number;
+        };
+        TeamSchedule: {
+            team: components["schemas"]["TeamSummary"];
+            /** @description Whether every month of the regular season (October to April) was imported. If false, later games may be missing */
+            is_complete: boolean;
+            games: components["schemas"]["Game"][];
         };
         TeamPage: {
             team: components["schemas"]["TeamSummary"];
@@ -1069,7 +1097,7 @@ export interface operations {
                     "application/json": {
                         /** Format: date */
                         date: string;
-                        /** @description Whether we know the schedule of this date. True from the first to the last day we have games for, and in every month that was imported completely. If false, an empty list means "no information", not "no games" */
+                        /** @description Whether we know the schedule of this date. True from the first to the last day we have games for, and until today in every month that was imported completely. A coming day after the last known game is false: more games may be added, such as the playoffs. If false, an empty list means "no information", not "no games" */
                         has_schedule: boolean;
                         games: components["schemas"]["Game"][];
                     };
@@ -1182,6 +1210,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listTeamGames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: components["parameters"]["TeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The team and its games, finished and coming; an empty list if we know none */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamSchedule"];
                 };
             };
             401: components["responses"]["Unauthorized"];

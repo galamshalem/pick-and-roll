@@ -842,6 +842,12 @@ main:focus {
   gap: 0.3rem;
 }
 
+.box-date {
+  font-size: 0.94rem;
+  font-weight: 650;
+  text-align: center;
+}
+
 /* Between the logos, so the names get the full width. */
 .box-versus {
   position: absolute;
@@ -1786,6 +1792,85 @@ fieldset:disabled .team-choice {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
   overflow: hidden;
+}
+
+/* Finding a team's games, on Vote. Low, so that the games stay on the first screen of a phone. */
+.schedule-search {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+.schedule-search .team-search {
+  gap: 0.15rem;
+}
+
+.schedule-search input {
+  min-height: 2.75rem;
+}
+
+.schedule-search .search-status:empty {
+  min-height: 0;
+  margin: 0;
+}
+
+.schedule-search > .button {
+  margin-top: 0.5rem;
+}
+
+.schedule-teams {
+  max-width: 24rem;
+  margin-top: 0.4rem;
+}
+
+/* Coming or earlier: the one on the page is white. */
+.schedule-lists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block: 1rem;
+}
+
+.schedule-lists a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  background: var(--court);
+  color: #fff;
+  font-stretch: 75%;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.schedule-lists a:hover {
+  background: var(--court-deep);
+}
+
+.schedule-lists a[aria-current] {
+  border-color: var(--ink);
+  background: #fff;
+  color: var(--ink);
+}
+
+.schedule-note {
+  margin-block: 0 1rem;
+}
+
+.schedule-month + .schedule-month {
+  margin-top: 1.25rem;
+}
+
+.schedule-month h2 {
+  width: fit-content;
+  margin-bottom: 0.6rem;
+  padding: 0.2rem 0.75rem;
+  background: var(--court);
+  color: #fff;
+  font-size: 1.2rem;
+  font-stretch: 80%;
+  font-weight: 750;
 }
 
 .team-list a {

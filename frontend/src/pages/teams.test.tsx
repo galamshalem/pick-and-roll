@@ -58,8 +58,8 @@ describe('the list of teams', () => {
       'East',
       'West',
     ]);
-    expect(screen.getByText(/^Ordered by winning percentage\./)).toHaveTextContent(
-      "Equal teams share a place; the NBA's own tie-break rules are not used. Places 1 to 6 go to the playoffs, 7 to 10 to the play-in.",
+    expect(screen.getByText(/^Ordered by winning percentage/)).toHaveTextContent(
+      "Ordered by winning percentage, and ties are broken by the NBA's rules. Teams that the rules can't separate share a place. Places 1 to 6 go to the playoffs, 7 to 10 to the play-in.",
     );
 
     await user.type(search(), 'state WAR');

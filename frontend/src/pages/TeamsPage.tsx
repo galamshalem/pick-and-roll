@@ -9,6 +9,7 @@ import { Loading } from '../components/Loading';
 import { TeamLogo } from '../components/RoundImage';
 import { WayBack } from '../components/WayBack';
 import { findPlayers, searchWords } from '../lib/playerSearch';
+import { findTeams, isSearch, NO_TEAM } from '../lib/teamSearch';
 import { useLoad } from '../lib/useLoad';
 import { useVisibleRefresh } from '../lib/useVisibleRefresh';
 import { useReturnToPlace } from '../lib/wayBack';
@@ -34,11 +35,7 @@ export function TeamsPage() {
   const playerQuery = params.get('player') ?? '';
   // One search at a time, also for an address with both.
   const query = playerQuery === '' ? (params.get('q') ?? '') : '';
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = teams?.filter(({ name, abbreviation }) => {
-    const text = `${name} ${abbreviation}`.toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
+  const found = teams && findTeams<TeamStanding | TeamSummary>(teams, query);
 
   // About 500 players, so only for somebody who starts to look for one.
   const [wantsPlayers, setWantsPlayers] = useState(playerQuery !== '');
@@ -96,10 +93,8 @@ export function TeamsPage() {
             <p className="search-status" role="status">
               {isPlayerSearch
                 ? players && players.length > 0 && describePlayers(foundPlayers.length)
-                : words.length > 0 &&
-                  (found?.length === 0
-                    ? 'No team matches. Try a city, a nickname or letters like NY.'
-                    : `${found?.length} of ${teams.length} teams`)}
+                : isSearch(query) &&
+                  (found?.length === 0 ? NO_TEAM : `${found?.length} of ${teams.length} teams`)}
             </p>
           </>
         )}
@@ -166,7 +161,7 @@ function describePlayers(count: number): string {
 }
 
 /** False for the answer of a backend from before the standings. */
-function hasStandings(teams: TeamStanding[] | TeamSummary[]): teams is TeamStanding[] {
+function hasStandings(teams: (TeamStanding | TeamSummary)[]): teams is TeamStanding[] {
   return teams.every((team) => 'conference' in team);
 }
 
@@ -195,8 +190,8 @@ function Standings({ teams, found }: { teams: TeamStanding[]; found: TeamStandin
       </div>
       <div className="painted">
         <p>
-          Ordered by winning percentage. Equal teams share a place; the NBA's own tie-break rules
-          are not used.
+          Ordered by winning percentage, and ties are broken by the NBA's rules. Teams that the
+          rules can't separate share a place.
           {teams.some(hasPlayed) && ' Places 1 to 6 go to the playoffs, 7 to 10 to the play-in.'}
         </p>
       </div>

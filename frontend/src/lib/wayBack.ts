@@ -48,6 +48,11 @@ export function dayPath(date: string, today: string | null): string {
   return date === today ? '/' : `/?date=${date}`;
 }
 
+/** The games of one team, on Vote. */
+export function schedulePath(teamId: string): string {
+  return `/?team=${encodeURIComponent(teamId)}`;
+}
+
 export function gamePath({ id }: Game): string {
   return `/games/${encodeURIComponent(id)}`;
 }
@@ -107,9 +112,16 @@ export function useReturnToPlace(isReady: boolean) {
   }, [isReady, hash, key]);
 }
 
-/** Props for the box of a game, which is also the place to come back to. */
-export function useLinkToGame(game: Game) {
+/**
+ * Props for the box of a game, which is also the place to come back to. `list` names a list that isn't
+ * the game's day, so that the game leads back to it.
+ */
+export function useLinkToGame(game: Game, list?: string) {
+  const { pathname, search } = useLocation();
   const markPlace = useMarkPlace();
   const id = gameAnchor(game.id);
-  return { id, to: gamePath(game), onClick: markPlace(id) };
+  const state: WayBackState | undefined = list
+    ? { fromList: { path: `${pathname}${search}#${id}`, label: list } }
+    : undefined;
+  return { id, to: gamePath(game), state, onClick: markPlace(id) };
 }
