@@ -133,6 +133,7 @@ class GameRead(BaseModel):
 
 class GameDay(BaseModel):
     date: date
+    has_schedule: bool
     games: list[GameRead]
 
 

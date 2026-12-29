@@ -13,7 +13,9 @@ from app.auth import ClockDep, CurrentUser
 from app.clock import eastern_date
 from app.database import Db, lock_for_writing
 from app.errors import ApiError, documented
-from app.models import Game, Pick, Team, User
+from app.espn.saving import holds_sample_data
+from app.espn.scoreboard import month_name
+from app.models import Game, ImportRun, Pick, Team, User
 from app.records import Record, records_before
 from app.reveal import is_open, is_revealed
 from app.schemas import (
@@ -44,6 +46,19 @@ IsoDate = Annotated[date, BeforeValidator(_only_iso_date)]
 def picks_of(db: Session, user: User) -> list[Pick]:
     query = select(Pick).where(Pick.user_id == user.id).options(joinedload(Pick.game))
     return list(db.scalars(query))
+
+
+def _has_schedule(db: Session, day: date, today: date) -> bool:
+    """Whether a day without games really has none, or we just don't know."""
+    before = select(Game.id).where(Game.date <= day).limit(1)
+    after = select(Game.id).where(Game.date >= day).limit(1)
+    if db.scalar(before) and db.scalar(after):
+        return True
+    if day == today and holds_sample_data(db):  # it may have been loaded some days ago
+        return True
+    # Not strftime, which writes the year 1 without zeros on some systems.
+    month = day.isoformat()[:7].replace("-", "")
+    return db.get(ImportRun, month_name(month)) is not None
 
 
 def _team(team: Team, record: Record) -> TeamRead:
@@ -123,9 +138,14 @@ def list_games(
     day: Annotated[IsoDate | None, Query(alias="date")] = None,
 ) -> GameDay:
     now = clock.now()
-    day = day or eastern_date(now)
+    today = eastern_date(now)
+    day = day or today
     games = list(db.scalars(select(Game).where(Game.date == day).order_by(Game.tipoff_at, Game.id)))
-    return GameDay(date=day, games=present(db, games, picks_of(db, user), now))
+    return GameDay(
+        date=day,
+        has_schedule=bool(games) or _has_schedule(db, day, today),
+        games=present(db, games, picks_of(db, user), now),
+    )
 
 
 @router.get("/games/{game_id}", tags=["games"], responses=documented(401, 404))

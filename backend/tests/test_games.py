@@ -5,6 +5,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
+from app.espn.saving import mark_done
 from app.models import Pick
 from tests.conftest import NOW
 
@@ -65,12 +66,45 @@ def test_default_day_is_today_in_new_york(client, add_game, clock):
     assert day["date"] == "2026-12-25"
     assert [game["id"] for game in day["games"]] == ["late"]
     clock.time = datetime(2026, 12, 26, 5, 0, tzinfo=UTC)
-    assert client.get("/api/games").json() == {"date": "2026-12-26", "games": []}
+    assert client.get("/api/games").json() == {
+        "date": "2026-12-26",
+        "has_schedule": False,
+        "games": [],
+    }
 
 
 @pytest.mark.parametrize("day", ["", "tomorrow", "2026-02-30", "20261225", "1766620800"])
 def test_bad_date(client, day):
     assert client.get("/api/games", params={"date": day}).status_code == 422
+
+
+def has_schedule(client, day=None):
+    return client.get("/api/games", params={"date": day} if day else {}).json()["has_schedule"]
+
+
+FAR = ["0001-01-01", "1969-12-31", "9999-12-31"]
+
+
+def test_no_schedule_in_an_empty_database(client):
+    assert [has_schedule(client, day) for day in (None, *FAR)] == [False] * 4
+
+
+def test_schedule_from_the_first_to_the_last_game(client, add_game):
+    # Late on the 28th in New York, and already the 29th in UTC.
+    add_game(tipoff_at=datetime(2026, 12, 29, 3, tzinfo=UTC))
+    assert has_schedule(client, "2026-12-28")
+    assert not has_schedule(client, "2026-12-29")
+    add_game()
+    days = ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-28", "2026-12-29", *FAR]
+    assert [has_schedule(client, day) for day in days] == [False, True, True, True] + [False] * 4
+
+
+def test_schedule_of_a_complete_month(client, db):
+    mark_done(db, "games:202702", NOW)
+    mark_done(db, "injuries", NOW)
+    db.commit()
+    days = ["2027-01-31", "2027-02-01", "2027-02-28", "2027-03-01", "2026-02-10", *FAR]
+    assert [has_schedule(client, day) for day in days] == [False, True, True] + [False] * 5
 
 
 def test_lock_pick(client, add_game):

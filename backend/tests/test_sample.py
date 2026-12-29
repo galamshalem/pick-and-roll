@@ -39,6 +39,17 @@ def test_there_is_always_something_to_pick(client, app, clock, db, hour):
         assert response.status_code == 201
 
 
+def test_schedule(client, db, clock):
+    def known(*days):
+        answers = [client.get("/api/games", params={"date": f"2026-12-{day}"}) for day in days]
+        return [answer.json()["has_schedule"] for answer in answers]
+
+    load_sample(db, clock)
+    assert known(21, 22, 25, 27, 28) == [False, True, True, True, False]
+    clock.time += timedelta(days=5)  # the app still runs, and its newest game is 3 days old
+    assert known(29, 30, 31) == [False, True, False]
+
+
 def test_real_records(client, db, clock):
     load_sample(db, clock)
     knicks = client.get("/api/games").json()["games"][0]["home"]
