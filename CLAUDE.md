@@ -10,7 +10,7 @@ This file is for the main agent. Read `docs/framing.md` (scope), `PLAN.md` (rule
   the other's result. Each changes only its own folder.
 - The main agent owns everything else, and is the only one who edits `openapi.yaml`. After a contract change, tell both
   agents; the frontend regenerates its types with `npm run api:types`.
-- When a step is built, the `reviewer` agent looks for problems in it. It never changes code. Repeat each problem yourself, then
+- When a step is built, the `reviewer` agent looks for problems in it, by reading the code and by using the app in a browser. It never changes code. Repeat each problem yourself, then
   give the fix to the agent that owns that folder, with a test that fails without it.
 - Don't trust an agent's report alone: read the changes, run the checks, and try both sides together.
 
