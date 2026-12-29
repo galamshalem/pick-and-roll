@@ -47,3 +47,16 @@ address, so nothing has to be registered. With the address 20.1.2.3 the site wou
 3. Check on the real server: the certificate; that two visitors get two addresses, because the limits on guessing depend on it; many visitors at once; a restart
    of the whole server; a real phone.
 4. Make a backup there, copy it to the owner's computer with `scripts/copy-backup.sh`, and restore it on another computer.
+
+## Moving the owner's account
+
+The owner's account, picks and league move to the server, so the points so far are kept. Friends start with none, because a league counts all earlier picks.
+Do it once, before anybody else registers: a restore replaces everything on the server.
+
+1. Choose a time with no game about to start. Stop the app on the owner's computer, and from then on pick only on the server.
+2. Make a last backup in `backend/`: `uv run python -m app.backup`.
+3. On the server: `docker compose stop backend`, restore the file through standard input (`backend/README.md`, "Backups"), `docker compose start backend`.
+4. Log in with the same email and password, and compare the points and the number of picks. Only then share the link.
+
+Rehearsed on 2026-12-29 with a backup of the real data and an empty copy of the app in Docker: account, picks, league, membership and picture were the same
+afterwards, and so were the points. The old database stays on the owner's computer.
