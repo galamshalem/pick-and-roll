@@ -4,6 +4,7 @@ from datetime import date
 from typing import Literal
 
 Conference = Literal["east", "west"]
+Division = Literal["atlantic", "central", "southeast", "northwest", "pacific", "southwest"]
 
 # ESPN's id, abbreviation and name of all 30 teams.
 TEAMS = (
@@ -41,13 +42,31 @@ TEAMS = (
 # All-Star and foreign exhibition teams have other ids.
 TEAM_IDS = frozenset(team_id for team_id, _, _ in TEAMS)
 
-_EAST = {
-    *("ATL", "BKN", "BOS", "CHA", "CHI", "CLE", "DET", "IND"),
-    *("MIA", "MIL", "NY", "ORL", "PHI", "TOR", "WSH"),
+_DIVISIONS: dict[Conference, dict[Division, tuple[str, ...]]] = {
+    "east": {
+        "atlantic": ("BKN", "BOS", "NY", "PHI", "TOR"),
+        "central": ("CHI", "CLE", "DET", "IND", "MIL"),
+        "southeast": ("ATL", "CHA", "MIA", "ORL", "WSH"),
+    },
+    "west": {
+        "northwest": ("DEN", "MIN", "OKC", "POR", "UTAH"),
+        "pacific": ("GS", "LAC", "LAL", "PHX", "SAC"),
+        "southwest": ("DAL", "HOU", "MEM", "NO", "SA"),
+    },
 }
-# By team id.
+_IDS = {abbreviation: team_id for team_id, abbreviation, _ in TEAMS}
+# Both by team id.
 CONFERENCES: dict[str, Conference] = {
-    team_id: "east" if abbreviation in _EAST else "west" for team_id, abbreviation, _ in TEAMS
+    _IDS[team]: conference
+    for conference, divisions in _DIVISIONS.items()
+    for teams in divisions.values()
+    for team in teams
+}
+DIVISIONS: dict[str, Division] = {
+    _IDS[team]: division
+    for divisions in _DIVISIONS.values()
+    for division, teams in divisions.items()
+    for team in teams
 }
 
 
@@ -64,6 +83,21 @@ def season_months(day: date) -> list[str]:
     season = season_of(day)
     months = [(season - 1, month) for month in (10, 11, 12)] + [(season, m) for m in range(1, 7)]
     return [f"{year}{month:02}" for year, month in months if (year, month) <= (day.year, day.month)]
+
+
+def regular_months(season: int) -> list[str]:
+    """The months (YYYYMM) of the regular season, October to April."""
+    return [f"{season - 1}{month}" for month in (10, 11, 12)] + [
+        f"{season}{month:02}" for month in (1, 2, 3, 4)
+    ]
+
+
+def later_months(day: date) -> list[str]:
+    """The months of the regular season that come after this day's month, the nearest first.
+    Empty in the summer, when the next season isn't known yet."""
+    if 7 <= day.month <= 9:
+        return []
+    return [month for month in regular_months(season_of(day)) if month > f"{day:%Y%m}"]
 
 
 def season_label(season: int) -> str:

@@ -21,6 +21,7 @@ IMPLEMENTED = {
     ("get", "/bot/report"),
     ("get", "/teams"),
     ("get", "/teams/{team_id}"),
+    ("get", "/teams/{team_id}/games"),
     ("get", "/players"),
     ("get", "/leagues"),
     ("post", "/leagues"),

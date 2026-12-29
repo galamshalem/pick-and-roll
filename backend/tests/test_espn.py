@@ -451,3 +451,58 @@ def test_empty_or_cut_off_month_is_not_marked(db):
         with pytest.raises(EspnError):
             import_month(db, client, "202612", FakeClock())
     assert import_month(db, client, "202608", FakeClock()) == 0  # there are no games in the summer
+
+
+# Games without a known time
+
+
+def without_time(**changes):
+    game = event(**changes)
+    game["competitions"][0]["timeValid"] = False
+    return game
+
+
+def test_a_new_game_without_a_time_waits_for_one(db, clock):
+    assert save(db, without_time(), clock=clock) == 0
+    assert db.scalar(select(func.count(Game.id))) == 0
+    assert save(db, event(), clock=clock) == 1
+
+
+def test_a_placeholder_time_never_closes_a_game(client, db, clock):
+    save(db, event(), clock=clock)
+    game = only_game(db)
+    assert client.post(f"/api/games/{game.id}/pick", json={"side": "home"}).status_code == 201
+    save(db, without_time(date="2026-12-24T05:00Z"), clock=clock)
+    clock.time += timedelta(days=3)
+    seen = client.get(f"/api/games/{game.id}").json()
+    assert (seen["status"], seen["picks_open"], seen["revealed"]) == ("postponed", False, False)
+    save(db, event(date="2027-01-05T00:00Z"), clock=clock)
+    seen = client.get(f"/api/games/{game.id}").json()
+    assert (seen["status"], seen["picks_open"], seen["revealed"]) == ("scheduled", True, False)
+    assert seen["pick"]["side"] == "home"
+
+
+def test_a_game_that_has_started_stays_closed_without_a_time(client, db, clock):
+    save(db, event(), clock=clock)
+    clock.time += timedelta(hours=2)
+    save(db, without_time(), clock=clock)
+    assert client.get("/api/games/401909097").json()["revealed"]
+
+
+def test_a_game_that_is_played_needs_no_known_time(db):
+    game = final()
+    game["competitions"][0]["timeValid"] = False
+    assert save(db, game) == 1
+    assert only_game(db).status == "final"
+
+
+def test_a_game_without_two_known_teams_stays_out(db):
+    game = event()
+    game["competitions"][0]["competitors"][0]["team"]["id"] = "-1"
+    assert save(db, game) == 0
+
+
+def test_a_month_with_a_game_without_a_time_is_complete(db, clock):
+    client, _ = answers(httpx.Response(200, json={"events": [event(), without_time(id="2")]}))
+    assert import_month(db, client, "202612", clock) == 1
+    assert db.get(ImportRun, month_name("202612"))

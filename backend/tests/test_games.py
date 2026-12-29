@@ -99,10 +99,24 @@ def test_schedule_from_the_first_to_the_last_game(client, add_game):
     assert [has_schedule(client, day) for day in days] == [False, True, True, True] + [False] * 4
 
 
-def test_schedule_of_a_complete_month(client, db):
+def test_after_the_last_game_nothing_is_known_yet(client, make_client, db, add_game, clock):
+    """Also in a complete month: the play-in and the playoffs get their dates later."""
+    mark_done(db, "games:202704", NOW)
+    add_game(tipoff_at=datetime(2027, 4, 11, 19, tzinfo=UTC))
+    days = ["2027-04-01", "2027-04-11", "2027-04-12", "2027-04-30"]
+    assert [has_schedule(client, day) for day in days] == [True, True, False, False]
+    clock.time = datetime(2027, 4, 14, 3, 59, tzinfo=UTC)  # still the 13th in New York
+    client = make_client("later")  # the first login has ended by now
+    days = ["2027-04-12", "2027-04-13", "2027-04-14"]
+    assert [has_schedule(client, day) for day in days] == [True, True, False]
+
+
+def test_schedule_of_a_complete_month(make_client, db, clock):
     mark_done(db, "games:202702", NOW)
     mark_done(db, "injuries", NOW)
     db.commit()
+    clock.time = datetime(2027, 3, 15, 12, tzinfo=UTC)
+    client = make_client("dana")
     days = ["2027-01-31", "2027-02-01", "2027-02-28", "2027-03-01", "2026-02-10", *FAR]
     assert [has_schedule(client, day) for day in days] == [False, True, True] + [False] * 5
 

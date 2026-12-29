@@ -58,6 +58,7 @@ class GameData:
     away: TeamData
     winner: str | None
     makeup_from: tuple[int, int] | None  # month and day of the postponed game it replaces
+    has_time: bool = True  # False: `tipoff_at` is only a placeholder
 
 
 def _score(competitor: dict[str, Any]) -> int | None:
@@ -158,6 +159,7 @@ def _parse_event(event: dict[str, Any]) -> GameData | None:
         away=team("away", away),
         winner=winner,
         makeup_from=_makeup_from(competition),
+        has_time=status != "scheduled" or competition.get("timeValid") is not False,
     )
 
 
@@ -259,6 +261,18 @@ def save_games(db: Session, games: Iterable[GameData], clock: Clock) -> int:
         row = _find_row(db, data, clock)
         if row is None and db.get(Game, data.espn_id) is not None:
             continue  # the old event of a postponed game that now has a makeup date
+        if not data.has_time:
+            # A made-up time would close the game for good at the wrong moment. Like a postponed
+            # game, it keeps its picks and opens again with a real time. A new one waits for that.
+            if row is None:
+                logger.info("Game %s has no time yet; leaving it out", data.espn_id)
+                continue
+            if is_revealed(row, clock.now()):
+                row.revealed = True
+            row.status = "postponed"
+            db.flush()
+            saved += 1
+            continue
         for team in (data.home, data.away):
             db.merge(Team(id=team.id, abbreviation=team.abbreviation, name=team.name))
         if row is None:

@@ -1,6 +1,6 @@
 import threading
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,7 +11,7 @@ from app.config import Settings
 from app.espn import EspnError
 from app.main import create_app
 from app.models import Game
-from app.nba import TEAMS
+from app.nba import TEAMS, later_months
 from app.refresh import GameRefresher, TeamRefresher, stop_all
 from tests.conftest import account, read_teams
 from tests.test_espn import event
@@ -59,8 +59,10 @@ def rounds(refresher, espn, wait=60):
 
 
 def test_schedule(refresher, espn, clock):
-    # Today first, then this month, the months nearby, and the rest of the season.
-    assert rounds(refresher, espn) == ["20261225", "202612", "202701", "202611", "202610"]
+    # Today first, then this month, the months nearby, the rest of the season so far, and what is
+    # still to come.
+    past = ["20261225", "202612", "202701", "202611", "202610"]
+    assert rounds(refresher, espn) == [*past, "202702", "202703", "202704"]
     assert rounds(refresher, espn) == []
     clock.time += timedelta(seconds=60)
     assert rounds(refresher, espn) == ["20261225"]
@@ -69,7 +71,7 @@ def test_schedule(refresher, espn, clock):
 
 
 def test_months_are_spaced(refresher):
-    assert [refresher.refresh() for _ in range(5)] == [2, 2, 2, 60, 60]
+    assert [refresher.refresh() for _ in range(8)] == [2] * 6 + [60, 60]
 
 
 def test_restart_does_not_import_the_season_again(app, refresher, espn, clock):
@@ -89,10 +91,53 @@ def test_this_month_is_imported_on_every_new_day(refresher, espn, clock):
 def test_older_months_are_checked_weekly_for_corrections(refresher, espn, clock):
     rounds(refresher, espn)
     clock.time += timedelta(days=6)
-    assert "202610" not in rounds(refresher, espn)
+    assert not {"202610", "202703"} & set(rounds(refresher, espn))
     clock.time += timedelta(days=1)
     asked = rounds(refresher, espn)
-    assert {"202610", "202611"} <= set(asked)
+    assert {"202610", "202611", "202703", "202704"} <= set(asked)
+
+
+def test_later_months_never_hold_up_the_others(app, clock):
+    """A month without games yet is asked for less and less, and nothing waits for it."""
+
+    class NothingYet(FakeEspn):
+        def scoreboard(self, dates):
+            answer = super().scoreboard(dates)
+            return {"events": []} if dates > "202702" and len(dates) == 6 else answer
+
+    espn = NothingYet()
+    refresher = GameRefresher(app.state.session_factory, espn, clock, 60)
+    first = rounds(refresher, espn)
+    assert first[-2:] == ["202702", "202703"]
+    asked = []
+    for _ in range(24 * 60):
+        clock.time += timedelta(minutes=1)
+        asked += [month for month in rounds(refresher, espn) if len(month) == 6]
+    # After 1, 2, 4 ... minutes: 10 times in the first day, and later once a day.
+    assert sum(month > "202702" for month in asked) == 10
+    assert asked.count("202612") >= 4  # every 6 hours, as always
+
+
+def test_a_later_month_is_imported_again_when_it_begins(refresher, espn, clock):
+    """What was imported weeks ahead doesn't count as knowing the month's results."""
+    clock.time = datetime(2027, 1, 31, 15, 0, tzinfo=UTC)
+    rounds(refresher, espn)
+    clock.time += timedelta(days=1)
+    assert rounds(refresher, espn)[:2] == ["20270201", "202702"]
+
+
+@pytest.mark.parametrize(
+    ("day", "months"),
+    [
+        (date(2026, 9, 30), []),
+        (date(2026, 10, 1), ["202611", "202612", "202701", "202702", "202703", "202704"]),
+        (date(2027, 1, 31), ["202702", "202703", "202704"]),
+        (date(2027, 4, 1), []),
+        (date(2027, 6, 1), []),
+    ],
+)
+def test_later_months(day, months):
+    assert later_months(day) == months
 
 
 def test_no_old_months_in_the_summer(refresher, espn, clock):
@@ -123,7 +168,7 @@ def test_failures_are_survived_and_retried(refresher, espn, clock, error, db):
     assert rounds(refresher, espn) == ["20261225"]
     espn.error = None
     clock.time += timedelta(seconds=60)
-    assert len(rounds(refresher, espn)) == 5
+    assert len(rounds(refresher, espn)) == 8
     assert db.scalar(select(Game.id)) == "401909097"
 
 

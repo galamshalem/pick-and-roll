@@ -52,8 +52,11 @@ def _has_schedule(db: Session, day: date, today: date) -> bool:
     """Whether a day without games really has none, or we just don't know."""
     before = select(Game.id).where(Game.date <= day).limit(1)
     after = select(Game.id).where(Game.date >= day).limit(1)
-    if db.scalar(before) and db.scalar(after):
-        return True
+    if db.scalar(after):
+        if db.scalar(before):
+            return True
+    elif day > today:  # the play-in and the playoffs are only scheduled in April
+        return False
     if day == today and holds_sample_data(db):  # it may have been loaded some days ago
         return True
     # Not strftime, which writes the year 1 without zeros on some systems.

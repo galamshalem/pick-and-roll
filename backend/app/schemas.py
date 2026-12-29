@@ -137,6 +137,12 @@ class GameDay(BaseModel):
     games: list[GameRead]
 
 
+class TeamSchedule(BaseModel):
+    team: TeamSummary
+    games: list[GameRead]
+    is_complete: bool  # whether every month of the regular season was imported
+
+
 class PointSource(BaseModel):
     count: Annotated[int, Field(ge=0)]
     points: Annotated[int, Field(ge=0)]

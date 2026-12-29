@@ -184,6 +184,7 @@ class InjuryData:
     reason: str | None
     expected_return: date | None
     updated_at: datetime | None
+    game_time_decision: bool = False
 
 
 STATUS_BY_LABEL = {"out": "out", "day-to-day": "questionable"}
@@ -230,6 +231,13 @@ def _day(value: Any) -> date | None:
         return None
 
 
+def _is_game_time_decision(details: dict[str, Any]) -> bool:
+    """ESPN's second status. Once a player missed one game, the first one stays "Out" also when he
+    may play in the next."""
+    fantasy = details.get("fantasyStatus")
+    return isinstance(fantasy, dict) and fantasy.get("abbreviation") == "GTD"
+
+
 def _injury(entry: dict[str, Any]) -> InjuryData:
     details = entry.get("details") or {}
     return InjuryData(
@@ -238,6 +246,7 @@ def _injury(entry: dict[str, Any]) -> InjuryData:
         reason=_reason(details),
         expected_return=_day(details.get("returnDate")),
         updated_at=_moment(entry.get("date")),
+        game_time_decision=_is_game_time_decision(details),
     )
 
 

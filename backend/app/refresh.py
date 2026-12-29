@@ -30,13 +30,13 @@ from app.espn.teams import (
     roster_name,
 )
 from app.models import Game, ImportRun
-from app.nba import TEAMS, season_months
+from app.nba import TEAMS, later_months, season_months
 
 logger = logging.getLogger(__name__)
 
 NEARBY = timedelta(days=7)
 NEARBY_EVERY = timedelta(hours=6)
-HISTORY_EVERY = timedelta(days=7)
+HISTORY_EVERY = timedelta(days=7)  # also the later months of the season
 MONTH_PAUSE_SECONDS = 2
 RETRY_MONTH_MOST = timedelta(minutes=15)  # short, because the bot waits for a complete season
 
@@ -45,6 +45,7 @@ INJURIES_EVERY = timedelta(minutes=15)
 GAME_SOON = timedelta(hours=1)
 INJURIES_EVERY_BEFORE_GAME = timedelta(minutes=5)
 STATS_EVERY = timedelta(hours=6)  # averages and rosters
+RETRY_LATER_MONTH_MOST = timedelta(days=1)  # nobody waits for these
 BACKUP_EVERY = timedelta(days=1)
 RETRY_FIRST = timedelta(minutes=1)
 STOP_SECONDS = 3
@@ -134,7 +135,9 @@ class _Retry:
 
 class GameRefresher(Refresher):
     """Today's games every `seconds`. In between, one month at a time: the months around today
-    every few hours, and this season's earlier ones every week, for corrected results.
+    every few hours, and this season's earlier ones every week, for corrected results. Then
+    its later months, also every week, so that people see a team's whole schedule and can pick its
+    games.
 
     The times of the month imports are read from the database, so restarting doesn't repeat them.
     """
@@ -152,6 +155,7 @@ class GameRefresher(Refresher):
         self._seconds = seconds
         self._days_done_at: datetime | None = None
         self._retry = _Retry(RETRY_MONTH_MOST)
+        self._later_retry = _Retry(RETRY_LATER_MONTH_MOST)  # must not hold up the others
         self._failures: dict[str, datetime] = {}
 
     def refresh(self) -> float:
@@ -161,19 +165,21 @@ class GameRefresher(Refresher):
             for day in self._current_days(now):
                 self._import(day, partial(import_games, dates=day, clock=self._clock))
             self._days_done_at = now
-        month = self._next_month(now)
-        if month is not None:
+        found = self._next_month(now)
+        if found is not None:
+            month, retry = found
             if self._import(month, partial(import_month, month=month, clock=self._clock)):
-                self._retry.succeeded()
+                retry.succeeded()
                 self._failures.pop(month, None)
             else:
-                self._retry.failed(now)
+                retry.failed(now)
                 self._failures[month] = now
             if self._next_month(now) is not None:
                 return min(MONTH_PAUSE_SECONDS, self._seconds)
         return self._seconds
 
-    def _next_month(self, now: datetime) -> str | None:
+    def _next_month(self, now: datetime) -> tuple[str, _Retry] | None:
+        """The month to ask for now, and the retry it belongs to."""
         if not self._retry.may_run(now):
             return None
         today = eastern_date(now)
@@ -197,10 +203,14 @@ class GameRefresher(Refresher):
 
         # Without repeats: this month first, then the others from new to old.
         months = dict.fromkeys([*nearby, *reversed(season)])
-        due = [month for month in months if is_due(month)]
-        # A month that failed goes behind the others.
+        later = [month for month in later_months(today) if month not in months]
         never = datetime.min.replace(tzinfo=UTC)
-        return min(due, key=lambda month: self._failures.get(month, never), default=None)
+        for group, retry in ((months, self._retry), (later, self._later_retry)):
+            due = [month for month in group if is_due(month)]
+            if due and retry.may_run(now):
+                # A month that failed goes behind the others.
+                return min(due, key=lambda month: self._failures.get(month, never)), retry
+        return None
 
     def _current_days(self, now: datetime) -> list[str]:
         """Today, and yesterday while one of its games is still being played."""

@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import event, select
 
 from app.espn import EspnClient, EspnError, __main__
+from app.espn.saving import mark_done
 from app.espn.teams import (
     import_averages,
     import_injuries,
@@ -18,7 +19,7 @@ from app.espn.teams import (
     save_roster,
 )
 from app.models import Injury, RosterPlayer, SeasonAverages
-from app.nba import season_of
+from app.nba import TEAMS, season_of
 from app.sample import load_sample
 from tests.conftest import NOW, read_teams
 from tests.test_games import logo
@@ -230,6 +231,45 @@ def test_a_new_result_changes_the_order(client, play, add_game, finish):
     assert standings(client, "east") == [(1, "NY", 3, 1), (2, "BOS", 1, 2)]
 
 
+@pytest.fixture
+def beat(add_game):
+    """One team beats another, with a score."""
+    hours = iter(range(-300, 0))
+
+    def add(winner, loser, points=10, **fields):
+        scores = {"home_score": 100 + points, "away_score": 100, "status": "final"}
+        return add_game(
+            hours=next(hours), home_team_id=winner, away_team_id=loser, winner="home",
+            **{**scores, **fields},
+        )  # fmt: skip
+
+    return add
+
+
+def test_equal_teams_are_separated_by_the_rules_of_the_nba(client, beat):
+    beat("2", "24", 30)  # Boston
+    beat("18", "2", 1)  # New York beat Boston
+    beat("24", "18", 30)
+    assert standings(client, "east") == [(1, "NY", 1, 1), (2, "BOS", 1, 1)]
+
+
+def test_a_game_that_does_not_count_breaks_no_tie(client, beat):
+    """The Cup final, and last season."""
+    beat("2", "24", 5)
+    beat("18", "24", 5)
+    beat("18", "2", counts_for_record=False)
+    beat("18", "2", season=2026)
+    assert standings(client, "east") == [(1, "BOS", 1, 0), (1, "NY", 1, 0)]
+
+
+def test_ties_stay_when_a_part_of_the_season_is_missing(client, beat, add_game):
+    beat("2", "24", 30)
+    beat("18", "2", 1)
+    beat("24", "18", 30)
+    add_game(hours=5, home_team_id="13", espn_home_wins=9, espn_home_losses=1)
+    assert standings(client, "east") == [(1, "BOS", 1, 1), (1, "NY", 1, 1)]
+
+
 def test_same_records_as_the_team_pages(client, db, clock, add_game):
     """Also where ESPN's record replaces ours, and for games that don't count."""
     load_sample(db, clock)
@@ -259,6 +299,86 @@ def test_the_games_are_read_once(client, db, clock):
         event.remove(engine, "before_cursor_execute", record)
     # One finds the newest season, the other reads its games.
     assert sum("FROM games" in " ".join(text.split()) for text in statements) == 2
+
+
+# All games of one team
+
+
+def schedule(client, team_id=KNICKS):
+    return client.get(f"/api/teams/{team_id}/games").json()
+
+
+def test_all_games_of_a_team(client, add_game, finish):
+    add_game(hours=900, id="march")
+    add_game(hours=2, id="b", home_team_id="2", away_team_id=KNICKS)
+    add_game(hours=2, id="a", home_team_id=KNICKS, away_team_id="2")
+    finish(add_game(hours=-50, id="old"), "away")
+    add_game(hours=-20, id="off", status="postponed")
+    add_game(hours=3, id="others", home_team_id="2", away_team_id="13")
+    add_game(hours=-9000, id="last season", season=2026, status="final", winner="home")
+    found = schedule(client)
+    assert found["team"] == page(client)["team"]
+    assert [game["id"] for game in found["games"]] == ["old", "off", "a", "b", "march"]
+    assert found["games"] == [
+        client.get(f"/api/games/{game['id']}").json() for game in found["games"]
+    ]
+    assert [game["id"] for game in schedule(client, "13")["games"]] == ["others"]
+
+
+def test_the_forecast_stays_hidden_in_the_schedule(client, add_game):
+    for number in (1, 2):
+        add_game(hours=number * 500, id=str(number), forecast=0.7)
+    pick = client.post("/api/games/2/pick", json={"side": "home"})
+    first, second = schedule(client)["games"]
+    assert (first["bot"], first["pick"], first["picks_open"]) == (None, None, True)
+    assert second == pick.json()
+    assert second["bot"]["side"] == "home"
+
+
+def test_a_team_without_games(client, make_client, add_game):
+    empty = {"team": page(client)["team"], "games": [], "is_complete": False}
+    assert schedule(client) == empty
+    add_game(home_team_id="2", away_team_id="13")
+    assert schedule(client) == empty
+    assert client.get("/api/teams/31/games").status_code == 404
+
+
+def test_schedule_needs_a_login(anonymous):
+    assert anonymous.get(f"/api/teams/{KNICKS}/games").status_code == 401
+
+
+def test_the_schedule_is_complete_with_all_seven_months(client, db, add_game):
+    add_game()
+    months = ["202610", "202611", "202612", "202701", "202702", "202703", "202704"]
+    for month in ["202510", "202705", *months]:
+        assert not schedule(client)["is_complete"]
+        mark_done(db, f"games:{month}", NOW)
+        db.commit()
+    assert schedule(client)["is_complete"]
+
+
+def test_the_schedule_needs_no_query_per_game(client, db, add_game):
+    def queries():
+        statements = []
+
+        def record(_connection, _cursor, statement, *_):
+            statements.append(statement)
+
+        engine = db.get_bind()
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            schedule(client)
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+        return len(statements)
+
+    add_game(forecast=0.6)
+    before = queries()
+    for number in range(20):
+        opponent = TEAMS[number][0]
+        if opponent != KNICKS:
+            add_game(hours=number, home_team_id=KNICKS, away_team_id=opponent, forecast=0.6)
+    assert queries() == before
 
 
 # One team
@@ -423,6 +543,81 @@ def test_unknown_until_a_report_has_loaded(client, load):
 def test_status_labels(client, load, label, status):
     load([roster(KNICKS, athlete("1"))], report=injuries(injury("1", label)))
     assert players(client)["1"]["availability"]["status"] == status
+
+
+GTD = {"fantasyStatus": {"description": "GTD", "abbreviation": "GTD"}}
+
+
+def status(client, team_id=KNICKS):
+    """The same on the team page and on the player's own page."""
+    found = players(client, team_id)["1"]["availability"]
+    assert client.get("/api/players/1").json()["availability"] == found
+    return found["status"]
+
+
+@pytest.fixture
+def report(client, load, app):
+    """What ESPN says about player 1 of New York."""
+    app.state.careers.stop()  # asks ESPN nothing
+
+    def run(label="Out", **details):
+        load([roster(KNICKS, athlete("1"))], report=injuries(injury("1", label, **details)))
+        return status(client)
+
+    return run
+
+
+def test_out_but_decided_just_before_the_game(client, report, add_game, clock):
+    """Out of the last game, and may play in the next. Correct also between two imports."""
+    add_game(hours=-1, status="live")
+    add_game(hours=9)  # today, Dec 25
+    add_game(tipoff_at=datetime(2026, 12, 29, 1, tzinfo=UTC), home_team_id="2", away_team_id=KNICKS)
+    assert report(**GTD, returnDate="2026-12-25") == "questionable"
+    assert report(**GTD, returnDate="2026-12-20") == "questionable"
+    assert report(**GTD, returnDate="2026-12-28") == "out"  # not for the game of today
+    clock.time += timedelta(hours=9)  # its tip-off: the next game is on the 28th in New York
+    assert status(client) == "questionable"
+    assert report(**GTD, returnDate="2026-12-29") == "out"
+
+
+def test_only_the_games_of_the_own_team_count(client, report, load, add_game):
+    add_game(hours=2, home_team_id="2", away_team_id="13")
+    add_game(hours=2, status="postponed")
+    add_game(hours=100)
+    assert report(**GTD, returnDate="2026-12-29") == "questionable"
+    load([roster("2", athlete("1"))])  # a trade
+    assert status(client, "2") == "out"
+
+
+@pytest.mark.parametrize(
+    ("day", "expected"),
+    [("2026-12-24", "questionable"), ("2026-12-25", "questionable"), ("2026-12-26", "out")],
+)
+def test_without_a_next_game_today_counts(report, day, expected):
+    assert report(**GTD, returnDate=day) == expected
+
+
+@pytest.mark.parametrize(
+    "details",
+    [
+        {"fantasyStatus": {"abbreviation": "OUT"}},
+        {"fantasyStatus": {"abbreviation": "OFS"}},
+        {"fantasyStatus": {}},
+        {"fantasyStatus": None},
+        {"fantasyStatus": "GTD"},
+        {},
+        {**GTD, "returnDate": None},
+        {**GTD, "returnDate": "soon"},
+    ],
+)
+def test_out_stays_out(report, add_game, details):
+    add_game(hours=100)
+    assert report(**{"returnDate": "2026-12-20", **details}) == "out"
+
+
+def test_a_game_time_decision_never_makes_someone_available(report):
+    assert report("Day-To-Day", **GTD, returnDate="2027-02-01") == "questionable"
+    assert report("Suspension", **GTD, returnDate="2026-12-01") == "unknown"
 
 
 @pytest.mark.parametrize(

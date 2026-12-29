@@ -96,7 +96,7 @@ def make_engine(path: Path) -> Engine:
 
 
 # What the functions below add.
-ADDED_COLUMNS = {("users", "email"), ("games", "revealed")}
+ADDED_COLUMNS = {("users", "email"), ("games", "revealed"), ("injuries", "game_time_decision")}
 
 
 def _add_email(connection: Connection) -> None:
@@ -121,6 +121,15 @@ def _add_revealed(connection: Connection, now: datetime) -> None:
         connection.execute(update(Game).where(revealed_games(now)).values(revealed=True))
 
 
+def _add_game_time_decision(connection: Connection) -> None:
+    """The next injury import, within 15 minutes, fills it in."""
+    columns = {row[1] for row in connection.exec_driver_sql("PRAGMA table_info(injuries)")}
+    if "game_time_decision" not in columns:
+        connection.exec_driver_sql(
+            "ALTER TABLE injuries ADD COLUMN game_time_decision BOOLEAN DEFAULT 0 NOT NULL"
+        )
+
+
 def create_tables(engine: Engine, now: datetime | None = None) -> None:
     """Add the tables and columns an older database doesn't have yet, and the 30 teams."""
     from app.models import Team  # also registers the tables
@@ -135,6 +144,7 @@ def create_tables(engine: Engine, now: datetime | None = None) -> None:
         Base.metadata.create_all(connection)
         _add_email(connection)
         _add_revealed(connection, now or datetime.now(UTC))
+        _add_game_time_decision(connection)
         connection.execute(insert(Team).on_conflict_do_nothing(), rows)
 
 

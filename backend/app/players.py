@@ -1,5 +1,6 @@
 """The list of players and the player pages."""
 
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
@@ -7,14 +8,14 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import CurrentUser
+from app.auth import ClockDep, CurrentUser
 from app.careers import Careers, SavedCareer
 from app.database import Db, without_database
 from app.errors import ApiError, documented
 from app.espn.teams import INJURIES
 from app.models import ImportRun, Injury, RosterPlayer, Team
 from app.schemas import PlayerPage, PlayerSummary, TeamSummary
-from app.teams import availability
+from app.teams import availability, next_game_day
 
 router = APIRouter(prefix="/players", tags=["teams"], responses=documented(401))
 
@@ -38,16 +39,20 @@ def list_players(_user: CurrentUser, db: Db) -> list[PlayerSummary]:
 
 @router.get("/{player_id}", responses=documented(404))
 async def get_player(
-    player_id: str, _user: CurrentUser, db: Db, careers: Annotated[Careers, Depends(get_careers)]
+    player_id: str,
+    _user: CurrentUser,
+    db: Db,
+    clock: ClockDep,
+    careers: Annotated[Careers, Depends(get_careers)],
 ) -> PlayerPage:
     await run_in_threadpool(_on_a_roster, db, player_id)  # before asking ESPN
     async with without_database(db):
         saved = await run_in_threadpool(careers.get, player_id)
     # Read after waiting, so a trade or an injury from just now shows.
-    return await run_in_threadpool(_page, db, player_id, saved)
+    return await run_in_threadpool(_page, db, player_id, saved, clock.now())
 
 
-def _page(db: Session, player_id: str, saved: SavedCareer | None) -> PlayerPage:
+def _page(db: Session, player_id: str, saved: SavedCareer | None, now: datetime) -> PlayerPage:
     report_loaded = db.get(ImportRun, INJURIES) is not None
     player = _on_a_roster(db, player_id)
     return PlayerPage(
@@ -56,7 +61,9 @@ def _page(db: Session, player_id: str, saved: SavedCareer | None) -> PlayerPage:
         jersey=player.jersey,
         position=player.position,
         team=TeamSummary.model_validate(db.get_one(Team, player.team_id)),
-        availability=availability(db.get(Injury, player.id), report_loaded),
+        availability=availability(
+            db.get(Injury, player.id), report_loaded, next_game_day(db, player.team_id, now)
+        ),
         career=saved.career if saved else None,
         career_updated_at=saved.fetched_at if saved else None,
     )

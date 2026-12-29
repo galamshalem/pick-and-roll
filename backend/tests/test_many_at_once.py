@@ -6,6 +6,7 @@ import sqlite3
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from dataclasses import replace
 from datetime import timedelta
 
 import httpx2 as httpx
@@ -15,6 +16,7 @@ from sqlalchemy import event, func, select
 from app import auth, games
 from app.errors import ApiError
 from app.limits import WaitingLine
+from app.main import create_app
 from app.models import Pick
 from tests.conftest import NOW, PASSWORD, ContractClient
 from tests.test_league_pictures import address, plain
@@ -93,15 +95,16 @@ def test_in_one_event_loop_like_the_real_server(app, client, add_game, line):
     headers = {"Cookie": cookie(client)}
 
     async def everybody():
-        transport = httpx.ASGITransport(app)
-        async with httpx.AsyncClient(
-            transport=transport, base_url="http://test", headers=headers
-        ) as browser:
+        def browser(address):
+            transport = httpx.ASGITransport(app, client=(address, 5))
+            return httpx.AsyncClient(transport=transport, base_url="http://test", headers=headers)
+
+        async with browser("192.0.2.1") as phone, browser("192.0.2.2") as laptop:
             picks = [
-                browser.post(f"/api/games/g{number}/pick", json={"side": "home"})
+                phone.post(f"/api/games/g{number}/pick", json={"side": "home"})
                 for number in range(75)
             ]
-            pages = [browser.get("/api/me/picks") for _ in range(75)]
+            pages = [laptop.get("/api/me/picks") for _ in range(75)]
             return await asyncio.gather(*picks, *pages)
 
     answers = asyncio.run(everybody())
@@ -205,21 +208,26 @@ def test_a_visitor_who_waits_for_espn_holds_no_place(client, espn, on_roster, li
         assert all(page.result().json()["career"] for page in pages)
 
 
+SCOPE = {
+    "type": "http",
+    "asgi": {"version": "3.0"},
+    "http_version": "1.1",
+    "scheme": "http",
+    "query_string": b"",
+    "root_path": "",
+    "client": ("192.0.2.1", 5),
+    "server": ("test", 80),
+}
+
+
 def ask(app, method, path, client, receive, send):
     """One request, with full control over how the browser sends and reads."""
     scope = {
-        "type": "http",
-        "asgi": {"version": "3.0"},
-        "http_version": "1.1",
+        **SCOPE,
         "method": method,
-        "scheme": "http",
         "path": path,
         "raw_path": path.encode(),
-        "query_string": b"",
-        "root_path": "",
         "headers": [(b"host", b"test"), (b"cookie", cookie(client).encode())],
-        "client": ("192.0.2.1", 5),
-        "server": ("test", 80),
     }
     return app(scope, receive, send)
 
@@ -309,3 +317,114 @@ def test_a_full_line_refuses_at_once():
         await waiting
 
     asyncio.run(try_it())
+
+
+# Many from one address
+
+
+@pytest.fixture
+def small_limit(monkeypatch):
+    """Must come before `app`, which reads it once."""
+    monkeypatch.setattr("app.main.MOST_OPEN_REQUESTS", 4)
+
+
+def visitor(app, address, **headers):
+    return ContractClient(app, client=(address, 5), headers=headers)
+
+
+@pytest.fixture
+def full(small_limit, app, client, add_game, held, line):
+    """192.0.2.1 has all its four requests open."""
+    add_game(id="g")
+    visitors = [visitor(app, "192.0.2.1") for _ in range(4)]
+    for one in visitors:
+        one.cookies = client.cookies
+    with ThreadPoolExecutor() as pool:
+        answers = [pool.submit(one.get, "/api/games/g") for one in visitors]
+        try:
+            wait_until(lambda: held.inside == PLACES and len(line._line) == 1)
+            yield
+        finally:
+            held.go_on.set()
+        assert [answer.result().status_code for answer in answers] == [200] * 4
+
+
+def test_one_address_can_not_fill_the_line(small_limit, app, full, line, held):
+    refused = visitor(app, "192.0.2.1").get("/api/leagues")
+    assert (refused.status_code, refused.json()["code"]) == (503, "backend_unavailable")
+    assert "your connection" in refused.json()["message"]
+    # A header can't be used to look like someone else, and health is always answered.
+    pretender = visitor(app, "192.0.2.1", **{"X-Forwarded-For": "198.51.100.7"})
+    assert pretender.get("/api/leagues").status_code == 503
+    assert pretender.get("/api/health").status_code == 200
+    assert len(line._line) == 1
+    held.go_on.set()
+    # Somebody else, and later the same address.
+    assert visitor(app, "198.51.100.7").get("/api/leagues").status_code == 401
+    wait_until(lambda: visitor(app, "192.0.2.1").get("/api/leagues").status_code == 401)
+
+
+def test_behind_caddy_the_real_visitor_counts(small_limit, settings, clock):
+    """The last address in the header is the one Caddy wrote, whatever the visitor put before it."""
+    app = create_app(replace(settings, trust_forwarded_for=True), clock)
+    seen, both = [], asyncio.Event()
+
+    async def ask_from(forwarded):
+        async def receive():  # the body never comes until we let it
+            await both.wait()
+            return {"type": "http.disconnect"}
+
+        async def send(message):
+            seen.append((forwarded, message.get("status")))
+
+        scope = {
+            **SCOPE,
+            "method": "POST",
+            "path": "/api/auth/login",
+            "raw_path": b"/api/auth/login",
+            "headers": [(b"x-forwarded-for", forwarded.encode())],
+        }
+        await app(scope, receive, send)
+
+    async def everybody():
+        waiting = [
+            asyncio.create_task(ask_from(f"10.0.0.{number}, 192.0.2.1")) for number in range(4)
+        ]
+        await asyncio.sleep(0)
+        await ask_from("203.0.113.9, 192.0.2.1")
+        assert seen[0] == ("203.0.113.9, 192.0.2.1", 503)
+        other = asyncio.create_task(ask_from("192.0.2.1, 203.0.113.9"))
+        await asyncio.sleep(0)
+        assert not other.done()
+        # They all hang up while they are still sending, and their places come back.
+        both.set()
+        await asyncio.gather(*waiting, other, return_exceptions=True)
+        seen.clear()
+        await ask_from("192.0.2.1")
+        assert seen[0][1] != 503
+
+    asyncio.run(everybody())
+    app.state.engine.dispose()
+
+
+def test_a_cancelled_request_no_longer_counts_for_its_address(small_limit, app, client):
+    async def everybody():
+        async def never():
+            await asyncio.sleep(60)
+
+        async def nothing(_message):
+            pass
+
+        path = address(create(client))
+        for _ in range(3):
+            uploads = [
+                asyncio.create_task(ask(app, "PUT", path, client, never, nothing)) for _ in range(4)
+            ]
+            done, waiting = await asyncio.wait(uploads, timeout=0.2)
+            assert not done and len(waiting) == 4
+            for upload in uploads:
+                upload.cancel()
+            await asyncio.gather(*uploads, return_exceptions=True)
+
+    asyncio.run(everybody())
+    assert client.get("/api/leagues").status_code == 200

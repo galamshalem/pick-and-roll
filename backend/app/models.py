@@ -221,6 +221,9 @@ class Injury(Base):
     status: Mapped[str]
     reason: Mapped[str | None]
     expected_return: Mapped[Date | None]
+    # ESPN says "Out", and also that it is decided just before the game: see availability in
+    # teams.py. Older databases get it in database.py.
+    game_time_decision: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
     updated_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
 
 

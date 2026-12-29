@@ -15,12 +15,14 @@ from app.database import create_tables, make_engine, make_session_factory, use_d
 from app.errors import add_error_handlers
 from app.espn import EspnClient
 from app.espn.saving import holds_sample_data
-from app.limits import Attempts, WaitingLine
+from app.limits import Attempts, OpenRequests, WaitingLine
 from app.refresh import BackupMaker, ForecastMaker, GameRefresher, TeamRefresher, stop_all
 from app.sample import load_sample
 from app.schemas import Health
 
 logger = logging.getLogger(__name__)
+
+MOST_OPEN_REQUESTS = 100  # for each address, which a whole class or home can share
 
 
 @asynccontextmanager
@@ -72,6 +74,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     # More places would be slower: Python runs one thread at a time, and switching costs time too.
     app.state.database_line = WaitingLine(at_once=3, waiting=1000, seconds=20)
     app.state.health_line = WaitingLine(at_once=1, waiting=100, seconds=3)  # Docker asks this
+    app.add_middleware(OpenRequests, most=MOST_OPEN_REQUESTS, free_paths={"/api/health"})
     add_error_handlers(app)
 
     api = APIRouter(prefix="/api")

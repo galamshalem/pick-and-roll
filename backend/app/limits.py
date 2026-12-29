@@ -9,8 +9,8 @@ import ipaddress
 import math
 import secrets
 import threading
-from collections import deque
-from collections.abc import Callable, Iterator
+from collections import Counter, deque
+from collections.abc import Callable, Collection, Iterator
 from concurrent.futures import Future
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field, replace
@@ -19,6 +19,8 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.clock import Clock
 from app.errors import ApiError
@@ -172,6 +174,43 @@ def visitor_address(request: Request) -> str:
 
 
 VisitorAddress = Annotated[str, Depends(visitor_address)]
+
+
+class OpenRequests:
+    """ASGI middleware. One address can't have so many requests open that nobody else gets a turn.
+
+    A request counts until its answer is sent. If the visitor hangs up while it waits in line, it
+    counts until its turn, because until then it takes up a place in that line.
+    """
+
+    def __init__(self, app: ASGIApp, most: int, free_paths: Collection[str]) -> None:
+        self._app = app
+        self._most = most  # a class or a home shares one address
+        self._free_paths = free_paths
+        self._open: Counter[str] = Counter()  # only the addresses that have a request open
+        self._lock = threading.Lock()  # the tests use more than one event loop
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["path"] in self._free_paths:
+            await self._app(scope, receive, send)
+            return
+        address = visitor_address(Request(scope))
+        with self._lock:
+            is_full = self._open[address] >= self._most
+            if not is_full:
+                self._open[address] += 1
+        if is_full:
+            message = "Too many requests from your connection at once. Try again in a moment."
+            body = {"code": "backend_unavailable", "message": message}
+            await JSONResponse(body, 503)(scope, receive, send)
+            return
+        try:
+            await self._app(scope, receive, send)
+        finally:
+            with self._lock:
+                self._open[address] -= 1
+                if not self._open[address]:
+                    del self._open[address]
 
 
 class WaitingLine:

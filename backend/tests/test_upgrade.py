@@ -126,3 +126,18 @@ def test_an_interrupted_upgrade_changes_nothing(old_path, monkeypatch):
         create_tables(engine)
     engine.dispose()
     assert read(old_path, "SELECT name, sql FROM sqlite_schema ORDER BY name") == before
+
+
+def test_injuries_from_before_game_time_decisions(settings, clock):
+    """They stay as they were until the next import."""
+    with ContractClient(create_app(settings, clock)):
+        pass
+    with closing(sqlite3.connect(settings.database_path)) as connection:
+        connection.execute("ALTER TABLE injuries DROP COLUMN game_time_decision")
+        connection.execute("INSERT INTO injuries (player_id, status) VALUES ('1', 'out')")
+        connection.commit()
+    for _ in range(2):
+        with ContractClient(create_app(settings, clock)):
+            pass
+        query = "SELECT player_id, status, game_time_decision FROM injuries"
+        assert read(settings.database_path, query) == [("1", "out", 0)]

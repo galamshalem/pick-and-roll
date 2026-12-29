@@ -139,6 +139,10 @@ they failed with a 500. A larger pool only moves that number.
 - **Slow things give their place back** with `async with without_database(db):` calculating a password, receiving and
   decoding a picture (20 can wait for that), and waiting for ESPN on a player page. The place is also free before the
   answer is sent, so a slow reader holds nothing. Use it for everything new that waits for something else.
+- **One address** can have 100 requests open (`OpenRequests` in `app/limits.py`), because a class or a home shares one.
+  More get a 503 `backend_unavailable` right away. It is the same address as in "Limits on guessing", so a header can't
+  change it. A request counts until its answer is sent. If a visitor hangs up while waiting in line, it counts until
+  its turn, because it also still has its place in the line. `/api/health` isn't limited.
 - **`/api/health`** has its own line, so Docker gets its answer when the app is busy.
 - A pick still counts from the moment it is saved: waiting in line past the tip-off is too late.
 
@@ -161,6 +165,7 @@ The running app keeps everything up to date:
 | Today's games | every `REFRESH_SECONDS` |
 | The months around today | every 6 hours, and at midnight in New York |
 | This season's earlier months | once, then every week for corrected results |
+| This season's later months, to April | once, the nearest first, then every week. After failures at most once a day |
 | Injuries | every 15 minutes, and every 5 in the hour before a tip-off |
 | Season averages, and the 30 rosters | every 6 hours, 2 seconds between requests |
 
@@ -175,7 +180,11 @@ uv run python -m app.espn 2026-10 2026-11     # months
 uv run python -m app.espn teams               # injuries, averages and rosters; about a minute
 ```
 
-Importing again is safe. Preseason and All-Star games are left out.
+Importing again is safe. Preseason and All-Star games are left out, and so are games whose two teams aren't known yet.
+
+ESPN marks a game whose time isn't known (`timeValid`) and sends a made-up time. Such a time would close the game for good
+at the wrong moment, so a new game waits for its real time, and one we already have is "postponed" until then: it keeps
+its picks and opens again. On December 29, 2026 all 489 games from February to April had a time.
 
 ## Player pages
 
@@ -329,6 +338,9 @@ After this season, its results must be added to `data/history/` before the bot c
 - **Availability:** a player who is not on the injury list is `available` only once a list has loaded;
   before that everyone is `unknown`. An empty list, or one with a player we can't identify, is refused
   and the old list stays, with its old `injuries_updated_at`.
+  Once a player has missed a game, ESPN keeps "Out" while the next one is still undecided, and says that only in
+  `fantasyStatus` ("GTD"). We show `questionable` if the expected return is on or before the team's next game, and `out`
+  otherwise. This is worked out for every answer, because the next game changes at each tip-off.
 - **Images:** `logo_url` and `photo_url` are links to ESPN, built in `app/images.py` from the team's
   abbreviation and the player's id. The server never fetches or stores the images.
 - **Players** are matched by ESPN id. A player has one team, so a trade moves them.
@@ -337,14 +349,19 @@ After this season, its results must be added to `data/history/` before the bot c
   points, the streak and the running total of each, and `sources` in My picks adds up the same points.
   `GET /api/me/picks?earned=true` lists only the picks that gave points. Its `points` and `sources` stay those of all.
 - **A day without games** (`has_schedule` in `GET /api/games`): we know there are none from the first to the last game we
-  have, and in every month that was imported completely. For other dates the app says that it has no information, and
+  have, and in every month that was imported completely. After today that needs a later game, because the play-in and
+  playoffs aren't scheduled until April. For other dates the app says that it has no information, and
   asking for one never contacts ESPN. In the sample data today always counts as known.
 - **Records before a game** (`app/records.py`) are counted from earlier regular-season games. Where
   our history is incomplete, ESPN's record without the game's own result is used. The NBA Cup final
   doesn't count.
 - **Places in East and West** (`GET /api/teams`) use the same count as the team pages, up to now, and are worked
   out on every request, so a new or corrected result shows at once. Teams are ranked by winning percentage,
-  and equal teams share a place. The NBA's extra rules for ties are left out. The conferences are in `app/nba.py`.
+  and then by the NBA's rules for ties, which are in `app/standings.py` with our choices. Teams that they can't separate
+  share a place. If our results don't add up to the teams' records, no tie is broken. A test compares nine ties at the
+  end of real seasons with the NBA's own order. The conferences and divisions are in `app/nba.py`.
+- **All games of a team** (`GET /api/teams/{team_id}/games`) are those of the newest season we have games of.
+  `is_complete` is true once October to April were all imported.
 - **Postponed games:** ESPN gives the makeup game a new id. We keep the original game and its id, so
   picks stay on it, and update it from the new one. It is found by ESPN's note "Makeup from Jan 8".
   A game postponed before its tip-off takes no new picks until it is scheduled again. One postponed after it never does.

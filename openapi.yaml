@@ -123,8 +123,8 @@ paths:
                   has_schedule:
                     type: boolean
                     description: >-
-                      Whether we know the schedule of this date. True from the first to the last day we have games for, and in every month that was
-                      imported completely. If false, an empty list means "no information", not "no games"
+                      Whether we know the schedule of this date. True from the first to the last day we have games for, and until today in every month that was
+                      imported completely. A coming day after the last known game is false: more games may be added, such as the playoffs. If false, an empty list means "no information", not "no games"
                   games:
                     type: array
                     items: { $ref: "#/components/schemas/Game" }
@@ -201,6 +201,23 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TeamPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /teams/{team_id}/games:
+    parameters:
+      - $ref: "#/components/parameters/TeamId"
+    get:
+      tags: [teams]
+      operationId: listTeamGames
+      summary: All games of one team in the newest season we have games of, ordered by tip-off then id
+      description: >-
+        The same Game as everywhere, so the bot's forecast stays hidden under the same rule. Picking uses `POST /games/{game_id}/pick`.
+      responses:
+        "200":
+          description: The team and its games, finished and coming; an empty list if we know none
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamSchedule" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
   /players:
@@ -682,9 +699,20 @@ components:
         name: { type: string }
         logo_url: { type: string, format: uri, description: The team logo at our data source. Show the abbreviation if it does not load }
         conference: { type: string, enum: [east, west] }
-        rank: { type: integer, minimum: 1, maximum: 15, description: "Place in the conference by winning percentage. Equal percentages share a place, and the next place is skipped (1, 2, 2, 4)" }
+        rank: { type: integer, minimum: 1, maximum: 15, description: "Place in the conference by winning percentage, then by the NBA's tie-break rules. Teams that the rules can't separate share a place, and the next place is skipped (1, 2, 2, 4)" }
         wins: { type: integer, minimum: 0, description: Season wins now }
         losses: { type: integer, minimum: 0, description: Season losses now }
+    TeamSchedule:
+      type: object
+      required: [team, games, is_complete]
+      properties:
+        team: { $ref: "#/components/schemas/TeamSummary" }
+        is_complete:
+          type: boolean
+          description: Whether every month of the regular season (October to April) was imported. If false, later games may be missing
+        games:
+          type: array
+          items: { $ref: "#/components/schemas/Game" }
     TeamPage:
       type: object
       required: [team, wins, losses, stats_updated_at, injuries_updated_at, players]
