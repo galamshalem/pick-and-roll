@@ -758,3 +758,6 @@ all 16 tables were the same, except for the logins, which are left out on purpos
 | A restore while the app runs would mix the old and the new data | The app and the commands share a lock, and a restore needs it alone |
 | Deleted logins can still be read in the unused parts of a database file | The copy is written again completely, so that they are really gone |
 | A backup made by hand counts among the 14 | The copy script is for now and then, not for every day |
+
+**4.10 The server is prepared, not created (2026-12-29).** The app was built for a server's processor (amd64) and tried; until now it had only run on
+an Apple computer. Sizes and prices are compared in `docs/server.md`. The smallest one is enough, but can't build the app itself, so it gets finished images.
