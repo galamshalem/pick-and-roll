@@ -376,3 +376,15 @@ Both worked at the same time from the contract.
 
 - **main agent:** the changed design after the owner's request, and a try in the packaged app.
 - **frontend-dev:** the button on the circle and the window for the picture; 429 tests. Nothing was sent back.
+
+## Turn 4, step 4.8: limits on guessing, and HTTPS (2026-12-29)
+
+- **main agent:** the rules and the contract; a check of the owner's points against the database; attacks on the packaged app.
+- **backend-dev:** the limits, a short line for checking passwords, and the visitor's address behind the web server.
+- **frontend-dev:** tests for the four forms, the web server's HTTPS settings, and `compose.online.yaml`.
+
+**Returned**
+
+- backend-dev: many logins at once could have used more memory than a small server has, so only two passwords are checked at once.
+- frontend-dev: HTTPS tried without a real certificate. It left IPv6 off, because Docker can hide the visitor's address there.
+- **Fixed by the main agent:** nothing in the code. Its own attack script was wrong twice before it measured anything.

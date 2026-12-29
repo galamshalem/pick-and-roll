@@ -711,3 +711,19 @@ Until now only one computer can open the app. Online, anybody can try passwords,
 **HTTPS, prepared but not used yet.** A second settings file, `compose.online.yaml`, is for the server only: the site's name in `SITE_ADDRESS`, ports 80 and
 443, a certificate that Caddy gets and renews by itself and keeps in a volume, and the login cookie only over HTTPS. Without that
 file everything stays as it is, on this computer only.
+
+**4.8 done (2026-12-29).** 829 backend, 433 frontend and 14 end-to-end tests pass, and the smoke test. Then the packaged app was attacked over HTTPS, with
+a certificate made on this computer and 512 MB of memory for the backend:
+
+| Tried | Result |
+|---|---|
+| 30 wrong passwords at the same moment, each with another made-up address | 10 were checked, 20 refused |
+| The right password during the wait | Refused, with the time to wait; the logged-in browser stayed logged in |
+| An email without an account | The same answers |
+| 25 made-up league codes, and 12 wrong current passwords | 20 and 10 were checked |
+| 120 logins at once | Memory stayed below 210 MB, and health answered in 0.05 s at most inside the backend |
+
+No address or email was found in the logs.
+
+**Only the real server can show these:** a certificate from Let's Encrypt; that two visitors get two addresses (on a Mac Docker shows one for
+all); and how fast it answers many visitors at once. On this Mac, opening 120 connections at the same moment took 10 seconds, also for a page without a login.
