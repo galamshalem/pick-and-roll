@@ -778,5 +778,17 @@ Its first review was of the whole app. It broke 14 rules on purpose in a copy, a
 
 | We learned | Change |
 |---|---|
-| Our tests moved the clock, but never the time of a game after its tip-off | Not fixed yet; rows 2 and 3 of the definition of done are open again |
+| Our tests moved the clock, but never the time of a game after its tip-off | Fixed below; until then rows 2 and 3 of the definition of done were open again |
 | ESPN says in `timeValid` whether the time of a game is known, and the import doesn't read it | None yet. The 15 games looked at all had a known time |
+
+**The owner decided: closed for good (2026-12-29).** It is rule 5 in `PLAN.md`. The database now remembers that a game has reached its tip-off, and one place
+in the backend decides everything that depends on it. A game postponed before its tip-off still opens again on its new date.
+
+The reviewer then tried to break the fix with 400 random games whose times and states changed up to 8 times. No game with shown answers opened again.
+A copy of the owner's real database was upgraded: only the new column was added, and the 260 coming games stayed open.
+
+| We learned | Change |
+|---|---|
+| A text said that the tip-off had passed, minutes before the new one | The text is now true in both cases |
+| If the app was off over the old tip-off, it can't know whether anybody saw the answers | It closes the game. That can be wrong for a game postponed in time, but never unfair |
+| About 80 requests in the same instant make half of them fail after 30 seconds. This is older than step 4.11 | Not fixed yet. A few friends don't reach it; a whole class opening the app together might |

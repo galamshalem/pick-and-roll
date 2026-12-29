@@ -407,3 +407,12 @@ Both worked at the same time from the contract.
 - It said itself that its browser check had loaded logos from ESPN, although its role says no outside sites. Next time those are blocked.
 
 **Main agent:** repeated the first way to the problem in a separate copy (a pick after tip-off got 201 in place of 409). Not fixed yet.
+
+**The fix, after the owner's decision**
+
+- **backend-dev:** remembers in the database that a game was closed, with 22 new tests. It also found that a makeup of a game still marked live became a
+  separate, open game, and closed that too.
+- **frontend-dev:** texts for games that are closed for good, and friends' picks from the moment of tip-off.
+- **reviewer, second time:** the fix holds. Found a wrong text and an old rule in a README, both sent back and corrected, and an overload problem that
+  its first review had missed.
+- **main agent:** read the backend changes, ran every check, upgraded a copy of the real data, and repeated the overload (80 at once: 40 failed).
