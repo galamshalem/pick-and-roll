@@ -680,3 +680,34 @@ The owner wants to add the picture where it is seen, not at the bottom of the pa
 
 **4.7 done (2026-12-27).** 429 frontend and 13 end-to-end tests pass. Adding, changing and removing were tried in the packaged app at 1280 and
 320px. The button looks 30px wide, but 44px of it can be pressed, so that a thumb finds it. Not tried on a real phone.
+
+**Real games, second check (2026-12-29).** All 12 games of December 27 finished and got their points. The app says 186 points for the owner's 25
+finished picks, and a separate count from the database says the same. Every game had a forecast, and none was made after its start.
+
+### Step 4.8: ready to be opened to the internet (decided 2026-12-29, before building)
+
+Until now only one computer can open the app. Online, anybody can try passwords, so this comes before the server.
+
+**A limit on guessing.** After too many wrong tries the app answers "Too many attempts" and says how long to wait.
+
+| What | Counted for | Most |
+|---|---|---|
+| Wrong password at login | one email address from one internet address | 10 in 15 minutes |
+| Wrong password at login | one internet address, all emails together | 50 in 15 minutes |
+| Wrong password at login | one email address, from everywhere | 50 in an hour |
+| Wrong current password when changing it | one person | 10 in 15 minutes |
+| New accounts, tried or made | one internet address | 30 in an hour |
+| Wrong league codes | one person | 20 in an hour |
+
+- **Friends often share one internet address** (a home, a class), so the limits for an address are higher than for one email.
+- **A stranger could use up somebody's 50 tries,** and then a new login to that account waits for up to an hour. Whoever is logged in stays
+  logged in. We accept this, because without that limit many computers together could keep guessing.
+- **The answer is the same whether the email has an account or not.** The right password doesn't work during the wait either; otherwise the wait would tell
+  a guesser when they are right.
+- **Tries sent at the same moment count too,** so that sending a hundred at once doesn't help.
+- **The counts are kept in memory** and start again when the backend restarts. No internet addresses are written to the database or the log.
+- **Checking a password takes a lot of memory on purpose.** Only a few are checked at once, so that a small server isn't stopped by many logins.
+
+**HTTPS, prepared but not used yet.** A second settings file, `compose.online.yaml`, is for the server only: the site's name in `SITE_ADDRESS`, ports 80 and
+443, a certificate that Caddy gets and renews by itself and keeps in a volume, and the login cookie only over HTTPS. Without that
+file everything stays as it is, on this computer only.
