@@ -10,6 +10,8 @@ Points only: no money, no betting odds.
 3. The bot's pick, win chance and reasons appear only after you lock in, or after tip-off.
    This stops people from copying the bot.
 4. Friends' picks are visible only after tip-off.
+5. A game that has reached its tip-off is closed for good, because the answers have been shown. If it is then delayed, or postponed and
+   played on another day, it takes no new picks, from people or the bot. Picks already made stay and are scored, and what was shown stays visible.
 
 | Event | Points |
 |---|---|
@@ -20,7 +22,7 @@ Points only: no money, no betting odds.
 
 - Streaks follow tip-off time, then game id. A wrong pick ends a streak; a skipped game does not.
 - Cancelled games are void: no points and no effect on streaks. A postponed game keeps its
-  picks and is scored when it is played, but takes no new picks until it has a new date.
+  picks and is scored when it is played, but takes no new picks until it has a new date (and none at all under rule 5).
 - **You vs. the bot** compares only games you picked, so skipping games is fair.
 - League tables count every pick, also those from before the league was created. The bot has its own row.
 - A league table ranks by points. Beside them it shows how many finished picks they came from and the percentage correct.

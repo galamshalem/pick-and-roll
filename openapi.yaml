@@ -164,7 +164,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: Code is `already_picked` or `game_locked` (started, finished, cancelled or postponed)
+          description: Code is `already_picked` or `game_locked` (`picks_open` is false)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -499,7 +499,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: Code is `not_started`; also for a postponed or cancelled game
+          description: Code is `not_started` (`revealed` is false)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -882,7 +882,7 @@ components:
           description: When the source last changed this player's status; null if not listed
     Game:
       type: object
-      required: [id, date, tipoff_at, status, picks_open, neutral_site, home, away, home_score, away_score, winner, pick, bot]
+      required: [id, date, tipoff_at, status, picks_open, revealed, neutral_site, home, away, home_score, away_score, winner, pick, bot]
       properties:
         id: { type: string }
         date: { type: string, format: date }
@@ -891,6 +891,11 @@ components:
           type: string
           enum: [scheduled, live, final, postponed, cancelled]
         picks_open: { type: boolean, description: "Whether picks are accepted now, by the server's clock. The same for everybody, also after I picked" }
+        revealed:
+          type: boolean
+          description: >-
+            Whether the game has reached its tip-off, so that everybody may see the bot's pick and league members' picks. Once true it stays
+            true, also when the game is then delayed, postponed, cancelled or given a new date, and `picks_open` stays false. The same for everybody
         neutral_site: { type: boolean }
         home: { $ref: "#/components/schemas/Team" }
         away: { $ref: "#/components/schemas/Team" }
