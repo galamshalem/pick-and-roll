@@ -8,6 +8,7 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
+    StrictInt,
     StringConstraints,
     computed_field,
 )
@@ -216,6 +217,44 @@ class PlayerSummary(BaseModel):
     @property
     def photo_url(self) -> str:
         return images.photo_url(self.id)
+
+
+class TradeMove(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    player_id: str
+    name: str
+    position: str | None
+    from_team_id: str
+    to_team_id: str
+
+    @computed_field
+    @property
+    def photo_url(self) -> str:
+        return images.photo_url(self.player_id)
+
+
+class TradeRead(BaseModel):
+    id: int
+    version: int
+    found_at: datetime
+    teams: list[TeamSummary]
+    moves: list[TradeMove]
+    with_draft_picks: bool
+    with_cash: bool
+
+
+class TradeNews(BaseModel):
+    trades: list[TradeRead]
+
+
+class SeenTrade(BaseModel):
+    id: StrictInt
+    version: StrictInt
+
+
+class CloseTrades(BaseModel):
+    trades: Annotated[list[SeenTrade], Field(min_length=1, max_length=100)]
 
 
 class TeamPage(BaseModel):

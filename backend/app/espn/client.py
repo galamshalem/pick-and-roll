@@ -74,6 +74,11 @@ class EspnClient:
         """The whole league's injury list."""
         return self._get("injuries", f"{SITE_URL}/injuries", {}, "injuries")
 
+    def transactions(self) -> dict[str, Any]:
+        """The newest 100 of the whole league, which is several weeks."""
+        url = f"{SITE_URL}/transactions"
+        return self._get("transactions", url, {"limit": "100"}, "transactions")
+
     def averages(self, season: int) -> dict[str, Any]:
         """Every player's averages in one regular season."""
         params = {

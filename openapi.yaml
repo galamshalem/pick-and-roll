@@ -16,6 +16,7 @@ tags:
   - name: auth
   - name: games
   - name: teams
+  - name: trades
   - name: me
   - name: leagues
   - name: bot
@@ -252,6 +253,55 @@ paths:
               schema: { $ref: "#/components/schemas/PlayerPage" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /trades/news:
+    get:
+      tags: [trades]
+      operationId: getTradeNews
+      summary: The trades I have not closed yet, newest first
+      description: >-
+        Trades of the last 7 days, found by comparing the teams' rosters. A trade is listed only when the rosters of all its teams were read again after
+        the first move was found, so it is not shown half.
+      responses:
+        "200":
+          description: The trades; usually an empty list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [trades]
+                properties:
+                  trades:
+                    type: array
+                    items: { $ref: "#/components/schemas/Trade" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /trades/news/close:
+    post:
+      tags: [trades]
+      operationId: closeTradeNews
+      summary: Don't show me these trades again, on any device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [trades]
+              properties:
+                trades:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  description: The trades that were on the screen. Unknown ones are ignored, and so is one that has a newer version by now
+                  items:
+                    type: object
+                    required: [id, version]
+                    properties:
+                      id: { type: integer }
+                      version: { type: integer }
+      responses:
+        "204": { description: Closed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /me/picks:
     get:
       tags: [me]
@@ -702,6 +752,35 @@ components:
         rank: { type: integer, minimum: 1, maximum: 15, description: "Place in the conference by winning percentage, then by the NBA's tie-break rules. Teams that the rules can't separate share a place, and the next place is skipped (1, 2, 2, 4)" }
         wins: { type: integer, minimum: 0, description: Season wins now }
         losses: { type: integer, minimum: 0, description: Season losses now }
+    Trade:
+      type: object
+      required: [id, version, found_at, teams, moves, with_draft_picks, with_cash]
+      properties:
+        id: { type: integer }
+        version: { type: integer, minimum: 1, description: Goes up when another player joins the trade. The trade is then news again }
+        found_at: { type: string, format: date-time, description: When we first saw it. The trade itself can be some hours older }
+        teams:
+          type: array
+          minItems: 2
+          description: Every team in the trade, ordered by name
+          items: { $ref: "#/components/schemas/TeamSummary" }
+        moves:
+          type: array
+          minItems: 1
+          description: Every player who changed teams, ordered by his new team's name, then points per game (most first), then name
+          items: { $ref: "#/components/schemas/TradeMove" }
+        with_draft_picks: { type: boolean, description: The league's list of transactions mentions draft picks in this trade. That list can be a day late }
+        with_cash: { type: boolean, description: The same for cash }
+    TradeMove:
+      type: object
+      required: [player_id, name, photo_url, position, from_team_id, to_team_id]
+      properties:
+        player_id: { type: string }
+        name: { type: string }
+        photo_url: { type: string, format: uri, description: The same as in Player }
+        position: { type: [string, "null"] }
+        from_team_id: { type: string, description: One of `teams` }
+        to_team_id: { type: string, description: One of `teams` }
     TeamSchedule:
       type: object
       required: [team, games, is_complete]

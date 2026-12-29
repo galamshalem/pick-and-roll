@@ -188,6 +188,64 @@ class RosterPlayer(Base):
     position: Mapped[str | None]
 
 
+class Trade(Base):
+    """Moves that belong together. What was in it is in its moves."""
+
+    __tablename__ = "trades"
+    __table_args__ = {"sqlite_autoincrement": True}  # never reuse an id
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    found_at: Mapped[datetime] = mapped_column(UtcDateTime, index=True)
+    # Goes up when a player joins. What was closed is one version.
+    version: Mapped[int] = mapped_column(default=1)
+    # A player went back, or came again, at this time. Not shown until the rosters of all its teams
+    # were read since then (null).
+    unsettled_since: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+
+class PlayerMove(Base):
+    """A player who left a team's roster, and the team they turned up at (moves.py)."""
+
+    __tablename__ = "player_moves"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Not a foreign key, and with a name: rosters are deleted, and a trade must survive that.
+    player_id: Mapped[str] = mapped_column(index=True)
+    name: Mapped[str]
+    position: Mapped[str | None]
+    from_team_id: Mapped[str] = mapped_column(ForeignKey("teams.id"))
+    to_team_id: Mapped[str | None] = mapped_column(ForeignKey("teams.id"))  # null: on no roster
+    last_seen_at: Mapped[datetime] = mapped_column(UtcDateTime)  # on the old team
+    left_at: Mapped[datetime] = mapped_column(UtcDateTime)  # when we first saw a change
+    found_at: Mapped[datetime | None] = mapped_column(UtcDateTime)  # on the new team
+    # Taken back, for now or for good, and when that last changed. At first the same as found_at.
+    undone: Mapped[bool] = mapped_column(default=False)
+    changed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    # Both rosters were read often enough to know that nothing else happened in between.
+    regular: Mapped[bool] = mapped_column(default=False)
+    # What the league's list says: a trade, something else, or nothing (null).
+    confirmed: Mapped[bool | None]
+    with_draft_picks: Mapped[bool] = mapped_column(default=False)
+    with_cash: Mapped[bool] = mapped_column(default=False)
+    trade_id: Mapped[int | None] = mapped_column(
+        ForeignKey("trades.id", ondelete="SET NULL"), index=True
+    )
+
+
+class TradeClosed(Base):
+    """This user doesn't want to see this version of the trade again."""
+
+    __tablename__ = "trades_closed"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    trade_id: Mapped[int] = mapped_column(
+        ForeignKey("trades.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    version: Mapped[int]
+
+
 class SeasonAverages(Base):
     """One player's averages this season. Percentages are null without attempts."""
 
@@ -243,6 +301,7 @@ class ImportRun(Base):
 
     __tablename__ = "import_runs"
 
-    # "injuries", "averages", "roster:<team id>", or "games:<YYYYMM>" for a complete month
+    # "injuries", "averages", "transactions", "roster:<team id>", or "games:<YYYYMM>" for a complete
+    # month
     name: Mapped[str] = mapped_column(primary_key=True)
     succeeded_at: Mapped[datetime] = mapped_column(UtcDateTime)

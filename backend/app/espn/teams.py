@@ -14,19 +14,17 @@ from sqlalchemy import delete, insert, select
 from sqlalchemy.orm import Session
 
 from app.clock import eastern_date
+from app.database import lock_for_writing
 from app.espn.client import EspnClient, EspnError
-from app.espn.saving import mark_done, run_import
+from app.espn.saving import mark_done, roster_name, run_import
 from app.models import Game, Injury, RosterPlayer, SeasonAverages
+from app.moves import Player, record_moves, settle
 from app.nba import season_of
 
 INJURIES = "injuries"
 AVERAGES = "averages"
 
 UNREADABLE = (AttributeError, IndexError, KeyError, TypeError, ValueError)
-
-
-def roster_name(team_id: str) -> str:
-    return f"roster:{team_id}"
 
 
 # Rosters
@@ -68,12 +66,15 @@ def parse_roster(payload: dict[str, Any], team_id: str) -> list[PlayerData]:
 
 def save_roster(db: Session, team_id: str, players: list[PlayerData], now: datetime) -> int:
     """Replace a team's roster. Players who came from another team leave that one."""
+    lock_for_writing(db)
     ids = [player.id for player in players]
+    record_moves(db, team_id, [Player(p.id, p.name, p.position) for p in players], now)
     db.execute(
         delete(RosterPlayer).where((RosterPlayer.team_id == team_id) | RosterPlayer.id.in_(ids))
     )
     db.execute(insert(RosterPlayer), [{"team_id": team_id, **asdict(p)} for p in players])
     mark_done(db, roster_name(team_id), now)
+    settle(db, now)
     return len(players)
 
 

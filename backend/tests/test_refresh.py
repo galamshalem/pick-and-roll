@@ -245,6 +245,8 @@ class FakeTeamEspn:
         self.requests = []
         self.broken = set()
         self.rosters = read_teams("rosters")
+        entry = {"date": "2026-12-20T08:00Z", "team": {"id": "1"}, "description": "Fired nobody."}
+        self.list = {"transactions": [entry]}
 
     def trade(self, player_id, old, new):
         players = self.rosters[old]["athletes"]
@@ -260,6 +262,9 @@ class FakeTeamEspn:
 
     def injuries(self):
         return self._answer("injuries", read_teams("injuries"))
+
+    def transactions(self):
+        return self._answer("transactions", self.list)
 
     def averages(self, season):
         assert season == 2027
@@ -291,16 +296,26 @@ ROSTERS = [team_id for team_id, _, _ in TEAMS]
 
 
 def test_team_schedule(team_refresher, team_espn, clock):
-    assert run_until_idle(team_refresher, team_espn) == ["injuries", "averages", *ROSTERS]
+    assert run_until_idle(team_refresher, team_espn) == [
+        "injuries",
+        "averages",
+        *ROSTERS,
+        "transactions",
+    ]
     clock.time += timedelta(minutes=14)
     assert run_until_idle(team_refresher, team_espn) == []
     clock.time += timedelta(minutes=1)
     assert run_until_idle(team_refresher, team_espn) == ["injuries"]
     for _ in range(5):
         clock.time += timedelta(hours=1)
-        assert run_until_idle(team_refresher, team_espn) == ["injuries", *ROSTERS]
+        assert run_until_idle(team_refresher, team_espn) == ["injuries", *ROSTERS, "transactions"]
     clock.time += timedelta(hours=1)
-    assert run_until_idle(team_refresher, team_espn) == ["injuries", "averages", *ROSTERS]
+    assert run_until_idle(team_refresher, team_espn) == [
+        "injuries",
+        "averages",
+        *ROSTERS,
+        "transactions",
+    ]
 
 
 @pytest.mark.parametrize("direction", [1, -1])
@@ -335,6 +350,8 @@ def test_a_trade_shows_after_the_next_round(
     assert page["availability"] == before[player_id]["availability"]
     listed = [player for player in client.get("/api/players").json() if player["id"] == player_id]
     assert [player["team_id"] for player in listed] == [new]
+    (trade,) = client.get("/api/trades/news").json()["trades"]
+    assert [(move["from_team_id"], move["to_team_id"]) for move in trade["moves"]] == [(old, new)]
 
 
 def minutes_asked(refresher, espn, clock, minutes):
@@ -378,7 +395,7 @@ def test_a_failure_is_not_waited_out_when_a_game_is_near(
 
 
 def test_requests_are_spaced(team_refresher):
-    assert [team_refresher.refresh() for _ in range(33)] == [2] * 32 + [30]
+    assert [team_refresher.refresh() for _ in range(34)] == [2] * 33 + [30]
 
 
 def test_restart_does_not_ask_again(team_refresher, team_espn, app, clock):
@@ -398,21 +415,26 @@ def test_injuries_go_before_waiting_rosters(team_refresher, team_espn, clock):
 
 def test_when_espn_is_down_it_is_asked_less_and_less(team_refresher, team_espn, clock):
     team_espn.broken = {"all"}
-    # Injuries, averages and two rosters, not all 30.
-    assert len(run_until_idle(team_refresher, team_espn)) == 4
+    # Injuries, averages, the transactions and two rosters, not all 30.
+    assert len(run_until_idle(team_refresher, team_espn)) == 5
     count = 0
     for _ in range(4 * 60):
         clock.time += timedelta(minutes=1)
         count += len(run_until_idle(team_refresher, team_espn))
-    assert 20 <= count <= 40  # over four hours
+    assert 20 <= count <= 45  # over four hours, for four kinds of data
     team_espn.broken = set()
     clock.time += timedelta(hours=1)
-    assert len(run_until_idle(team_refresher, team_espn)) == 32
+    assert len(run_until_idle(team_refresher, team_espn)) == 33
 
 
 def test_one_broken_roster_does_not_stop_the_others(team_refresher, team_espn, clock):
     team_espn.broken = {ROSTERS[0]}
-    assert run_until_idle(team_refresher, team_espn) == ["injuries", "averages", *ROSTERS]
+    assert run_until_idle(team_refresher, team_espn) == [
+        "injuries",
+        "averages",
+        *ROSTERS,
+        "transactions",
+    ]
     asked = {}
     for minute in range(1, 12 * 60 + 1):
         clock.time += timedelta(minutes=1)
@@ -446,7 +468,12 @@ def test_averages_go_before_waiting_rosters(team_refresher, team_espn, clock):
     run_until_idle(team_refresher, team_espn)
     team_espn.broken = set()
     clock.time += timedelta(hours=1)
-    assert run_until_idle(team_refresher, team_espn) == ["injuries", "averages", *ROSTERS]
+    assert run_until_idle(team_refresher, team_espn) == [
+        "injuries",
+        "averages",
+        *ROSTERS,
+        "transactions",
+    ]
 
 
 def test_slow_team_requests_do_not_hold_up_games(app_with_refresh, db_games):

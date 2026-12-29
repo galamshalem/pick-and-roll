@@ -20,6 +20,7 @@ from app.bot.forecaster import NoForecasts, is_complete_until, make_forecasts
 from app.bot.history import HISTORY_DIR
 from app.clock import Clock, eastern_date
 from app.espn.client import EspnClient
+from app.espn.saving import TRANSACTIONS, roster_name
 from app.espn.scoreboard import import_games, import_month, month_name
 from app.espn.teams import (
     AVERAGES,
@@ -27,8 +28,8 @@ from app.espn.teams import (
     import_averages,
     import_injuries,
     import_roster,
-    roster_name,
 )
+from app.espn.transactions import import_transactions
 from app.models import Game, ImportRun
 from app.nba import TEAMS, later_months, season_months
 
@@ -46,6 +47,7 @@ GAME_SOON = timedelta(hours=1)
 INJURIES_EVERY_BEFORE_GAME = timedelta(minutes=5)
 AVERAGES_EVERY = timedelta(hours=6)
 ROSTERS_EVERY = timedelta(hours=1)  # so that a trade shows soon
+TRANSACTIONS_EVERY = timedelta(hours=1)
 RETRY_LATER_MONTH_MOST = timedelta(days=1)  # nobody waits for these
 BACKUP_EVERY = timedelta(days=1)
 RETRY_FIRST = timedelta(minutes=1)
@@ -240,8 +242,8 @@ class _Job:
 
 
 class TeamRefresher(Refresher):
-    """Injuries every 15 minutes, and every 5 in the hour before a game. Rosters every hour, and
-    averages every 6 hours. One request at a time.
+    """Injuries every 15 minutes, and every 5 in the hour before a game. Rosters every hour,
+    then the list of transactions, and averages every 6 hours. One request at a time.
 
     The times of the last imports are read from the database, so restarting the app doesn't
     ask for everything again.
@@ -276,6 +278,12 @@ class TeamRefresher(Refresher):
                     is_roster=True,
                 )
                 for team_id, _, _ in TEAMS
+            ),
+            _Job(
+                TRANSACTIONS,
+                TRANSACTIONS_EVERY,
+                _Retry(RETRY_MOST),
+                import_transactions,
             ),
         ]
 
@@ -325,9 +333,11 @@ class TeamRefresher(Refresher):
                 may_run = may_run and self._all_rosters.may_run(now, every)
             return is_due and may_run
 
-        # Injuries first, as the most urgent, then the averages, and the 30 rosters last.
+        # Injuries first, as the most urgent, then the averages and the 30 rosters. The transactions
+        # go last, because they say something about the moves that the rosters show.
+        order = {INJURIES: 0, AVERAGES: 1, TRANSACTIONS: 3}
         ready = [job for job in self._jobs if is_ready(job)]
-        return min(ready, key=lambda job: (job.name != INJURIES, job.is_roster), default=None)
+        return min(ready, key=lambda job: order.get(job.name, 2), default=None)
 
 
 class ForecastMaker(Background):

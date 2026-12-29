@@ -168,6 +168,7 @@ The running app keeps everything up to date:
 | This season's later months, to April | once, the nearest first, then every week. After failures at most once a day |
 | Injuries | every 15 minutes, and every 5 in the hour before a tip-off |
 | The 30 rosters, so that a trade shows soon | every hour, 2 seconds between requests |
+| The league's list of transactions, after the rosters | every hour |
 | Season averages | every 6 hours |
 
 Months are imported one at a time, 2 seconds apart. Restarting doesn't ask for months or team data
@@ -354,6 +355,16 @@ After this season, its results must be added to `data/history/` before the bot c
   have, and in every month that was imported completely. After today that needs a later game, because the play-in and
   playoffs aren't scheduled until April. For other dates the app says that it has no information, and
   asking for one never contacts ESPN. In the sample data today always counts as known.
+- **Trade news** (`GET /api/trades/news`) comes from comparing each new roster with the saved one (`app/moves.py`), because
+  ESPN's list of transactions can be a day late. A player who changes teams, directly or after at most a day on no roster,
+  was traded, unless the list says waived, claimed or signed. If a roster hadn't been read for a day, the list must
+  confirm the trade. Moves within two hours that share a team are one trade. It shows once the rosters of all its teams, and
+  the list, were read again; without a list that takes two hours longer. A move that is undone within two days disappears, and
+  comes back in the same trade if the rosters were only old for a while. A player who is found later makes a new `version` of
+  the trade, which is news again. The X closes only the version that was on the screen.
+  From July to September, when many players are released and signed within a day, a move counts only when the list confirms it.
+  From the list we only keep whether it was a trade, with draft picks or with cash, never its text. A signing that the list doesn't have yet can show as a trade until it does.
+  What a user closed is saved in `trades_closed`, so it is closed on every device.
 - **Records before a game** (`app/records.py`) are counted from earlier regular-season games. Where
   our history is incomplete, ESPN's record without the game's own result is used. The NBA Cup final
   doesn't count.

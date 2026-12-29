@@ -10,6 +10,11 @@ from app.espn.client import EspnError
 from app.models import ImportRun, Meta
 
 SAMPLE_KEY = "sample_data"
+TRANSACTIONS = "transactions"
+
+
+def roster_name(team_id: str) -> str:
+    return f"roster:{team_id}"
 
 
 def holds_sample_data(db: Session) -> bool:

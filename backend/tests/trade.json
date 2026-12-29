@@ -1,0 +1,215 @@
+{
+ "before": {
+  "9": {
+   "team": {
+    "id": "9"
+   },
+   "athletes": [
+    {
+     "id": "3975",
+     "displayName": "Stephen Curry",
+     "jersey": "30",
+     "position": {
+      "abbreviation": "G"
+     }
+    },
+    {
+     "id": "6589",
+     "displayName": "Draymond Green",
+     "jersey": "23",
+     "position": {
+      "abbreviation": "F"
+     }
+    },
+    {
+     "id": "4432171",
+     "displayName": "Moses Moody",
+     "jersey": "4",
+     "position": {
+      "abbreviation": "G"
+     }
+    },
+    {
+     "id": "3102531",
+     "displayName": "Kristaps Porzingis",
+     "jersey": "7",
+     "position": {
+      "abbreviation": "C"
+     }
+    }
+   ]
+  },
+  "27": {
+   "team": {
+    "id": "27"
+   },
+   "athletes": [
+    {
+     "id": "6583",
+     "displayName": "Anthony Davis",
+     "jersey": "23",
+     "position": {
+      "abbreviation": "F"
+     }
+    },
+    {
+     "id": "5160992",
+     "displayName": "Alex Sarr",
+     "jersey": "20",
+     "position": {
+      "abbreviation": "C"
+     }
+    },
+    {
+     "id": "4277905",
+     "displayName": "Trae Young",
+     "jersey": "3",
+     "position": {
+      "abbreviation": "G"
+     }
+    }
+   ]
+  },
+  "7": {
+   "team": {
+    "id": "7"
+   },
+   "athletes": [
+    {
+     "id": "3112335",
+     "displayName": "Nikola Jokic",
+     "jersey": "15",
+     "position": {
+      "abbreviation": "C"
+     }
+    }
+   ]
+  }
+ },
+ "after": {
+  "9": {
+   "team": {
+    "id": "9"
+   },
+   "athletes": [
+    {
+     "id": "3975",
+     "displayName": "Stephen Curry",
+     "jersey": "30",
+     "position": {
+      "abbreviation": "G"
+     }
+    },
+    {
+     "id": "6583",
+     "displayName": "Anthony Davis",
+     "jersey": null,
+     "position": {
+      "abbreviation": "F"
+     }
+    }
+   ]
+  },
+  "27": {
+   "team": {
+    "id": "27"
+   },
+   "athletes": [
+    {
+     "id": "6589",
+     "displayName": "Draymond Green",
+     "jersey": null,
+     "position": {
+      "abbreviation": "PF"
+     }
+    },
+    {
+     "id": "4432171",
+     "displayName": "Moses Moody",
+     "jersey": null,
+     "position": {
+      "abbreviation": "G"
+     }
+    },
+    {
+     "id": "3102531",
+     "displayName": "Kristaps Porzingis",
+     "jersey": null,
+     "position": {
+      "abbreviation": "C"
+     }
+    },
+    {
+     "id": "5160992",
+     "displayName": "Alex Sarr",
+     "jersey": "20",
+     "position": {
+      "abbreviation": "C"
+     }
+    },
+    {
+     "id": "4277905",
+     "displayName": "Trae Young",
+     "jersey": "3",
+     "position": {
+      "abbreviation": "G"
+     }
+    }
+   ]
+  },
+  "7": {
+   "team": {
+    "id": "7"
+   },
+   "athletes": [
+    {
+     "id": "3112335",
+     "displayName": "Nikola Jokic",
+     "jersey": "15",
+     "position": {
+      "abbreviation": "C"
+     }
+    }
+   ]
+  }
+ },
+ "transactions": {
+  "transactions": [
+   {
+    "date": "2026-12-28T08:00Z",
+    "description": "Waived G DeMar DeRozan.",
+    "team": {
+     "id": "7"
+    }
+   },
+   {
+    "date": "2026-12-17T08:00Z",
+    "description": "Acquired G Kriss Dunn and Fs Rui Hachimura and Derrick Jones Jr. from the L.A. Clippers in exchange for Fs Aaron Gordon and Zeke Nnaji and draft consideration.",
+    "team": {
+     "id": "7"
+    }
+   },
+   {
+    "date": "2026-12-11T08:00Z",
+    "description": "Acquired F Michael Porter Jr., G Terance Mann and draft consideration from Brooklyn in exchange for F Trey Murphy III and G Jordan Poole.",
+    "team": {
+     "id": "3"
+    }
+   },
+   {
+    "date": "2026-12-03T08:00Z",
+    "description": "Acquired G Dejounte Murray, a future second-round pick and a second-round pick swap from New Orleans in exchange for G Jalen Green.",
+    "team": {
+     "id": "21"
+    }
+   },
+   {
+    "date": "2026-12-03T08:00Z",
+    "description": "Acquired G Jalen Green from Phoenix Suns for G Dejounte Murray, a future second-round pick and a second-round pick swap.",
+    "team": {
+     "id": "3"
+    }
+   }
+  ]
+ }
+}
