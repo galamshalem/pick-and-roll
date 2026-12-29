@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import type { Game } from '../api/types';
-import { formatChances } from '../lib/game';
+import { formatChances, isRevealed } from '../lib/game';
 import { useFromGame } from '../lib/wayBack';
 
 /** The bot's side of the card. Only shown once the server may reveal it. */
@@ -14,7 +14,7 @@ export function BotCall({ game }: { game: Game }) {
   if (!bot) {
     return (
       <div className="bot-call">
-        <p>{NO_FORECAST[game.status]}</p>
+        <p>{(isRevealed(game) ? NO_FORECAST_CLOSED : NO_FORECAST)[game.status]}</p>
         {reportLink}
       </div>
     );
@@ -81,4 +81,11 @@ const NO_FORECAST: Record<Game['status'], string> = {
   live: 'The Sixth Man had no forecast for this game.',
   final: 'The Sixth Man had no forecast for this game.',
   cancelled: 'The Sixth Man made no forecast before this game was cancelled.',
+};
+
+/** After tip-off it makes none, also when the game is still to be played. */
+const NO_FORECAST_CLOSED: typeof NO_FORECAST = {
+  ...NO_FORECAST,
+  scheduled: 'The Sixth Man made no pick for this game.',
+  postponed: 'The Sixth Man made no pick for this game.',
 };

@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { League, PicksPage, Standings } from '../api/types';
+import type { Game, League, PicksPage, Standings } from '../api/types';
 import {
   backLinks,
   findCard,
@@ -581,7 +581,7 @@ describe("friends' picks", () => {
     expect(team('Indiana Pacers')).toEqual(['BuzzerBeater_Tamir99', 'omer']);
   });
 
-  it.each(['t-scheduled', 't-due', 't-postponed', 't-cancelled'])(
+  it.each(['t-scheduled', 't-postponed', 't-cancelled'])(
     'are never asked for on %s',
     async (id) => {
       openApp(`/games/${id}`);
@@ -590,6 +590,28 @@ describe("friends' picks", () => {
       expect(leagueRequests()).toEqual([]);
     },
   );
+
+  it.each(['t-due', 't-delayed', 't-stopped'])(
+    'are there on %s, which has reached its tip-off',
+    async (id) => {
+      openApp(`/games/${id}`);
+      expect(await screen.findByRole('region', { name: "Friends' picks" })).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['t-final', true],
+    ['t-delayed', false],
+  ])('go by the status when an older server does not say: %s', async (id, isShown) => {
+    const game = { ...(server.send({ method: 'GET', url: `/games/${id}` }).body as Game) };
+    const body = { ...game, revealed: undefined };
+    server.intercept = (name) => (name === `GET /games/${id}` ? { status: 200, body } : undefined);
+    openApp(`/games/${id}`);
+    await screen.findByRole('article');
+    await passTime(100);
+    expect(leagueRequests().length > 0).toBe(isShown);
+  });
 
   it('say in one line that nobody else picked', async () => {
     openApp(BULLS_BUCKS);

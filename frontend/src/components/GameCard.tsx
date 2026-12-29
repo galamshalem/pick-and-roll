@@ -9,7 +9,7 @@ import {
 } from '../api/errors';
 import type { Game, Side } from '../api/types';
 import { formatDateTime } from '../lib/dates';
-import { arePicksOpen, gameLabels, gameTitle, sidesOf } from '../lib/game';
+import { arePicksOpen, gameLabels, gameTitle, isRevealed, sidesOf } from '../lib/game';
 import { BotCall } from './BotCall';
 import { MyResult } from './MyResult';
 import { PickForm } from './PickForm';
@@ -148,8 +148,8 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
 
       {!canPick && (
         <div ref={resultRef} tabIndex={-1} className="card-result">
-          <MyResult game={game} />
-          {(pick || started || game.bot) && <BotCall game={game} />}
+          <MyResult game={game} now={now} />
+          {(pick || isRevealed(game) || game.bot) && <BotCall game={game} />}
         </div>
       )}
     </article>

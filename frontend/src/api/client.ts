@@ -180,7 +180,7 @@ export function getStandings(leagueId: string, signal?: AbortSignal): Promise<St
   return request(`/leagues/${encodeURIComponent(leagueId)}/standings`, { signal });
 }
 
-/** Only for a game that has started: before that the server refuses. */
+/** Only for a game that is `revealed`: before that the server refuses. */
 export function listLeaguePicks(
   leagueId: number,
   gameId: string,

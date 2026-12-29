@@ -1,6 +1,6 @@
 import type { Game } from '../api/types';
 import { formatTipoff } from './dates';
-import { arePicksOpen, isPastTipoff } from './game';
+import { arePicksOpen, isDelayed, isPastTipoff, isRevealed } from './game';
 
 /** `open`: a pick can still be made. */
 export type LineTone = 'open' | 'plain' | 'correct' | 'wrong';
@@ -19,7 +19,7 @@ export function gameLine(game: Game, now: number): GameLine {
   switch (status) {
     case 'scheduled': {
       const isOpen = arePicksOpen(game, now);
-      const isDue = !isOpen || isPastTipoff(game, now);
+      const isDue = isPastTipoff(game, now) || (!isOpen && !isDelayed(game, now));
       return {
         state: isDue ? 'Due to start' : formatTipoff(game.tipoff_at, game.date),
         mine: picked ?? (isOpen ? { text: 'Not picked', tone: 'open' } : plain('No pick')),
@@ -33,7 +33,8 @@ export function gameLine(game: Game, now: number): GameLine {
         mine: picked ? result(game, picked) : plain('No pick'),
       };
     case 'postponed':
-      return { state: 'Postponed', mine: picked };
+      // Without a pick there is nothing to say, unless it is too late for one.
+      return { state: 'Postponed', mine: picked ?? (isRevealed(game) ? plain('No pick') : null) };
     case 'cancelled':
       return { state: 'Cancelled', mine: picked && plain('Pick void') };
   }

@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { getGame } from '../api/client';
 import type { Game } from '../api/types';
-import { FORECAST_REFRESH_MS, isMoving, REFRESH_MS } from './game';
+import { FORECAST_REFRESH_MS, isMoving, isRevealed, REFRESH_MS } from './game';
 import { useLoad } from './useLoad';
 import { useTipoffRefresh } from './useTipoffRefresh';
 import { useVisibleRefresh, useVisibleTimer } from './useVisibleRefresh';
@@ -29,6 +29,8 @@ export function useGame(gameId: string) {
   return { game, error, refresh, replaceGame };
 }
 
-function awaitsForecast({ status, pick, bot }: Game): boolean {
-  return status === 'scheduled' && pick !== null && bot === null;
+/** After tip-off the bot picks no more. */
+function awaitsForecast(game: Game): boolean {
+  const { status, pick, bot } = game;
+  return status === 'scheduled' && pick !== null && bot === null && !isRevealed(game);
 }

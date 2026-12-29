@@ -55,6 +55,28 @@ it('lists picks newest first, with results and points', async () => {
   ).toHaveAttribute('href', '/games/y-upset');
 });
 
+it('does not promise a pick of the Sixth Man for a game that is closed for good', async () => {
+  server.logIn();
+  const body = server.send({ method: 'GET', url: '/me/picks' }).body as PicksPage;
+  const games = body.games
+    .filter(({ id }) => id === 'y-postponed' || id === 't-picked')
+    .flatMap((game) => [
+      { ...game, bot: null },
+      { ...game, id: `${game.id}-closed`, bot: null, revealed: true, picks_open: false },
+    ]);
+  server.intercept = (name) =>
+    name.startsWith('GET /me/picks') ? { status: 200, body: { ...body, games } } : undefined;
+  openApp('/picks');
+  expect(
+    (await rows()).map((row) => row.querySelector('.pick-detail')!.lastChild!.textContent),
+  ).toEqual([
+    'Sixth Man picks on game day',
+    'No Sixth Man forecast',
+    'Sixth Man picks on the new game day',
+    'No Sixth Man forecast',
+  ]);
+});
+
 it('shows the sum of every finished pick, and what it came to', async () => {
   server.logIn();
   openApp('/picks');

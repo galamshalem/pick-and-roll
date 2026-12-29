@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { DEMO_USER, type MockResponse } from '../../mock/api';
 import type { Game } from '../api/types';
 import {
@@ -100,7 +100,7 @@ describe('the page of a game', () => {
   it.each([
     ['t-postponed', ['Postponed', 'Picks are closed.', 'This game has been postponed']],
     ['t-cancelled', ['Cancelled', 'Picks are closed.', 'This game was cancelled']],
-    ['t-due', ['Tip-off', 'Picks are closed.', 'Tip-off time has passed.']],
+    ['t-due', ['Tip-off', 'Picks are closed.', "You didn't pick this game in time."]],
     ['y-correct', ['Correct', '+10 points']],
     ['y-upset', ['+15 points', 'Correct pick +10', 'Upset bonus +5', 'The Sixth Man was wrong.']],
     ['y-heat', ['Heat Check +2 · 3 in a row']],
@@ -374,6 +374,88 @@ describe('refreshing', () => {
   });
 });
 
+describe('a game that tipped off once and is still to be played', () => {
+  const PENDING = {
+    side: 'home',
+    locked_at: '2026-12-24T12:00:00Z',
+    result: 'pending',
+    points: null,
+    streak: null,
+    points_after: null,
+  } as const;
+  const openWith = async (id: string, changes: Partial<Game> = {}) => {
+    const body = { ...server.game(id), ...changes };
+    server.intercept = (name) => (name === `GET /games/${id}` ? { status: 200, body } : undefined);
+    openApp(`/games/${id}`);
+    return screen.findByRole('article');
+  };
+  const expectClosed = (card: HTMLElement) => {
+    expect(within(card).queryByRole('radio')).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /Lock in/ })).not.toBeInTheDocument();
+    expect(card).not.toHaveTextContent(/You can pick it|on game day|new date|has passed/);
+  };
+
+  it.each([
+    ['t-delayed', 'Picks closed when this game first tipped off.', 'Sacramento Kings55%'],
+    [
+      't-stopped',
+      'This game has been postponed. Picks closed when it first tipped off.',
+      'LA Clippers55%',
+    ],
+  ])('takes no pick any more, and shows the bot: %s', async (id, text, bot) => {
+    const card = await openWith(id);
+    expectClosed(card);
+    expect(card).toHaveTextContent(`Picks are closed.${text}`);
+    expect(within(card).getByRole('region', { name: "The Sixth Man's pick" })).toHaveTextContent(
+      `The Sixth Man picks ${bot}`,
+    );
+  });
+
+  it.each([
+    ['t-delayed', 'Sacramento Kings'],
+    ['t-stopped', 'New Orleans Pelicans'],
+  ])('keeps my pick: %s', async (id, team) => {
+    const card = await openWith(id, { pick: PENDING });
+    expectClosed(card);
+    expect(card).toHaveTextContent(`You locked in ${team}`);
+    expect(card).toHaveTextContent('Your pick stands and will be scored when the game is played.');
+  });
+
+  it.each([
+    ['t-delayed', null],
+    ['t-delayed', PENDING],
+    ['t-stopped', null],
+    ['t-stopped', PENDING],
+  ])('says that the bot made no pick: %s, %o', async (id, pick) => {
+    const card = await openWith(id, { bot: null, pick });
+    expectClosed(card);
+    expect(card).toHaveTextContent('The Sixth Man made no pick for this game.');
+  });
+
+  it('is quiet until its new tip-off, and then asks the server', async () => {
+    openApp('/games/t-delayed');
+    await screen.findByRole('article');
+    const count = () => server.count('GET /games/t-delayed');
+    const before = count();
+    await passTime(60 * 60_000);
+    expect(count()).toBe(before);
+    await passTime(141 * 60_000);
+    expect(count()).toBeGreaterThan(before);
+    expect(screen.getByText('Live')).toBeInTheDocument();
+  });
+
+  it('does not say that its new tip-off has passed in the minutes before it', async () => {
+    const tipoff_at = new Date(Date.now() + 3 * 60_000).toISOString();
+    const card = await openWith('t-delayed', { tipoff_at });
+    expectClosed(card);
+    expect(card).toHaveTextContent("Picks are closed.You didn't pick this game in time.");
+  });
+
+  it('is not opened by an older answer that leaves out whether picks are open', async () => {
+    expectClosed(await openWith('t-delayed', { picks_open: undefined }));
+  });
+});
+
 describe('when picks close', () => {
   /**
    * t-soon, with tip-off after 100 seconds: between two of the slow refreshes, which come every 30.
@@ -399,7 +481,7 @@ describe('when picks close', () => {
 
     expect(server.count('GET /games/t-soon')).toBe(before + 1);
     const closed = card.getByText('Picks are closed.');
-    expect(card.getByText('Tip-off time has passed.')).toBeInTheDocument();
+    expect(card.getByText("You didn't pick this game in time.")).toBeInTheDocument();
     expect(card.queryByRole('radio')).not.toBeInTheDocument();
     expect(card.queryByRole('button', { name: /Lock in/ })).not.toBeInTheDocument();
     expect(card.queryByText('Selected')).not.toBeInTheDocument();

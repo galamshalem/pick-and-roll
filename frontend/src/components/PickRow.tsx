@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import type { Game, Pick } from '../api/types';
 import { formatCount } from '../lib/botReport';
 import { formatGameDate } from '../lib/dates';
-import { formatPoints, gameTitle } from '../lib/game';
+import { formatPoints, gameTitle, isRevealed } from '../lib/game';
 import { gamePath } from '../lib/wayBack';
 import { Breakdown } from './Breakdown';
 import { ResultIcon } from './MyResult';
@@ -51,7 +51,7 @@ export function PickRow({ game, isFirst }: { game: Game; isFirst: boolean }) {
       <div className="pick-detail">
         {/* Read aloud with each team above. */}
         <p aria-hidden="true">{gameTitle(game)}</p>
-        {!bot && <p>{NO_FORECAST[game.status]}</p>}
+        {!bot && <p>{isRevealed(game) ? NO_FORECAST.final : NO_FORECAST[game.status]}</p>}
       </div>
       <div className={`pick-result result-${pick.result}`}>
         <p className="pick-verdict">

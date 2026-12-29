@@ -1,5 +1,5 @@
 // The rules of the league forms, as in openapi.yaml, and the words of the table.
-import type { Game, LeaguePick, Side, Standings } from '../api/types';
+import type { LeaguePick, Side, Standings } from '../api/types';
 import { lengthOf } from './credentials';
 
 export function leagueNameProblem(name: string): string | undefined {
@@ -42,9 +42,4 @@ export function friendsByTeam(leagues: LeaguePick[][], me: string): Record<Side,
     away: names.filter((name) => sides.get(name) === 'away'),
     home: names.filter((name) => sides.get(name) === 'home'),
   };
-}
-
-/** Friends' picks are secret until the game is on, and the server refuses to tell before. */
-export function mayShowFriends({ status }: Game): boolean {
-  return status === 'live' || status === 'final';
 }

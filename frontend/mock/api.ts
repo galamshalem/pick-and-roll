@@ -58,6 +58,8 @@ interface MockGame {
   /** When a played game becomes final. */
   end: number;
   offCourt?: 'postponed' | 'cancelled';
+  /** It reached this tip-off, and was then delayed or called off. It stays closed for picks. */
+  firstTipoff?: number;
   /** A late start: past tip-off and closed for picks, but not live yet. */
   liveAt?: number;
   neutral?: boolean;
@@ -391,7 +393,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     if (gameId === undefined) return null;
     const game = games.find((one) => one.id === decodeURIComponent(gameId));
     if (!game) return failure(404, 'not_found', 'That game does not exist.');
-    if (game.offCourt || now() < game.tipoff) {
+    if (!isRevealed(game)) {
       return failure(409, 'not_started', 'Friends’ picks are shown once the game starts.');
     }
     const picks = league.members
@@ -419,13 +421,17 @@ export function createMockApi(now: () => number = Date.now): MockApi {
   }
 
   function isOpen(game: MockGame): boolean {
-    return statusAt(game, now()) === 'scheduled' && now() < game.tipoff;
+    return statusAt(game, now()) === 'scheduled' && !isRevealed(game);
+  }
+
+  function isRevealed({ offCourt, firstTipoff, tipoff }: MockGame): boolean {
+    if (firstTipoff !== undefined) return now() >= firstTipoff;
+    return !offCourt && now() >= tipoff;
   }
 
   function view(game: MockGame, account: Account): Game {
     const status = statusAt(game, now());
     const started = status === 'live' || status === 'final';
-    const isDue = status === 'scheduled' && !isOpen(game);
     const picked = account.picks.get(game.id);
     const [homeScore, awayScore] = scoreAt(game, now());
     return {
@@ -434,6 +440,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       tipoff_at: new Date(game.tipoff).toISOString(),
       status,
       picks_open: isOpen(game),
+      revealed: isRevealed(game),
       neutral_site: game.neutral ?? false,
       home: team(game.home),
       away: team(game.away),
@@ -441,7 +448,7 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       away_score: started ? awayScore : null,
       winner: status === 'final' ? winnerOf(game) : null,
       pick: picked ? pickView(game, picked, account) : null,
-      bot: (picked || started || isDue) && now() >= game.forecastAt ? game.forecast : null,
+      bot: (picked || isRevealed(game)) && now() >= game.forecastAt ? game.forecast : null,
     };
   }
 
@@ -813,6 +820,14 @@ function buildSchedule(now: number): MockGame[] {
   add('t-scheduled', 0, soon(90), ['LAL', 'GS'], [112, 115], 0.51);
   add('t-no-forecast', 0, soon(120), ['POR', 'DEN'], [119, 102], null);
   add('t-postponed', 0, soon(150), ['UTAH', 'MIN'], [0, 0], 0.86, { offCourt: 'postponed' });
+  // Both tipped off once, so they are closed for good.
+  add('t-delayed', 0, soon(200), ['ATL', 'SAC'], [105, 99], 0.55, {
+    firstTipoff: now - 50 * MINUTE,
+  });
+  add('t-stopped', 0, soon(210), ['LAC', 'NO'], [0, 0], 0.45, {
+    offCourt: 'postponed',
+    firstTipoff: now - 40 * MINUTE,
+  });
   add('t-neutral', 0, soon(180), ['SA', 'PHX'], [107, 116], 0.5, { neutral: true });
 
   // Picked ahead: the forecast appears a minute after the start. The real bot waits for game day.

@@ -688,6 +688,8 @@ export interface components {
             status: "scheduled" | "live" | "final" | "postponed" | "cancelled";
             /** @description Whether picks are accepted now, by the server's clock. The same for everybody, also after I picked */
             picks_open: boolean;
+            /** @description Whether the game has reached its tip-off, so that everybody may see the bot's pick and league members' picks. Once true it stays true, also when the game is then delayed, postponed, cancelled or given a new date, and `picks_open` stays false. The same for everybody */
+            revealed: boolean;
             neutral_site: boolean;
             home: components["schemas"]["Team"];
             away: components["schemas"]["Team"];
@@ -1127,7 +1129,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            /** @description Code is `already_picked` or `game_locked` (started, finished, cancelled or postponed) */
+            /** @description Code is `already_picked` or `game_locked` (`picks_open` is false) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1612,7 +1614,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            /** @description Code is `not_started`; also for a postponed or cancelled game */
+            /** @description Code is `not_started` (`revealed` is false) */
             409: {
                 headers: {
                     [name: string]: unknown;

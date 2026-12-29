@@ -8,8 +8,7 @@ import { Loading } from '../components/Loading';
 import { useLayout } from '../components/useLayout';
 import { WayBack } from '../components/WayBack';
 import { formatGameDate } from '../lib/dates';
-import { gameTitle } from '../lib/game';
-import { mayShowFriends } from '../lib/leagues';
+import { gameTitle, isRevealed } from '../lib/game';
 import { useGame } from '../lib/useGame';
 import { useNow } from '../lib/useNow';
 import { useToday } from '../lib/useToday';
@@ -79,7 +78,7 @@ function GameView({ gameId }: { gameId: string }) {
             onChoose={(side) => choose(game.id, side)}
             onGame={replaceGame}
           />
-          {mayShowFriends(game) && <FriendsPicks game={game} />}
+          {isRevealed(game) && <FriendsPicks game={game} />}
           <DayNotes showsTimes />
         </>
       )}

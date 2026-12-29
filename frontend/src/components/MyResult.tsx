@@ -1,9 +1,9 @@
 import type { Game } from '../api/types';
-import { formatPoints } from '../lib/game';
+import { formatPoints, isDelayed, isRevealed } from '../lib/game';
 import { Breakdown } from './Breakdown';
 
 /** My side of the card: what I picked and what it earned. Points come from the server. */
-export function MyResult({ game }: { game: Game }) {
+export function MyResult({ game, now }: { game: Game; now: number }) {
   const { pick, status } = game;
 
   if (!pick) {
@@ -13,7 +13,7 @@ export function MyResult({ game }: { game: Game }) {
     return (
       <div className="my-result">
         <p className="verdict">Picks are closed.</p>
-        <p>{NO_PICK[status]}</p>
+        <p>{tooLate(game, now) ?? NO_PICK[status]}</p>
       </div>
     );
   }
@@ -23,7 +23,7 @@ export function MyResult({ game }: { game: Game }) {
     return (
       <div className="my-result">
         <p className="verdict">You locked in {team}</p>
-        <p>{PENDING[status]}</p>
+        <p>{PENDING[isDelayed(game, now) ? 'postponed' : status]}</p>
       </div>
     );
   }
@@ -47,8 +47,18 @@ export function MyResult({ game }: { game: Game }) {
   );
 }
 
+/** For a game that is still to be played, but tipped off once: it takes no picks any more. */
+function tooLate(game: Game, now: number): string | null {
+  if (isDelayed(game, now)) return 'Picks closed when this game first tipped off.';
+  if (game.status === 'postponed' && isRevealed(game)) {
+    return 'This game has been postponed. Picks closed when it first tipped off.';
+  }
+  return null;
+}
+
 const NO_PICK: Record<Game['status'], string> = {
-  scheduled: 'Tip-off time has passed.',
+  // Also true for a delayed game that is about to tip off again.
+  scheduled: "You didn't pick this game in time.",
   live: "You didn't pick this game, and it has started.",
   final: "You didn't pick this game.",
   postponed: 'This game has been postponed. You can pick it when it is back on the schedule.',

@@ -8,18 +8,40 @@ export const FORECAST_REFRESH_MS = 2 * 60_000;
 /** The server's answer. `now`, the browser's clock, only counts for a backend that doesn't say. */
 export function arePicksOpen(game: Game, now: number): boolean {
   const { picks_open: answer }: Partial<Game> = game;
-  return answer ?? (game.status === 'scheduled' && !isPastTipoff(game, now));
+  return answer ?? (game.status === 'scheduled' && !isRevealed(game) && !isPastTipoff(game, now));
+}
+
+/**
+ * Whether the game has reached its tip-off once. From then on everybody may see the picks, and nobody can
+ * make one, also when the game is then delayed or postponed. An older backend doesn't say: then only a
+ * game that is on or over counts.
+ */
+export function isRevealed(game: Game): boolean {
+  const { revealed: answer }: Partial<Game> = game;
+  return answer ?? (game.status === 'live' || game.status === 'final');
+}
+
+/** Browser clocks can be behind, and a normal game at its tip-off must not look delayed. */
+const DELAY_MARGIN_MS = 5 * 60_000;
+
+/** It reached its tip-off, and then got a later one. */
+export function isDelayed(game: Game, now: number): boolean {
+  return (
+    game.status === 'scheduled' &&
+    isRevealed(game) &&
+    Date.parse(game.tipoff_at) > now + DELAY_MARGIN_MS
+  );
 }
 
 export function isPastTipoff({ tipoff_at }: Game, now: number): boolean {
   return Date.parse(tipoff_at) <= now;
 }
 
-/** Live, or due to have started by the server's clock or this one. */
+/** Live, or due to have started by the server's clock or this one. A delayed game waits for its new time. */
 export function isMoving(game: Game): boolean {
   if (game.status !== 'scheduled') return game.status === 'live';
   const now = Date.now();
-  return isPastTipoff(game, now) || !arePicksOpen(game, now);
+  return isPastTipoff(game, now) || (!arePicksOpen(game, now) && !isDelayed(game, now));
 }
 
 /** For example "New York Knicks at Boston Celtics". */

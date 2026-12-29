@@ -77,6 +77,7 @@ itself has no mock code, so there is nothing to switch off in a production build
   | Rockets vs Grizzlies                                                        | Scheduled and picked                                            |
   | Mavericks vs Thunder, Lakers vs Warriors, Blazers vs Nuggets, Spurs vs Suns | Scheduled and not picked                                        |
   | Jazz vs Timberwolves, Wizards vs Hornets                                    | Postponed, cancelled                                            |
+  | Hawks vs Kings, Clippers vs Pelicans                                        | Closed for good: tipped off once, then delayed or postponed     |
 
   Nets at Magic, `/games/t-due`, shows "Picks are closed." and why.
   Mavericks at Thunder tips off two minutes after the server starts and is final three minutes later.

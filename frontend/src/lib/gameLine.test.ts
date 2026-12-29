@@ -23,6 +23,17 @@ it('does not call a pick wrong before the server has scored it', () => {
   ).toEqual(['Final 105-97', 'Picked PHI']);
 });
 
+it('shows the new time of a delayed game, which takes no picks', () => {
+  const [state, mine] = line('t-delayed');
+  expect(state).toMatch(/^Fri (6:20 AM|06:20)$/);
+  expect(mine).toBe('No pick');
+  expect(line('t-stopped')).toEqual(['Postponed', 'No pick']);
+  expect(line('t-postponed')).toEqual(['Postponed', null]);
+  // A clock that is a little behind doesn't make a normal game look delayed.
+  const tipoff_at = new Date(Date.parse('2026-12-25T01:00:00Z') + 2 * 60_000).toISOString();
+  expect(line('t-due', { tipoff_at })).toEqual(['Due to start', 'No pick']);
+});
+
 it('leaves out a score that is missing', () => {
   expect(line('t-live', { home_score: null, away_score: null })).toEqual(['Live', 'No pick']);
 });

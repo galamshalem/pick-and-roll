@@ -101,7 +101,7 @@ describe('a game box', () => {
       /^New York Knicks, 19-10 vs Boston Celtics, 21-8\. Live \d+-\d+ ·, Picked NY$/,
     );
     expect(box).toHaveAttribute('href', '/games/t-live-picked');
-    expect(within(await grid()).getAllByRole('link')).toHaveLength(13);
+    expect(within(await grid()).getAllByRole('link')).toHaveLength(15);
   });
 
   it.each([
@@ -114,6 +114,7 @@ describe('a game box', () => {
     ['Detroit Pistons', 'Indiana Pacers', /Final 121-99 ·, Correct$/],
     ['Toronto Raptors', 'Cleveland Cavaliers', /Final 110-103 ·, Wrong$/],
     ['Utah Jazz', 'Minnesota Timberwolves', /\. Postponed$/],
+    ['LA Clippers', 'New Orleans Pelicans', /\. Postponed ·, No pick$/],
     ['Washington Wizards', 'Charlotte Hornets', /\. Cancelled$/],
   ])('says in one line how %s and %s stand', async (away, home, line) => {
     openApp('/');

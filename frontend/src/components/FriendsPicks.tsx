@@ -7,7 +7,7 @@ import { sidesOf } from '../lib/game';
 import { friendsByTeam } from '../lib/leagues';
 import { useLoad } from '../lib/useLoad';
 
-/** Who else picked what, over all my leagues. Only for a game that has started. */
+/** Who else picked what, over all my leagues. Only for a game that `isRevealed`. */
 export function FriendsPicks({ game }: { game: Game }) {
   const { user } = useAuth();
   const gameId = game.id;
