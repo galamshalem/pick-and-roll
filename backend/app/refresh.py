@@ -159,11 +159,11 @@ class GameRefresher(Refresher):
         last = self._days_done_at
         if last is None or not timedelta() <= now - last < timedelta(seconds=self._seconds):
             for day in self._current_days(now):
-                self._import(day, partial(import_games, dates=day))
+                self._import(day, partial(import_games, dates=day, clock=self._clock))
             self._days_done_at = now
         month = self._next_month(now)
         if month is not None:
-            if self._import(month, partial(import_month, month=month, now=now)):
+            if self._import(month, partial(import_month, month=month, clock=self._clock)):
                 self._retry.succeeded()
                 self._failures.pop(month, None)
             else:

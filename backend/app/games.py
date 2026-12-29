@@ -7,14 +7,15 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from pydantic import BeforeValidator
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.auth import ClockDep, CurrentUser, Db
 from app.clock import eastern_date
+from app.database import lock_for_writing
 from app.errors import ApiError, documented
 from app.models import Game, Pick, Team, User
 from app.records import Record, records_before
+from app.reveal import is_open, is_revealed
 from app.schemas import (
     BotForecast,
     GameDay,
@@ -40,18 +41,6 @@ def _only_iso_date(value: object) -> object:
 IsoDate = Annotated[date, BeforeValidator(_only_iso_date)]
 
 
-def is_open(game: Game, now: datetime) -> bool:
-    """Whether a pick can still be locked. A postponed game opens again once it has a new date."""
-    return game.status == "scheduled" and now < game.tipoff_at
-
-
-def has_started(game: Game, now: datetime) -> bool:
-    """A postponed or cancelled game did not start, even if its old tip-off time has passed."""
-    if game.status == "scheduled":  # our copy can be a little behind the real game
-        return now >= game.tipoff_at
-    return game.status in ("live", "final")
-
-
 def picks_of(db: Session, user: User) -> list[Pick]:
     query = select(Pick).where(Pick.user_id == user.id).options(joinedload(Pick.game))
     return list(db.scalars(query))
@@ -68,8 +57,8 @@ def _team(team: Team, record: Record) -> TeamRead:
 
 
 def _bot(game: Game, pick: Pick | None, now: datetime) -> BotForecast | None:
-    """The forecast stays hidden until the user has picked or the game has started."""
-    if game.forecast is None or not (pick or has_started(game, now)):
+    """The forecast stays hidden until the user has picked or the game has reached its tip-off."""
+    if game.forecast is None or not (pick or is_revealed(game, now)):
         return None
     return BotForecast(
         side=game.forecast.side,
@@ -105,6 +94,7 @@ def present(db: Session, games: list[Game], picks: list[Pick], now: datetime) ->
                 tipoff_at=game.tipoff_at,
                 status=game.status,
                 picks_open=is_open(game, now),
+                revealed=is_revealed(game, now),
                 neutral_site=game.neutral_site,
                 home=_team(game.home, records.get((game.id, game.home_team_id), Record())),
                 away=_team(game.away, records.get((game.id, game.away_team_id), Record())),
@@ -153,19 +143,17 @@ def get_game(game_id: str, user: CurrentUser, db: Db, clock: ClockDep) -> GameRe
 def lock_pick(
     game_id: str, choice: PickCreate, user: CurrentUser, db: Db, clock: ClockDep
 ) -> GameRead:
+    # An import can close the game at this very moment, so look at it only when nobody else can
+    # write, and at the clock after that.
+    lock_for_writing(db)
     game = game_or_404(db, game_id)
-    already_picked = ApiError(409, "already_picked", "You already locked a pick for this game.")
     if db.scalar(select(Pick.id).where(Pick.user_id == user.id, Pick.game_id == game.id)):
-        raise already_picked
+        raise ApiError(409, "already_picked", "You already locked a pick for this game.")
     now = clock.now()
     if not is_open(game, now):
         raise ApiError(409, "game_locked", "Picks for this game are closed.")
     db.add(Pick(user_id=user.id, game_id=game.id, side=choice.side, locked_at=now))
-    try:
-        db.commit()
-    except IntegrityError:  # two requests at the same moment: the constraint decides
-        db.rollback()
-        raise already_picked from None
+    db.commit()
     return present(db, [game], picks_of(db, user), now)[0]
 
 

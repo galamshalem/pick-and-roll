@@ -64,6 +64,7 @@ from app.espn.teams import (
     save_roster,
 )
 from app.models import Forecast, Game, Meta
+from app.reveal import is_revealed
 
 logger = logging.getLogger(__name__)
 
@@ -137,7 +138,11 @@ def load_sample(db: Session, clock: Clock) -> int:
         if db.scalar(select(Game.id).limit(1)):
             raise SampleError("This database has real games. Use another DATABASE_PATH.")
         db.add(Meta(key=SAMPLE_KEY, value="true"))
-    saved = save_games(db, read_demo(eastern_date(clock.now())))
+    saved = save_games(db, read_demo(eastern_date(clock.now())), clock)
+    # The sample starts over each time it is loaded, so its games can be picked again.
+    for game in db.scalars(select(Game)):
+        game.revealed = False
+        game.revealed = is_revealed(game, clock.now())
     _load_forecasts(db)
     _load_teams(db, clock.now())
     _load_careers(db, clock.now())
@@ -173,6 +178,7 @@ def change_game(path: Path, action: str, game_id: str, away_score: int, home_sco
                 raise SampleError(f"There is no game {game_id}, so nothing was changed.")
             if game.status not in ("scheduled", "live"):
                 raise SampleError(f"Game {game_id} is {game.status}, so nothing was changed.")
+            game.revealed = True
             game.away_score, game.home_score = away_score, home_score
             if action == "finish":
                 game.status = "final"

@@ -25,6 +25,7 @@ def test_game_shape(client, add_game):
         "tipoff_at": "2026-12-25T17:00:00Z",
         "status": "scheduled",
         "picks_open": True,
+        "revealed": False,
         "neutral_site": True,
         "home": {
             "id": "18", "abbreviation": "NY", "name": "New York Knicks", "wins": 0, "losses": 0,

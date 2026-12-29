@@ -189,8 +189,9 @@ and 3.3.
 - **Table:** all of a member's picks are scored first, so streaks and points are the same as in My picks. Picks from
   before the league, or before somebody joined it, count too.
 - **The Sixth Man** picks every game it has a forecast for, and is scored by the same code.
-- **Friends' picks** follow the same rule as the bot's forecast (`has_started` in `app/games.py`). Before that the answer
-  is 409 `not_started`, also for a postponed or cancelled game.
+- **Friends' picks** appear when the game is `revealed` (`app/reveal.py`), like the bot's forecast: once it has reached its
+  tip-off, and also if it is postponed or cancelled after that. Until then the answer is 409 `not_started`, also for a
+  game that was postponed or cancelled before its tip-off.
 - **Limits** (20 people in a league, 20 leagues for a person) are checked while holding the database's write lock, so they
   hold when two requests arrive together.
 - **The manager** can rename and delete the league. It is the member who joined first, worked out from `joined_at` and
@@ -325,4 +326,9 @@ After this season, its results must be added to `data/history/` before the bot c
   and equal teams share a place. The NBA's extra rules for ties are left out. The conferences are in `app/nba.py`.
 - **Postponed games:** ESPN gives the makeup game a new id. We keep the original game and its id, so
   picks stay on it, and update it from the new one. It is found by ESPN's note "Makeup from Jan 8".
-  A postponed game takes no new picks until it is scheduled again.
+  A game postponed before its tip-off takes no new picks until it is scheduled again. One postponed after it never does.
+- **Closed for good:** `app/reveal.py` alone decides whether a game has reached its tip-off. `games.revealed` remembers
+  it: an import sets it before it overwrites the time or status, by the server's clock, and it is never taken back. A pick
+  and an import wait for each other (`lock_for_writing`). Only loading the sample data starts over.
+  If the app was off, or our copy was old, when the saved tip-off time passed, a game that was really moved or postponed
+  in time is closed too. We can't tell whether its answers were shown, so this errs on the safe side on purpose.

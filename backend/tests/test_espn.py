@@ -11,7 +11,7 @@ from app.espn import EspnClient, EspnError, __main__, scoreboard
 from app.espn.scoreboard import import_games, import_month, month_name, parse_scoreboard, save_games
 from app.models import Game, ImportRun, Pick
 from app.records import Record, records_before
-from tests.conftest import NOW, read_case
+from tests.conftest import NOW, FakeClock, read_case
 
 
 def event(status="STATUS_SCHEDULED", state="pre", completed=False, scores=("0", "0"), **changes):
@@ -54,8 +54,9 @@ def final(home="110", away="100", records=("16-15", "21-10"), **changes):
     return game
 
 
-def save(db, *events):
-    count = save_games(db, parse_scoreboard({"events": list(events)}))
+def save(db, *events, clock=None):
+    games = parse_scoreboard({"events": list(events)})
+    count = save_games(db, games, clock or FakeClock())
     db.commit()
     return count
 
@@ -150,7 +151,7 @@ def test_game_day_is_eastern(db):
 
 
 def test_neutral_site(db):
-    save_games(db, parse_scoreboard(read_case("mexico-city")))
+    save_games(db, parse_scoreboard(read_case("mexico-city")), FakeClock())
     game = only_game(db)
     assert game.neutral_site
     assert game.counts_for_record
@@ -162,7 +163,7 @@ def test_neutral_site(db):
 def test_other_games_are_left_out(db, case):
     payload = read_case(case)
     assert payload["events"]
-    assert save_games(db, parse_scoreboard(payload)) == 0
+    assert save_games(db, parse_scoreboard(payload), FakeClock()) == 0
     assert db.scalar(select(Game)) is None
 
 
@@ -179,7 +180,7 @@ def test_broken_event_does_not_stop_the_others(db, caplog):
 def test_history_in_the_database_matches_espn(db):
     """Two independent ways to the same numbers, on real games from opening night on."""
     games = parse_scoreboard(read_case("opening-week"))
-    save_games(db, games)
+    save_games(db, games, FakeClock())
     from_espn = {
         (game.espn_id, team.id): team.record for game in games for team in (game.home, game.away)
     }
@@ -233,7 +234,7 @@ def test_corrected_result(db):
 
 
 def test_cup_final_does_not_count(db):
-    save_games(db, parse_scoreboard(read_case("cup-final")))
+    save_games(db, parse_scoreboard(read_case("cup-final")), FakeClock())
     cup_final = only_game(db)
     assert (cup_final.status, cup_final.winner) == ("final", "home")
     save(db, event())
@@ -244,7 +245,7 @@ def test_cup_final_does_not_count(db):
 
 
 def test_playoffs_show_the_regular_season_record(db):
-    save_games(db, parse_scoreboard(read_case("playoffs")))
+    save_games(db, parse_scoreboard(read_case("playoffs")), FakeClock())
     cleveland = db.get(Game, "401869187")
     assert cleveland.status == "final"
     assert record(db, cleveland, cleveland.home_team_id) == Record(52, 30)
@@ -271,18 +272,18 @@ def before_postponement():
 
 def test_makeup_game_keeps_the_original_and_its_picks(client, clock, db):
     clock.time = datetime(2026, 1, 8, 12, 0, tzinfo=UTC)
-    save(db, before_postponement())
+    save(db, before_postponement(), clock=clock)
     assert client.post(f"/api/games/{GAME}/pick", json={"side": "away"}).status_code == 201
 
     events = postponed_events()
-    save(db, events[GAME])
+    save(db, events[GAME], clock=clock)
     game = client.get(f"/api/games/{GAME}").json()
     assert (game["status"], game["date"]) == ("postponed", "2026-01-08")
     assert game["pick"]["result"] == "pending"
 
-    save(db, events[MAKEUP])
+    save(db, events[MAKEUP], clock=clock)
     save(db, events[GAME], events[MAKEUP])  # both stay in ESPN's list; order must not matter
-    save(db, events[GAME])
+    save(db, events[GAME], clock=clock)
     game = client.get(f"/api/games/{GAME}").json()
     assert (game["status"], game["date"]) == ("final", "2026-01-29")
     assert (game["home_score"], game["away_score"], game["winner"]) == (113, 116, "away")
@@ -293,7 +294,7 @@ def test_makeup_game_keeps_the_original_and_its_picks(client, clock, db):
 
 
 def test_whole_month_joins_only_the_right_games(db):
-    save_games(db, parse_scoreboard(read_case("postponed")))
+    save_games(db, parse_scoreboard(read_case("postponed")), FakeClock())
     rows = {game.id: (game.espn_id, game.status) for game in db.scalars(select(Game))}
     assert rows == {
         GAME: (MAKEUP, "final"),
@@ -336,8 +337,8 @@ def test_day_and_month_requests(db):
     client, requests = answers(
         httpx.Response(200, json={"events": [event()]}), httpx.Response(200, json={"events": []})
     )
-    assert import_games(db, client, "20261225") == 1
-    assert import_games(db, client, "202612") == 0
+    assert import_games(db, client, "20261225", FakeClock()) == 1
+    assert import_games(db, client, "202612", FakeClock()) == 0
     assert dict(requests[0].url.params) == {"dates": "20261225"}
     assert dict(requests[1].url.params) == {"dates": "202612", "limit": "300"}
     assert db.scalar(select(func.count(Game.id))) == 1
@@ -346,7 +347,7 @@ def test_day_and_month_requests(db):
 def test_gzip(db):
     body = gzip.compress(json.dumps({"events": [event()]}).encode())
     client, _ = answers(httpx.Response(200, content=body, headers={"content-encoding": "gzip"}))
-    assert import_games(db, client, "20261225") == 1
+    assert import_games(db, client, "20261225", FakeClock()) == 1
 
 
 @pytest.mark.parametrize(
@@ -365,7 +366,7 @@ def test_failure_keeps_saved_games(db, reply):
     save(db, event())
     client, _ = answers(reply)
     with pytest.raises(EspnError):
-        import_games(db, client, "20261225")
+        import_games(db, client, "20261225", FakeClock())
     assert only_game(db).status == "scheduled"
 
 
@@ -380,7 +381,7 @@ def test_import_is_all_or_nothing(db, monkeypatch):
 
     monkeypatch.setattr(scoreboard, "_save_record", fail_second)
     with pytest.raises(RuntimeError):
-        import_games(db, client, "20261225")
+        import_games(db, client, "20261225", FakeClock())
     assert db.scalar(select(Game)) is None
 
 
@@ -427,7 +428,7 @@ def broken_event(state="post", season_type=2):
 )
 def test_complete_month(db, harmless):
     client, _ = answers(httpx.Response(200, json={"events": [event(), harmless]}))
-    import_month(db, client, "202612", NOW)
+    import_month(db, client, "202612", FakeClock())
     assert db.get(ImportRun, month_name("202612")).succeeded_at == NOW
 
 
@@ -438,7 +439,7 @@ def test_complete_month(db, harmless):
 def test_incomplete_month_is_saved_but_not_marked(db, problem):
     client, _ = answers(httpx.Response(200, json={"events": [event(), problem]}))
     with pytest.raises(EspnError, match="not complete"):
-        import_month(db, client, "202612", NOW)
+        import_month(db, client, "202612", FakeClock())
     assert only_game(db).id == "401909097"
     assert db.get(ImportRun, month_name("202612")) is None
 
@@ -448,5 +449,5 @@ def test_empty_or_cut_off_month_is_not_marked(db):
     client, _ = answers(*(httpx.Response(200, json={"events": e}) for e in ([], many, [])))
     for _ in range(2):
         with pytest.raises(EspnError):
-            import_month(db, client, "202612", NOW)
-    assert import_month(db, client, "202608", NOW) == 0  # there are no games in the summer
+            import_month(db, client, "202612", FakeClock())
+    assert import_month(db, client, "202608", FakeClock()) == 0  # there are no games in the summer

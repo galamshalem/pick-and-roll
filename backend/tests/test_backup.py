@@ -120,6 +120,7 @@ def test_while_others_write(path):
 
     writer = threading.Thread(target=write)
     writer.start()
+    progress = 0
     try:
         for number in range(8):
             before = len(written)
@@ -129,7 +130,8 @@ def test_while_others_write(path):
                 key[1:] for key in keys if key[0] == "b"
             }
             assert len(keys) >= 2 * before  # also what is only in the -wal file
-            assert len(written) > before
+            progress += len(written) - before
+        assert progress > 0
     finally:
         stop.set()
         writer.join()

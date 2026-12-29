@@ -14,10 +14,11 @@ from sqlalchemy.orm import Session, lazyload
 
 from app.auth import ClockDep, CurrentUser, Db
 from app.errors import ApiError, documented
-from app.games import game_or_404, has_started
+from app.games import game_or_404
 from app.limits import LEAGUE_CODE, AttemptsDep
 from app.models import Forecast, Game, League, LeagueMember, LeaguePicture, Pick, User
 from app.pictures import read_picture
+from app.reveal import is_revealed
 from app.schemas import (
     JoinLeague,
     LeagueName,
@@ -387,7 +388,7 @@ def get_standings(league: MyLeague, user: CurrentUser, db: Db) -> Standings:
 @router.get("/{league_id}/games/{game_id}/picks", responses=documented(404, 409))
 def list_league_picks(league: MyLeague, game_id: str, db: Db, clock: ClockDep) -> list[LeaguePick]:
     game = game_or_404(db, game_id)
-    if not has_started(game, clock.now()):
+    if not is_revealed(game, clock.now()):
         # Says nothing about who picked.
         raise ApiError(409, "not_started", "Friends' picks appear when the game starts.")
     rows = db.execute(

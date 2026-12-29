@@ -120,6 +120,7 @@ class GameRead(BaseModel):
     tipoff_at: datetime
     status: GameStatus
     picks_open: bool
+    revealed: bool
     neutral_site: bool
     home: TeamRead
     away: TeamRead

@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings: Settings = app.state.settings
     with use_database(settings.database_path):
-        create_tables(app.state.engine)
+        create_tables(app.state.engine, app.state.clock.now())
         with app.state.session_factory() as db:
             if settings.sample_data:
                 load_sample(db, app.state.clock)

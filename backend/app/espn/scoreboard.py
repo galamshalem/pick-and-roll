@@ -10,12 +10,14 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.clock import eastern_date
+from app.clock import Clock, eastern_date
+from app.database import lock_for_writing
 from app.espn.client import MONTH_LIMIT, EspnClient, EspnError
 from app.espn.saving import mark_done, run_import
 from app.models import Forecast, Game, Pick, Team
 from app.nba import TEAM_IDS
 from app.records import Record
+from app.reveal import is_revealed
 
 logger = logging.getLogger(__name__)
 
@@ -198,14 +200,15 @@ def _find_original(db: Session, data: GameData) -> Game | None:
             Game.season == data.season,
             Game.home_team_id == data.home.id,
             Game.away_team_id == data.away.id,
-            Game.status.in_(("scheduled", "postponed")),
+            # "live" too: it can be stopped, and get a new date before we hear that it was.
+            Game.status.in_(("scheduled", "postponed", "live")),
             Game.espn_id != data.espn_id,
         )
     )
     return next((g for g in candidates if (g.date.month, g.date.day) == data.makeup_from), None)
 
 
-def _find_row(db: Session, data: GameData) -> Game | None:
+def _find_row(db: Session, data: GameData, clock: Clock) -> Game | None:
     """The saved game this event updates.
 
     ESPN gives the makeup of a postponed game a new id. We keep the original game, so picks
@@ -223,7 +226,11 @@ def _find_row(db: Session, data: GameData) -> Game | None:
             logger.warning(
                 "Can't join makeup game %s with %s: both are in use", row.id, original.id
             )
+            if is_revealed(original, clock.now()):  # still the same game to the people
+                row.revealed = True
             return row
+        if is_revealed(row, clock.now()):
+            original.revealed = True
         db.delete(row)
         db.flush()
     original.espn_id = data.espn_id
@@ -241,14 +248,15 @@ def _save_record(row: Game, side: str, record: Record | None) -> None:
         setattr(row, f"espn_{side}_losses", record.losses)
 
 
-def save_games(db: Session, games: Iterable[GameData]) -> int:
+def save_games(db: Session, games: Iterable[GameData], clock: Clock) -> int:
     """Create or update games, without committing. Returns how many were saved."""
+    lock_for_writing(db)
     saved = 0
     for data in sorted(games, key=lambda game: (game.tipoff_at, game.espn_id)):
         if data.status is None:
             logger.warning("Unknown ESPN status on game %s; keeping what we had", data.espn_id)
             continue
-        row = _find_row(db, data)
+        row = _find_row(db, data, clock)
         if row is None and db.get(Game, data.espn_id) is not None:
             continue  # the old event of a postponed game that now has a makeup date
         for team in (data.home, data.away):
@@ -256,6 +264,8 @@ def save_games(db: Session, games: Iterable[GameData]) -> int:
         if row is None:
             row = Game(id=data.espn_id, espn_id=data.espn_id)
             db.add(row)
+        elif is_revealed(row, clock.now()):  # by what we knew until now
+            row.revealed = True
         row.season = data.season
         row.counts_for_record = data.counts_for_record
         row.date = eastern_date(data.tipoff_at)
@@ -267,6 +277,8 @@ def save_games(db: Session, games: Iterable[GameData]) -> int:
         row.home_score = data.home.score
         row.away_score = data.away.score
         row.winner = data.winner
+        if is_revealed(row, clock.now()):
+            row.revealed = True
         _save_record(row, "home", data.home.record)
         _save_record(row, "away", data.away.record)
         db.flush()
@@ -274,12 +286,12 @@ def save_games(db: Session, games: Iterable[GameData]) -> int:
     return saved
 
 
-def import_games(db: Session, client: EspnClient, dates: str) -> int:
+def import_games(db: Session, client: EspnClient, dates: str, clock: Clock) -> int:
     """Fetch one day (YYYYMMDD) or month (YYYYMM) and save it. Returns how many games."""
     return run_import(
         db,
         lambda: client.scoreboard(dates),
-        lambda payload: save_games(db, parse_scoreboard(payload)),
+        lambda payload: save_games(db, parse_scoreboard(payload), clock),
     )
 
 
@@ -287,24 +299,25 @@ def month_name(month: str) -> str:
     return f"games:{month}"
 
 
-def import_month(db: Session, client: EspnClient, month: str, now: datetime) -> int:
+def import_month(db: Session, client: EspnClient, month: str, clock: Clock) -> int:
     """Fetch a month (YYYYMM), save it, and remember that it is complete.
 
     If something is missing, the rest is saved, but the month is not marked and this raises.
     """
+    asked_at = clock.now()
 
     def save(payload: dict[str, Any]) -> tuple[int, list[str]]:
         games, problems = read_scoreboard(payload)
-        saved = save_games(db, games)
+        saved = save_games(db, games, clock)
         if not payload["events"] and month[4:] not in ("07", "08", "09"):
             problems.append("ESPN sent no games")
         if len(payload["events"]) >= MONTH_LIMIT:
             problems.append("the answer may be cut off")
         for game in games:
-            if game.status is None and _find_row(db, game) is None:
+            if game.status is None and _find_row(db, game, clock) is None:
                 problems.append(f"game {game.espn_id} has an unknown status")
         if not problems:
-            mark_done(db, month_name(month), now)
+            mark_done(db, month_name(month), asked_at)
         return saved, problems
 
     saved, problems = run_import(db, lambda: client.scoreboard(month), save)

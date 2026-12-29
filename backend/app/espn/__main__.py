@@ -54,8 +54,8 @@ def _what(text: str) -> str:
 def _jobs(what: str, clock: Clock) -> list[Job]:
     now = clock.now()
     if what != "teams":
-        a_month = partial(import_month, month=what, now=now)
-        a_day = partial(import_games, dates=what)
+        a_month = partial(import_month, month=what, clock=clock)
+        a_day = partial(import_games, dates=what, clock=clock)
         return [(f"{what}: %s games", a_month if len(what) == 6 else a_day)]
     return [
         ("injuries: %s players", partial(import_injuries, now=now)),

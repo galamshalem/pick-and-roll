@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Request
-from sqlalchemy import Connection, DateTime, Engine, create_engine, event
+from sqlalchemy import Connection, DateTime, Engine, create_engine, event, update
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.types import TypeDecorator
@@ -87,8 +87,8 @@ def make_engine(path: Path) -> Engine:
     return engine
 
 
-# What the function below adds.
-ADDED_COLUMNS = {("users", "email")}
+# What the functions below add.
+ADDED_COLUMNS = {("users", "email"), ("games", "revealed")}
 
 
 def _add_email(connection: Connection) -> None:
@@ -99,7 +99,21 @@ def _add_email(connection: Connection) -> None:
         connection.exec_driver_sql("CREATE UNIQUE INDEX ix_users_email ON users (email)")
 
 
-def create_tables(engine: Engine) -> None:
+def _add_revealed(connection: Connection, now: datetime) -> None:
+    """Games that have reached their tip-off stay closed. For one that is postponed by now, nobody
+    remembers whether it had, so it can open again."""
+    from app.models import Game
+    from app.reveal import revealed_games
+
+    columns = {row[1] for row in connection.exec_driver_sql("PRAGMA table_info(games)")}
+    if "revealed" not in columns:
+        connection.exec_driver_sql(
+            "ALTER TABLE games ADD COLUMN revealed BOOLEAN DEFAULT 0 NOT NULL"
+        )
+        connection.execute(update(Game).where(revealed_games(now)).values(revealed=True))
+
+
+def create_tables(engine: Engine, now: datetime | None = None) -> None:
     """Add the tables and columns an older database doesn't have yet, and the 30 teams."""
     from app.models import Team  # also registers the tables
     from app.nba import TEAMS
@@ -112,11 +126,20 @@ def create_tables(engine: Engine) -> None:
         connection.exec_driver_sql("BEGIN IMMEDIATE")
         Base.metadata.create_all(connection)
         _add_email(connection)
+        _add_revealed(connection, now or datetime.now(UTC))
         connection.execute(insert(Team).on_conflict_do_nothing(), rows)
 
 
 def make_session_factory(engine: Engine) -> sessionmaker[Session]:
     return sessionmaker(bind=engine, expire_on_commit=False)
+
+
+def lock_for_writing(db: Session) -> None:
+    """Nobody else can write until we commit, so what we read and check still holds then."""
+    connection = db.connection()
+    # One that has already written holds the lock.
+    if not connection.connection.dbapi_connection.in_transaction:
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
 
 
 def get_db(request: Request) -> Generator[Session, None, None]:

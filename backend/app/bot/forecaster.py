@@ -31,6 +31,7 @@ from app.espn.scoreboard import month_name
 from app.models import Forecast as SavedForecast
 from app.models import Game, ImportRun
 from app.nba import season_months, season_of
+from app.reveal import is_open, open_games
 
 LAST_CALL = timedelta(hours=1)  # before tip-off, stop waiting for earlier games
 UNFINISHED = ("scheduled", "live")
@@ -122,14 +123,13 @@ def make_plan(db: Session, now: datetime) -> Plan:
     day = eastern_date(now)
     season = season_of(day)
     # A quick question first: most of the time there is nothing to do.
-    open_games = (
+    without_forecast = (
         Game.season == season,
         Game.date == day,
-        Game.status == "scheduled",
-        Game.tipoff_at > now,
+        open_games(now),
         ~select(SavedForecast.game_id).where(SavedForecast.game_id == Game.id).exists(),
     )
-    if db.scalar(select(Game.id).where(*open_games).limit(1)) is None:
+    if db.scalar(select(Game.id).where(*without_forecast).limit(1)) is None:
         return Plan([], [], [], [])
     _check_season(db, day)
     # One query, so that all of this comes from the same moment.
@@ -142,12 +142,7 @@ def make_plan(db: Session, now: datetime) -> Plan:
     )
     earlier = [game for game in games if game.date < day]
     todays = [
-        game
-        for game in games
-        if game.date == day
-        and game.status == "scheduled"
-        and game.tipoff_at > now
-        and game.forecast is None
+        game for game in games if game.date == day and is_open(game, now) and game.forecast is None
     ]
     unfinished = [game for game in earlier if game.status in UNFINISHED]
     ready = [game for game in todays if not unfinished or game.tipoff_at - now <= LAST_CALL]
@@ -171,9 +166,8 @@ def _save(db: Session, clock: Clock, games: Sequence[Game], forecasts: Sequence[
             literal(now, UtcDateTime),
         ).where(
             Game.id == game.id,
-            Game.status == "scheduled",
+            open_games(now),
             Game.date == eastern_date(now),
-            Game.tipoff_at > now,
             ~select(SavedForecast.game_id).where(SavedForecast.game_id == game.id).exists(),
         )
         columns = ["game_id", "home_win_probability", "reasons", "created_at"]
@@ -215,7 +209,7 @@ def explain(db: Session, now: datetime, folder: Path = HISTORY_DIR) -> list[str]
             return f"forecast made at {made_at:%Y-%m-%d %H:%M} New York time"
         if game.status in ("postponed", "cancelled"):
             return f"no forecast: the game is {game.status}"
-        if game.status != "scheduled" or now >= game.tipoff_at:
+        if not is_open(game, now):
             return "no forecast: none was made before tip-off, and none is added later"
         if problem:
             return problem

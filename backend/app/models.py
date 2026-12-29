@@ -12,6 +12,7 @@ from sqlalchemy import (
     LargeBinary,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -88,6 +89,9 @@ class Game(Base):
     espn_home_losses: Mapped[int | None]
     espn_away_wins: Mapped[int | None]
     espn_away_losses: Mapped[int | None]
+    # It reached its tip-off at some moment, and is closed for good. Ask is_revealed in reveal.py,
+    # because this is only written when the game is saved. Older databases get it in database.py.
+    revealed: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
 
     home: Mapped[Team] = relationship(foreign_keys=[home_team_id], lazy="joined")
     away: Mapped[Team] = relationship(foreign_keys=[away_team_id], lazy="joined")

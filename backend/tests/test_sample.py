@@ -77,7 +77,7 @@ def test_no_espn_import_into_the_sample(db, clock):
     load_sample(db, clock)
     client, requests = answers()
     with pytest.raises(EspnError, match="sample data"):
-        import_games(db, client, "20261225")
+        import_games(db, client, "20261225", clock)
     assert requests == []
 
 
@@ -230,8 +230,8 @@ def test_from_pick_to_points(client, db, clock, command):
     code, output = command("start", right, 51, 48)
     assert (code, "is live" in output) == (0, True)
     live = client.get(f"/api/games/{right}").json()
-    changed = {"status": "live", "picks_open": False, "away_score": 51, "home_score": 48}
-    assert live == {**before, **changed}
+    changed = {"status": "live", "picks_open": False, "revealed": True}
+    assert live == {**before, **changed, "away_score": 51, "home_score": 48}
     assert live["pick"]["result"] == "pending"
 
     assert command("finish", right, 112, 104)[0] == 0
@@ -280,7 +280,7 @@ def test_only_the_result_changes(client, db, clock, command):
         for name, old, new in zip(names, before[id_], row, strict=True)
         if old != new
     }
-    fields = ("status", "home_score", "away_score", "winner")
+    fields = ("status", "home_score", "away_score", "winner", "revealed")
     assert changed == {(game_id, field) for field in fields}
     assert (rows(db, Pick), rows(db, Forecast)) == others
 
