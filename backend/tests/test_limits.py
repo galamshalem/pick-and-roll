@@ -400,7 +400,7 @@ def test_many_logins_at_once(app, client, visit, monkeypatch):
         results = [answer.result() for answer in answers]
     assert sorted(statuses(results)) == [401] * 7 + [503] * 13
     assert slow.most == 2
-    assert line._line == []
+    assert (line.free, list(line._line)) == (2, [])
     # A 503 was no guess, so it isn't counted for the address.
     assert sum(len(tries) for tries in app.state.attempts._tries[auth.LOGIN_ADDRESS].values()) == 7
 

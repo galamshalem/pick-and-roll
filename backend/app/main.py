@@ -15,7 +15,7 @@ from app.database import create_tables, make_engine, make_session_factory, use_d
 from app.errors import add_error_handlers
 from app.espn import EspnClient
 from app.espn.saving import holds_sample_data
-from app.limits import Attempts
+from app.limits import Attempts, WaitingLine
 from app.refresh import BackupMaker, ForecastMaker, GameRefresher, TeamRefresher, stop_all
 from app.sample import load_sample
 from app.schemas import Health
@@ -67,14 +67,23 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     app.state.attempts = Attempts(app.state.clock, app.state.settings.registrations_per_hour)
     app.state.engine = make_engine(app.state.settings.database_path)
     app.state.session_factory = make_session_factory(app.state.engine)
+    # Those with a place always find a thread: the server has 40, and only a few others can hold one
+    # for long (15 visitors who wait for ESPN, 2 password checks, 1 picture, 1 health check).
+    # More places would be slower: Python runs one thread at a time, and switching costs time too.
+    app.state.database_line = WaitingLine(at_once=3, waiting=1000, seconds=20)
+    app.state.health_line = WaitingLine(at_once=1, waiting=100, seconds=3)  # Docker asks this
     add_error_handlers(app)
 
     api = APIRouter(prefix="/api")
 
     @api.get("/health")
-    def health(db: auth.Db) -> Health:
+    async def health() -> Health:
         # The mark in the database, because a sample file can also be opened without SAMPLE_DATA.
-        return Health(sample_data=holds_sample_data(db))
+        def read() -> Health:
+            with app.state.session_factory() as db:
+                return Health(sample_data=holds_sample_data(db))
+
+        return await app.state.health_line.run(read)
 
     api.include_router(auth.router)
     api.include_router(games.router)

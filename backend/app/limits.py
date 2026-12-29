@@ -9,9 +9,10 @@ import ipaddress
 import math
 import secrets
 import threading
-import time
+from collections import deque
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from concurrent.futures import Future
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Annotated
@@ -177,24 +178,48 @@ class WaitingLine:
     """First come, first served. Who waits uses no thread, and hears soon when it is too busy."""
 
     def __init__(self, at_once: int, waiting: int, seconds: float) -> None:
-        self.at_once = at_once
         self.waiting = waiting
         self.seconds = seconds
-        self._line: list[object] = []  # the first ones are being worked on
+        self.free = at_once
+        # These futures also work between event loops: the tests use one for each request.
+        self._line: deque[Future[None]] = deque()
+        self._lock = threading.Lock()  # held for a moment only
+
+    async def enter(self) -> None:
+        """Wait for a place. Whoever gets one must call `leave`."""
+        busy = ApiError(503, "backend_unavailable", "We're very busy. Try again in a moment.")
+        with self._lock:
+            if self.free:
+                self.free -= 1
+                return
+            if len(self._line) >= self.waiting:
+                raise busy
+            turn: Future[None] = Future()
+            self._line.append(turn)
+        try:
+            await asyncio.wait_for(asyncio.wrap_future(turn), self.seconds)
+        except BaseException as error:  # also when the request is cancelled
+            if not turn.cancel():  # our turn came at this very moment
+                self.leave()
+            with self._lock, suppress(ValueError):
+                self._line.remove(turn)
+            if isinstance(error, TimeoutError):
+                raise busy from None
+            raise
+
+    def leave(self) -> None:
+        with self._lock:
+            while self._line:
+                turn = self._line.popleft()
+                if turn.set_running_or_notify_cancel():  # from here on it can't be cancelled
+                    turn.set_result(None)
+                    return
+            self.free += 1
 
     async def run[Result](self, work: Callable[[], Result]) -> Result:
-        """Do the work in a thread. Hold no database connection while you wait for it."""
-        busy = ApiError(503, "backend_unavailable", "We're very busy. Try again in a moment.")
-        if len(self._line) >= self.at_once + self.waiting:
-            raise busy
-        ticket = object()
-        self._line.append(ticket)
+        """Do the work in a thread. Hold no place for the database while you wait for it."""
+        await self.enter()
         try:
-            give_up_at = time.monotonic() + self.seconds
-            while self._line.index(ticket) >= self.at_once:
-                if time.monotonic() > give_up_at:
-                    raise busy
-                await asyncio.sleep(0.01)
             return await run_in_threadpool(work)
         finally:
-            self._line.remove(ticket)
+            self.leave()

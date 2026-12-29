@@ -3,17 +3,21 @@
 import fcntl
 import logging
 import os
-from collections.abc import Generator, Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncGenerator, AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import Request
+from anyio import CancelScope
+from fastapi import Depends, Request
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import Connection, DateTime, Engine, create_engine, event, update
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.types import TypeDecorator
+
+from app.limits import WaitingLine
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +78,11 @@ def use_database(path: Path, alone: bool = False) -> Iterator[None]:
 
 def make_engine(path: Path) -> Engine:
     # Database errors are logged, and their parameters can hold an email address.
-    engine = create_engine(f"sqlite:///{path}", connect_args={"timeout": 10}, hide_parameters=True)
+    # Nobody waits for a connection, because that would hold a thread. The waiting line of the
+    # requests keeps their number low (see Place), and the background threads are few.
+    engine = create_engine(
+        f"sqlite:///{path}", connect_args={"timeout": 10}, hide_parameters=True, max_overflow=-1
+    )
 
     @event.listens_for(engine, "connect")
     def configure(connection: Any, _record: Any) -> None:
@@ -142,6 +150,57 @@ def lock_for_writing(db: Session) -> None:
         connection.exec_driver_sql("BEGIN IMMEDIATE")
 
 
-def get_db(request: Request) -> Generator[Session, None, None]:
-    with request.app.state.session_factory() as db:
-        yield db
+class Place:
+    """A request's place among those that may use the database.
+
+    A request keeps its connection between its steps, and each step needs a thread. If more requests
+    could start than there are threads, those that wait for a connection could take all threads, and
+    those that have one could never finish.
+    """
+
+    def __init__(self, line: WaitingLine) -> None:
+        self._line = line
+        self._held = False
+
+    async def take(self) -> None:
+        await self._line.enter()
+        self._held = True
+
+    def give_back(self) -> None:
+        if self._held:
+            self._held = False
+            self._line.leave()
+
+
+async def _close(db: Session) -> None:
+    with CancelScope(shield=True):  # also when the request is cancelled
+        await run_in_threadpool(db.close)
+
+
+async def get_db(request: Request) -> AsyncGenerator[Session, None]:
+    place = Place(request.app.state.database_line)
+    await place.take()
+    try:
+        db = request.app.state.session_factory(info={"place": place})
+        try:
+            yield db
+        finally:
+            await _close(db)
+    finally:
+        place.give_back()
+
+
+# "function": closed before the answer is sent, so a slow reader holds no place. What was saved is
+# saved by then, and nothing after it can turn the answer into a "too busy".
+Db = Annotated[Session, Depends(get_db, scope="function")]
+
+
+@asynccontextmanager
+async def without_database(db: Session) -> AsyncIterator[None]:
+    """Wait for something slow, while others use our place and connection. After it we wait for a
+    place again, and that can fail, so save nothing before. What was read stays readable."""
+    place: Place = db.info["place"]
+    await _close(db)
+    place.give_back()
+    yield
+    await place.take()  # not after an error: then the request is over

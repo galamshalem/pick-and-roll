@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.clock import Clock
-from app.database import get_db
+from app.database import Db, without_database
 from app.errors import ApiError, documented
 from app.limits import (
     CURRENT_PASSWORD,
@@ -37,8 +37,6 @@ hasher = PasswordHasher()
 hashing = WaitingLine(at_once=2, waiting=30, seconds=5)
 # Checked when no account has the address, so both failures take the same time.
 _UNKNOWN_USER_HASH = hasher.hash(secrets.token_urlsafe())
-
-Db = Annotated[Session, Depends(get_db)]
 
 
 def get_clock(request: Request) -> Clock:
@@ -115,9 +113,10 @@ async def register(
     request: Request,
     response: Response,
 ) -> UserRead:
-    with attempts.attempt((attempts.registration, address)) as attempt:
-        password_hash = await hashing.run(lambda: hasher.hash(registration.password))
-        attempt.counts = True  # also when the name is taken
+    async with without_database(db):
+        with attempts.attempt((attempts.registration, address)) as attempt:
+            password_hash = await hashing.run(lambda: hasher.hash(registration.password))
+            attempt.counts = True  # also when the name is taken
 
     def save() -> UserRead:
         user = _save_user(registration, password_hash, db, clock)
@@ -158,20 +157,20 @@ async def login(
 ) -> UserRead:
     email = credentials.email
 
-    def check() -> User | None:
-        user = db.scalar(select(User).where(User.email == email))
-        db.close()  # gives the connection back before the slow part
-        password_hash = user.password_hash if user else _UNKNOWN_USER_HASH
-        return user if _password_matches(password_hash, credentials.password) else None
+    user = await run_in_threadpool(db.scalar, select(User).where(User.email == email))
+    password_hash = user.password_hash if user else _UNKNOWN_USER_HASH
 
-    with attempts.attempt(
-        (LOGIN, f"{email} {address}"), (LOGIN_ADDRESS, address), (LOGIN_EMAIL, email)
-    ) as attempt:
-        user = await hashing.run(check)
-        if user is None:
-            attempt.counts = True
-            raise _wrong_login()
-        attempt.clears.add(LOGIN)
+    def check() -> bool:
+        return _password_matches(password_hash, credentials.password)
+
+    async with without_database(db):
+        with attempts.attempt(
+            (LOGIN, f"{email} {address}"), (LOGIN_ADDRESS, address), (LOGIN_EMAIL, email)
+        ) as attempt:
+            if not await hashing.run(check) or user is None:
+                attempt.counts = True
+                raise _wrong_login()
+            attempt.clears.add(LOGIN)
     await run_in_threadpool(_start_session, db, user, clock, request, response)
     return UserRead.model_validate(user)
 
@@ -195,18 +194,18 @@ async def change_password(
 ) -> None:
     # A 400 and not a 401, which would tell the frontend that the session ended.
     wrong = ApiError(400, "wrong_password", "Your current password is wrong.")
-    db.close()  # gives the connection back while we wait. What we read stays readable
 
     def check() -> str | None:
         if not _password_matches(user.password_hash, change.current_password):
             return None
         return hasher.hash(change.new_password)
 
-    with attempts.attempt((CURRENT_PASSWORD, str(user.id))) as attempt:
-        new_hash = await hashing.run(check)
-        if new_hash is None:
-            attempt.counts = True
-            raise wrong
+    async with without_database(db):
+        with attempts.attempt((CURRENT_PASSWORD, str(user.id))) as attempt:
+            new_hash = await hashing.run(check)
+            if new_hash is None:
+                attempt.counts = True
+                raise wrong
     if not await run_in_threadpool(_save_password, db, session, user, new_hash):
         raise wrong  # another request changed it after our check
 

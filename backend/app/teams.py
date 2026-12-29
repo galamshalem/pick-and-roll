@@ -4,7 +4,8 @@ from fastapi import APIRouter
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import CurrentUser, Db
+from app.auth import CurrentUser
+from app.database import Db
 from app.errors import ApiError, documented
 from app.espn.teams import AVERAGES, INJURIES
 from app.models import ImportRun, Injury, RosterPlayer, SeasonAverages, Team

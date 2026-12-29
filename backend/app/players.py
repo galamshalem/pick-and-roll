@@ -3,11 +3,13 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import CurrentUser, Db
-from app.careers import Careers
+from app.auth import CurrentUser
+from app.careers import Careers, SavedCareer
+from app.database import Db, without_database
 from app.errors import ApiError, documented
 from app.espn.teams import INJURIES
 from app.models import ImportRun, Injury, RosterPlayer, Team
@@ -35,13 +37,17 @@ def list_players(_user: CurrentUser, db: Db) -> list[PlayerSummary]:
 
 
 @router.get("/{player_id}", responses=documented(404))
-def get_player(
+async def get_player(
     player_id: str, _user: CurrentUser, db: Db, careers: Annotated[Careers, Depends(get_careers)]
 ) -> PlayerPage:
-    _on_a_roster(db, player_id)  # before asking ESPN
-    db.close()  # hold no connection while waiting
-    saved = careers.get(player_id)
+    await run_in_threadpool(_on_a_roster, db, player_id)  # before asking ESPN
+    async with without_database(db):
+        saved = await run_in_threadpool(careers.get, player_id)
     # Read after waiting, so a trade or an injury from just now shows.
+    return await run_in_threadpool(_page, db, player_id, saved)
+
+
+def _page(db: Session, player_id: str, saved: SavedCareer | None) -> PlayerPage:
     report_loaded = db.get(ImportRun, INJURIES) is not None
     player = _on_a_roster(db, player_id)
     return PlayerPage(

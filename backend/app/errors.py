@@ -5,6 +5,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
 
 from app.schemas import Error
@@ -51,6 +52,15 @@ def add_error_handlers(app: FastAPI) -> None:
         # FastAPI's default shape, without `input`: that would send a password back.
         detail = [{key: issue[key] for key in ("loc", "msg", "type")} for issue in error.errors()]
         return JSONResponse({"detail": detail}, 422)
+
+    @app.exception_handler(OperationalError)
+    async def database_error(request: Request, error: OperationalError) -> JSONResponse:
+        # Somebody else held the write lock for 10 seconds. Nothing of this request was saved.
+        if getattr(error.orig, "sqlite_errorname", "").startswith("SQLITE_BUSY"):
+            logger.warning("Gave up waiting to write to the database")
+            message = "We're very busy. Try again in a moment."
+            return JSONResponse(_body("backend_unavailable", message), 503)
+        return await unexpected(request, error)
 
     @app.exception_handler(Exception)
     async def unexpected(_request: Request, error: Exception) -> JSONResponse:

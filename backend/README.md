@@ -120,9 +120,27 @@ docker compose run --rm -T backend python -m app.restore - --yes < pick-and-roll
   over. Each limit remembers at most 10,000 names. When it is full, those with the fewest tries go first.
 - An IPv6 address counts for its whole /64, which is what one home gets.
 - **Passwords:** two are calculated at once (64 MB each), and 30 can wait, for at most 5 seconds. Others get a 503
-  `backend_unavailable` right away. Whoever waits holds no thread and no database connection.
+  `backend_unavailable` right away. Whoever waits holds no thread, no database connection and no place (see below).
 - **The address** is that of the connection, or the one Caddy reports if `TRUST_FORWARDED_FOR` is on. Started by hand,
   uvicorn itself also believes that header from this computer, unless it gets `--no-proxy-headers`.
+
+## Many requests at once
+
+A request keeps its database connection between its steps, and each step needs one of the server's 40 threads. With 80
+at once, all 40 threads waited for a connection, and the requests that had one got no thread to finish: after 30 seconds
+they failed with a 500. A larger pool only moves that number.
+
+- **Three requests** use the database at once (`database_line` in `app/main.py`), and the rest wait in line without a
+  thread or a connection. More places are slower, because Python runs one thread at a time: 150 pages at once took 3.6
+  seconds with 3 places and 12 with 8. Nobody waits for a connection any more, also not the background threads.
+- **Too busy:** after 20 seconds in line, or with 1,000 waiting, the answer is a 503 `backend_unavailable`. That comes
+  before the work starts or after a slow wait in which nothing is saved, so a refused pick is never saved. It is also the
+  answer when another program holds the write lock for 10 seconds.
+- **Slow things give their place back** with `async with without_database(db):` calculating a password, receiving and
+  decoding a picture (20 can wait for that), and waiting for ESPN on a player page. The place is also free before the
+  answer is sent, so a slow reader holds nothing. Use it for everything new that waits for something else.
+- **`/api/health`** has its own line, so Docker gets its answer when the app is busy.
+- A pick still counts from the moment it is saved: waiting in line past the tip-off is too late.
 
 ## Test
 

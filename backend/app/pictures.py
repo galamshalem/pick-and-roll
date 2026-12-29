@@ -1,17 +1,15 @@
 """Makes a small, clean picture from an uploaded file. The file itself is never kept."""
 
-import asyncio
 import logging
-import threading
 import warnings
 from io import BytesIO
 
 from fastapi import Request
-from fastapi.concurrency import run_in_threadpool
 from PIL import ExifTags, Image
 from starlette.requests import ClientDisconnect
 
 from app.errors import ApiError
+from app.limits import WaitingLine
 
 logger = logging.getLogger(__name__)
 
@@ -27,8 +25,9 @@ STRIP = 16
 Image.MAX_IMAGE_PIXELS = MOST_PIXELS // 2
 warnings.filterwarnings("ignore", category=Image.DecompressionBombWarning)
 
-# A large picture can take hundreds of MB while it is opened, so one at a time.
-_decoding = threading.Lock()
+# A large picture can take hundreds of MB while it is opened, so one at a time. Those that wait
+# hold up to 2 MB each.
+decoding = WaitingLine(at_once=1, waiting=20, seconds=20)
 
 
 def _too_large(what: str) -> ApiError:
@@ -41,7 +40,7 @@ def _bad_picture() -> ApiError:
 
 
 async def read_picture(request: Request) -> bytes:
-    """Make a picture from the body. Hold no database connection meanwhile."""
+    """Make a picture from the body. Hold no place for the database meanwhile."""
     data = bytearray()
     try:
         async for chunk in request.stream():
@@ -50,13 +49,7 @@ async def read_picture(request: Request) -> bytes:
                 raise _too_large("2 MB")
     except ClientDisconnect:
         raise _bad_picture() from None  # nobody reads this
-    # Waiting here, and not in a thread, leaves the threads to the other requests.
-    while not _decoding.acquire(blocking=False):
-        await asyncio.sleep(0.05)
-    try:
-        return await run_in_threadpool(make_picture, bytes(data))
-    finally:
-        _decoding.release()
+    return await decoding.run(lambda: make_picture(bytes(data)))
 
 
 def make_picture(data: bytes) -> bytes:

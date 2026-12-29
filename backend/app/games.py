@@ -9,9 +9,9 @@ from pydantic import BeforeValidator
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from app.auth import ClockDep, CurrentUser, Db
+from app.auth import ClockDep, CurrentUser
 from app.clock import eastern_date
-from app.database import lock_for_writing
+from app.database import Db, lock_for_writing
 from app.errors import ApiError, documented
 from app.models import Game, Pick, Team, User
 from app.records import Record, records_before

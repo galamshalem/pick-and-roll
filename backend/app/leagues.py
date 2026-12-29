@@ -12,7 +12,8 @@ from sqlalchemy import delete, exists, func, or_, select
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session, lazyload
 
-from app.auth import ClockDep, CurrentUser, Db
+from app.auth import ClockDep, CurrentUser
+from app.database import Db, without_database
 from app.errors import ApiError, documented
 from app.games import game_or_404
 from app.limits import LEAGUE_CODE, AttemptsDep
@@ -264,7 +265,6 @@ def get_picture(league: MyLeague, request: Request, db: Db) -> Response:
 def _manages(league_id: str, user: CurrentUser, db: Db) -> None:
     """Refuse others before reading what they send."""
     _managed_league(league_id, user, db)
-    db.close()  # gives the connection back, because an upload can be slow
 
 
 def _save_picture(db: Session, league_id: str, user: User, picture: bytes) -> LeagueRead:
@@ -288,7 +288,8 @@ def _save_picture(db: Session, league_id: str, user: User, picture: bytes) -> Le
     openapi_extra={"requestBody": PICTURE_BODY},
 )
 async def set_picture(league_id: str, request: Request, user: CurrentUser, db: Db) -> LeagueRead:
-    picture = await read_picture(request)
+    async with without_database(db):  # an upload can be slow
+        picture = await read_picture(request)
     return await run_in_threadpool(_save_picture, db, league_id, user, picture)
 
 

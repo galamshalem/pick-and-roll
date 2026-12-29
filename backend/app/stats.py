@@ -5,7 +5,8 @@ from collections.abc import Iterable
 
 from fastapi import APIRouter
 
-from app.auth import CurrentUser, Db
+from app.auth import CurrentUser
+from app.database import Db
 from app.errors import documented
 from app.games import picks_of
 from app.models import Pick, Team
