@@ -29,8 +29,14 @@ container below serves both from one origin.
 `Dockerfile` builds the pages and puts them in an image with [Caddy](https://caddyserver.com), which passes `/api` to a
 container named `backend` on port 8200. `docker compose up --build` in the folder above starts both. `Caddyfile` has the rules:
 
-- `SITE_ADDRESS` is what it answers to. The default `:8080` is plain HTTP on that port. A domain gets HTTPS by itself; then it
-  uses ports 80 and 443, and `/data` needs a volume, or it asks for new certificates at every start.
+- `SITE_ADDRESS` is what it answers to. The default `:8080` is plain HTTP on that port.
+- `../compose.online.yaml` is for a server: HTTPS on 443, and HTTP on 80 sends visitors there. The container itself listens on
+  8080 and 8443, because it isn't root. Caddy gets the certificate and renews it, and the volume `certificates` keeps it.
+- Over HTTPS, `Strict-Transport-Security` tells browsers to use only HTTPS for a day. Raise it in `Caddyfile` when all works.
+- To try HTTPS on your own computer, use a name that ends in `.localhost`, like `picks.localhost`. Then Caddy makes the certificate
+  itself and asks nobody. Browsers warn about it, which is right.
+- `X-Forwarded-For` is always the address that Caddy sees, whatever the visitor sends. The limits on guessing depend on it.
+- A request to `/api` can have at most 3 MB. Above that, Caddy answers 413 with the code `too_large`.
 - Files in `/assets/` are kept for a year, because their names change. Pages are checked every time. Unknown addresses
   get `index.html`, and unknown files in `/assets/` a 404.
 - While the backend is away, `/api` answers 503 with the code `backend_unavailable`, and the app says that it can't reach the server.

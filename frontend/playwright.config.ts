@@ -39,7 +39,12 @@ export default defineConfig({
       name: 'api',
       command: `uv run uvicorn app.main:app --host ${hostname} --port ${apiPort}`,
       cwd: BACKEND_DIR,
-      env: { SAMPLE_DATA: 'true', DATABASE_PATH: databasePath },
+      env: {
+        SAMPLE_DATA: 'true',
+        DATABASE_PATH: databasePath,
+        // Every test registers its own people, all from this computer.
+        TEST_REGISTRATIONS_PER_HOUR: '1000',
+      },
       url: `${API_URL}/api/health`,
       reuseExistingServer: false,
     },

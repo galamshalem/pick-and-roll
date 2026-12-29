@@ -1,0 +1,34 @@
+# Only for a server on the internet. It changes compose.yaml, so always give both files, in this order:
+#
+#   docker compose -f compose.yaml -f compose.online.yaml up --build -d
+#
+# or put these two lines in .env there, and the usual short commands work:
+#
+#   COMPOSE_FILE=compose.yaml:compose.online.yaml
+#   SITE_ADDRESS=picks.example.com
+#
+# SITE_ADDRESS is the name of the site: no https://, no port. The name must lead to this server (an A record,
+# and no AAAA record), and ports 80 and 443 must be open. Then Caddy gets a certificate and renews it by itself.
+
+services:
+  web:
+    environment:
+      # With https:// written here, no value can make the site plain HTTP.
+      SITE_ADDRESS: "https://${SITE_ADDRESS:?set it to the name of the site, like picks.example.com}"
+    # In place of 127.0.0.1:8210. Only IPv4: over IPv6 Docker can hide who the visitor is, and then everybody
+    # would share one limit on wrong passwords.
+    ports: !override
+      - "0.0.0.0:80:8080"
+      - "0.0.0.0:443:8443"
+    volumes:
+      # Keep it: Let's Encrypt gives only a few new certificates a week. `down -v` deletes it.
+      - certificates:/data
+
+  backend:
+    environment:
+      SAMPLE_DATA: "false"
+      # Browsers send the login only over HTTPS.
+      COOKIE_SECURE: "true"
+
+volumes:
+  certificates:

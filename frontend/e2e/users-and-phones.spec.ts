@@ -72,6 +72,26 @@ test('registers, logs out and logs in again by email, on a small phone', async (
   await expect(page.getByLabel('Email')).toBeFocused();
 });
 
+test('stops somebody who guesses a password, also when the next guess is right', async ({
+  page,
+}) => {
+  await signUp(page, 'guessed');
+  await page.getByRole('button', { name: 'Log out' }).click();
+  for (let guess = 1; guess <= 10; guess += 1) {
+    await logIn(page, emailOf('guessed'), `wrong-guess-${guess}`);
+    const answer = page.getByRole('alert');
+    await expect(answer).toHaveText('Wrong email or password.');
+    if (guess < 10) await expect(page.getByRole('button', { name: 'Log in' })).toBeEnabled();
+  }
+  await logIn(page, emailOf('guessed'));
+  await expect(page.getByRole('alert')).toHaveText('Too many attempts. Try again in 15 minutes.');
+  await expect(page.getByLabel('Email')).toHaveValue(emailOf('guessed'));
+  await expect(page.getByLabel('Password', { exact: true })).toHaveValue(PASSWORD);
+  await expect(page.getByRole('button', { name: 'Log in' })).toBeEnabled();
+  // Nobody else has to wait.
+  await signUp(page, 'not_guessed');
+});
+
 test('changes the password, which logs out the other browser', async ({ page, otherBrowser }) => {
   const email = emailOf('new_password');
   const newPassword = 'another-for-this-test';

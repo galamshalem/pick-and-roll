@@ -4,6 +4,14 @@
 	persist_config off
 	# Docker waits 10 seconds before it kills.
 	grace_period 5s
+	# The container isn't root, so it listens on high ports. compose.online.yaml leads 80 and 443 to them,
+	# and Caddy still sends visitors from HTTP to HTTPS without a port in the address.
+	http_port 8080
+	https_port 8443
+	# HTTP/3 would tell browsers to come to port 8443, which is closed.
+	servers {
+		protocols h1 h2
+	}
 }
 
 # For the health check of the container. It can't be reached from outside.
@@ -13,7 +21,7 @@ http://127.0.0.1:8081 {
 	respond 404
 }
 
-# ":8080" is plain HTTP on that port. A domain here gets HTTPS on 443.
+# ":8080" is plain HTTP on that port. compose.online.yaml puts the name of the site here, with HTTPS.
 # There is no access log, so no addresses of visitors and no cookies are written anywhere.
 {$SITE_ADDRESS::8080} {
 	encode zstd gzip
@@ -21,6 +29,10 @@ http://127.0.0.1:8081 {
 		X-Content-Type-Options nosniff
 		Referrer-Policy same-origin
 	}
+	# Browsers then use only HTTPS for this site, for one day after each visit. When HTTPS has worked for a few
+	# weeks, raise it to a year: 31536000. Nobody can go back to HTTP before that time is over.
+	@https protocol https
+	header @https Strict-Transport-Security "max-age=86400"
 
 	handle /healthz {
 		header Cache-Control no-store
@@ -29,11 +41,20 @@ http://127.0.0.1:8081 {
 
 	@api path /api /api/*
 	handle @api {
+		# A league picture has at most 2 MB, and the backend says so itself. This stops what is far larger.
+		request_body {
+			max_size 3MB
+		}
 		# The page policy would break /api/docs, which loads its code from another site.
 		header Content-Security-Policy "frame-ancestors 'none'"
 		# The path stays as it is. The name is looked up for every new connection, so a new
 		# container is found, and Caddy starts without one.
+		# X-Forwarded-For is the address of the visitor. What the visitor writes there is thrown away: that is
+		# Caddy's default, as long as there are no trusted_proxies. The limits on guessing depend on it.
 		reverse_proxy backend:8200 {
+			# Two other ways to write an address, which Caddy would pass on as they are.
+			header_up -X-Real-IP
+			header_up -Forwarded
 			transport http {
 				dial_timeout 3s
 				# A player's career can take a while, because the backend asks ESPN first.
@@ -62,6 +83,12 @@ http://127.0.0.1:8081 {
 	}
 
 	root /srv
+
+	handle_errors 413 {
+		header Cache-Control no-store
+		header Content-Type application/json
+		respond `{"code":"too_large","message":"That is too large to send."}` 413
+	}
 
 	# The backend is away or too slow. Its own errors pass through unchanged.
 	handle_errors 502 503 504 {

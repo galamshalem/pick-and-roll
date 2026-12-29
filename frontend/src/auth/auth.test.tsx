@@ -36,6 +36,44 @@ it('shows a wrong password as a message and keeps what was typed', async () => {
   expect(screen.getByLabelText('Email')).toHaveValue('nobody@example.com');
 });
 
+it('says how long to wait after too many wrong passwords, and works again after that', async () => {
+  const body = { email: DEMO_USER.email, password: 'not-the-one' };
+  for (let n = 0; n < 10; n += 1) server.send({ method: 'POST', url: '/auth/login', body });
+  const { user } = openApp('/login');
+  const email = await screen.findByLabelText('Email');
+  const password = screen.getByLabelText('Password');
+  const button = screen.getByRole('button', { name: 'Log in' });
+  await user.type(email, DEMO_USER.email);
+  await user.type(password, DEMO_USER.password);
+  await user.click(button);
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Too many attempts. Try again in 15 minutes.',
+  );
+  expect(email).toHaveValue(DEMO_USER.email);
+  expect(password).toHaveValue(DEMO_USER.password);
+  expect(button).toBeEnabled();
+
+  await passTime(15 * 60_000);
+  await user.click(button);
+  expect(await screen.findByRole('heading', { name: 'Vote' })).toBeInTheDocument();
+});
+
+it('says the same when too many accounts were made', async () => {
+  for (let n = 0; n < 30; n += 1) server.signUp(`player_${n}`);
+  server.send({ method: 'POST', url: '/auth/logout' });
+  const { user } = openApp('/register');
+  await user.type(await screen.findByLabelText('Email'), 'late@example.com');
+  await user.type(screen.getByLabelText('Username'), 'late');
+  await user.type(screen.getByLabelText('Password'), 'long-enough');
+  const button = screen.getByRole('button', { name: 'Create account' });
+  await user.click(button);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Try again in 60 minutes.');
+  expect(screen.getByLabelText('Email')).toHaveValue('late@example.com');
+  expect(screen.getByLabelText('Username')).toHaveValue('late');
+  expect(screen.getByLabelText('Password')).toHaveValue('long-enough');
+  expect(button).toBeEnabled();
+});
+
 it('checks the contract rules before sending anything', async () => {
   const { user } = openApp('/register');
   const email = await screen.findByLabelText('Email');

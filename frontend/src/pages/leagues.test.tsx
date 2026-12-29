@@ -214,6 +214,18 @@ describe('joining a league', () => {
     expect(location()).toBe('/leagues');
   });
 
+  it('says how long to wait after too many wrong codes, and keeps the code', async () => {
+    const body = { invite_code: 'WRQNGCDE' };
+    for (let n = 0; n < 20; n += 1) server.send({ method: 'POST', url: '/leagues/join', body });
+    await join('FRDAYHPS');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Try again in 60 minutes.');
+    expect(codeBox()).toHaveValue('FRDAYHPS');
+    expect(screen.getByRole('button', { name: 'Join league' })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    );
+  });
+
   it('wants a code before it asks the server', async () => {
     const { user } = await openForm('Join a league');
     await user.click(screen.getByRole('button', { name: 'Join league' }));

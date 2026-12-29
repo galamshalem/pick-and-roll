@@ -140,6 +140,25 @@ export function createMockApi(now: () => number = Date.now): MockApi {
   const accounts = new Map<string, Account>();
   const sessions = new Map<string, Account>();
   let botCase: BotCase = 'ahead';
+  /** When something was tried that can be guessed, by what it is counted for. */
+  const attempts = new Map<string, number[]>();
+
+  /** Refuses when there were too many. `count` adds one. */
+  function limit(name: string, most: number, minutes: number) {
+    const recent = (attempts.get(name) ?? []).filter((time) => time > now() - minutes * MINUTE);
+    const wait = Math.ceil(((recent.at(-most) ?? 0) + minutes * MINUTE - now()) / MINUTE);
+    return {
+      refusal:
+        recent.length < most
+          ? null
+          : failure(
+              429,
+              'too_many_attempts',
+              `Too many attempts. Try again in ${wait} ${wait === 1 ? 'minute' : 'minutes'}.`,
+            ),
+      count: () => attempts.set(name, [...recent, now()]),
+    };
+  }
 
   const demo = addAccount({ ...DEMO_USER, username: 'demo' }, now() - 90 * 24 * HOUR);
   for (const game of games) {
@@ -307,8 +326,13 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       const code = text.toUpperCase().replace(/[\s-]/g, '');
       const full = () => failure(409, 'league_full', 'This league is full.');
       if (code === FULL_CODE) return full();
+      const wrongCodes = limit(`code ${account.user.id}`, 20, 60);
+      if (wrongCodes.refusal) return wrongCodes.refusal;
       const league = leagues.find(({ invite_code }) => invite_code === code);
-      if (!league) return failure(404, 'not_found', 'No league has that code.');
+      if (!league) {
+        wrongCodes.count();
+        return failure(404, 'not_found', 'No league has that code.');
+      }
       if (!league.members.includes(account)) {
         if (league.members.length >= MOST_PEOPLE) return full();
         if (mine.length >= MOST_LEAGUES) return tooMany();
@@ -503,6 +527,9 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     if (route === 'POST /auth/register') {
       const input = credentials(body, true);
       if ('status' in input) return input;
+      const accountsMade = limit('register', 30, 60);
+      if (accountsMade.refusal) return accountsMade.refusal;
+      accountsMade.count();
       if (accounts.has(input.email)) {
         return failure(409, 'email_taken', 'That email address already has an account.');
       }
@@ -515,8 +542,12 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     if (route === 'POST /auth/login') {
       const input = credentials(body, false);
       if ('status' in input) return input;
+      // The same for an email address without an account.
+      const wrongPasswords = limit(`login ${input.email}`, 10, 15);
+      if (wrongPasswords.refusal) return wrongPasswords.refusal;
       const account = accounts.get(input.email);
       if (!account || account.password !== input.password) {
+        wrongPasswords.count();
         return failure(401, 'invalid_credentials', 'Wrong email or password.');
       }
       return startSession(account, 200);
@@ -541,7 +572,10 @@ export function createMockApi(now: () => number = Date.now): MockApi {
         detail.push(issue('new_password', 'String should have between 8 and 128 characters'));
       }
       if (detail.length > 0) return { status: 422, body: { detail } };
+      const wrongPasswords = limit(`password ${account.user.id}`, 10, 15);
+      if (wrongPasswords.refusal) return wrongPasswords.refusal;
       if (current !== account.password) {
+        wrongPasswords.count();
         return failure(400, 'wrong_password', 'That is not your current password.');
       }
       account.password = next as string;

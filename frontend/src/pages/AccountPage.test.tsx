@@ -113,6 +113,20 @@ it('shows a wrong current password at its field, without logging out', async () 
   expect(screen.queryByText(/Password changed/)).not.toBeInTheDocument();
 });
 
+it('says how long to wait after too many wrong passwords, and keeps what was typed', async () => {
+  const { user, current, next, change } = await openAccount();
+  const body = { current_password: 'not-the-one', new_password: NEW_PASSWORD };
+  for (let n = 0; n < 10; n += 1) server.send({ method: 'POST', url: '/auth/password', body });
+  await user.type(current, DEMO_USER.password);
+  await user.type(next, NEW_PASSWORD);
+  await user.click(change);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Try again in 15 minutes.');
+  expect(current).toHaveValue(DEMO_USER.password);
+  expect(next).toHaveValue(NEW_PASSWORD);
+  expect(change).toHaveAttribute('aria-disabled', 'false');
+  expect(location()).toBe('/account');
+});
+
 it('checks the rules before sending anything', async () => {
   const { user, current, next, change } = await openAccount();
   expect(next).toHaveAccessibleDescription('At least 8 characters.');

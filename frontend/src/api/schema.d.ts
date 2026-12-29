@@ -863,6 +863,17 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description Code is `too_many_attempts`. The message says how long to wait. It says nothing about whether an account or a league exists */
+        TooManyAttempts: {
+            headers: {
+                /** @description Seconds until it can work again */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description The request failed validation */
         Invalid: {
             headers: {
@@ -940,6 +951,7 @@ export interface operations {
             201: components["responses"]["LoggedIn"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
+            429: components["responses"]["TooManyAttempts"];
         };
     };
     login: {
@@ -954,6 +966,7 @@ export interface operations {
             200: components["responses"]["LoggedIn"];
             401: components["responses"]["Unauthorized"];
             422: components["responses"]["Invalid"];
+            429: components["responses"]["TooManyAttempts"];
         };
     };
     logout: {
@@ -1030,6 +1043,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             422: components["responses"]["Invalid"];
+            429: components["responses"]["TooManyAttempts"];
         };
     };
     listGames: {
@@ -1366,6 +1380,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["Invalid"];
+            429: components["responses"]["TooManyAttempts"];
         };
     };
     deleteLeague: {
