@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { DEMO_USER, type MockResponse } from '../../mock/api';
 import type { Game } from '../api/types';
 import {
+  BUSY,
   backLinks,
   findCard,
   goBack,
@@ -275,6 +276,36 @@ describe('locking a pick', () => {
     await user.click(card.getByRole('button', { name: /Lock in/ }));
     expect(await card.findByText('You locked in Los Angeles Lakers')).toBeInTheDocument();
     expect(card.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says that the server was too busy for the pick, and lets it be tried again', async () => {
+    const { user } = openApp('/games/t-scheduled');
+    const card = await findCard(LAKERS_WARRIORS);
+    await user.click(card.getByRole('radio', { name: /Lakers/ }));
+    server.intercept = (name) => (name.endsWith('/pick') ? BUSY : undefined);
+    const before = server.count('GET /games/t-scheduled');
+    await user.click(card.getByRole('button', { name: /Lock in/ }));
+    expect(await card.findByRole('alert')).toHaveTextContent(
+      "Your pick wasn't saved. We're very busy. Try again in a moment.",
+    );
+    expect(server.count('GET /games/t-scheduled')).toBe(before + 1);
+
+    server.intercept = null;
+    await user.click(card.getByRole('button', { name: /Lock in/ }));
+    expect(await card.findByText('You locked in Los Angeles Lakers')).toBeInTheDocument();
+  });
+
+  it('does not blame the connection when the server is too busy for the game as well', async () => {
+    const { user } = openApp('/games/t-scheduled');
+    const card = await findCard(LAKERS_WARRIORS);
+    await user.click(card.getByRole('radio', { name: /Lakers/ }));
+    server.intercept = () => BUSY;
+    await user.click(card.getByRole('button', { name: /Lock in/ }));
+    const alert = await card.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      "We're very busy. Try again in a moment. We don't know if your pick was saved, so check the game before you go on.",
+    );
+    expect(card.getByRole('button', { name: 'Check the game' })).toBeEnabled();
   });
 
   it('says it is unsure when the server stays away, and can check again', async () => {

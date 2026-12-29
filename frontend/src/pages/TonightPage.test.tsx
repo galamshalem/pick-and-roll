@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import type { MockResponse } from '../../mock/api';
 import type { GameDay } from '../api/types';
 import {
+  BUSY,
   findBox,
   goBack,
   location,
@@ -210,6 +211,24 @@ describe('refreshing', () => {
     await passTime(2.5 * 60_000);
     expect(soon).toHaveTextContent('Due to start');
     expect(screen.getByText(/These games may be out of date/)).toBeInTheDocument();
+  });
+
+  it('says that the server is busy, keeps the games and the login, and goes on refreshing', async () => {
+    openApp('/');
+    const soon = await findBox('Dallas Mavericks', 'Oklahoma City Thunder');
+    server.intercept = () => BUSY;
+    await passTime(2.5 * 60_000);
+    expect(soon).toHaveTextContent('Due to start');
+    expect(
+      screen.getByText(
+        /^These games may be out of date\. We're very busy\. Try again in a moment\.$/,
+      ),
+    ).toBeInTheDocument();
+    expect(location()).toBe('/');
+    server.intercept = null;
+    await passTime(60_000);
+    expect(soon).toHaveTextContent('Live');
+    expect(screen.queryByText(/out of date/)).not.toBeInTheDocument();
   });
 
   it('stops while the tab is hidden and catches up when it is shown', async () => {

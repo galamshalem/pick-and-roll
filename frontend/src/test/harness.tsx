@@ -9,6 +9,12 @@ import type { Game } from '../api/types';
 export const NOW = new Date('2026-12-25T01:00:00Z');
 export const TODAY = '2026-12-24';
 
+/** What the backend says when too many people use it at once. */
+export const BUSY: MockResponse = {
+  status: 503,
+  body: { code: 'backend_unavailable', message: "We're very busy. Try again in a moment." },
+};
+
 type Answer = MockResponse | 'offline' | 'html' | Promise<MockResponse>;
 
 /** Runs the app against the mock API. `intercept` lets a test replace some answers. */

@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { DEMO_USER } from '../../mock/api';
-import { location, openApp, passTime, startServer, type TestServer } from '../test/harness';
+import { BUSY, location, openApp, passTime, startServer, type TestServer } from '../test/harness';
 
 let server: TestServer;
 beforeEach(() => {
@@ -34,6 +34,22 @@ it('shows a wrong password as a message and keeps what was typed', async () => {
   await user.click(screen.getByRole('button', { name: 'Log in' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Wrong email or password.');
   expect(screen.getByLabelText('Email')).toHaveValue('nobody@example.com');
+});
+
+it('says that the server is busy, keeps what was typed and works on the next try', async () => {
+  const { user } = openApp('/login');
+  await user.type(await screen.findByLabelText('Email'), DEMO_USER.email);
+  await user.type(screen.getByLabelText('Password'), DEMO_USER.password);
+  server.intercept = (name) => (name === 'POST /auth/login' ? BUSY : undefined);
+  const button = screen.getByRole('button', { name: 'Log in' });
+  await user.click(button);
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    /^We're very busy\. Try again in a moment\.$/,
+  );
+  expect(screen.getByLabelText('Email')).toHaveValue(DEMO_USER.email);
+  server.intercept = null;
+  await user.click(button);
+  expect(await screen.findByRole('heading', { name: 'Vote' })).toBeInTheDocument();
 });
 
 it('says how long to wait after too many wrong passwords, and works again after that', async () => {

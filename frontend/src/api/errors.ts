@@ -28,11 +28,14 @@ export class SessionExpiredError extends Error {
   }
 }
 
-/** The request never got an answer from the backend. */
+/**
+ * The request never got a real answer from the backend. `reason` is what the server said about that, if
+ * it said anything: that it is busy, or that the backend is away.
+ */
 export class NetworkError extends Error {
   readonly name = 'NetworkError';
-  constructor() {
-    super("Can't reach the server. Check your connection and try again.");
+  constructor(readonly reason: string | null = null) {
+    super(reason ?? "Can't reach the server. Check your connection and try again.");
   }
 }
 
@@ -44,12 +47,12 @@ export class ServerError extends Error {
   }
 }
 
-/** Said by the web server (see ../../Caddyfile) when the backend is away. */
+/** Said by the web server (see ../../Caddyfile) when the backend is away, and by the backend when it is busy. */
 const BACKEND_UNAVAILABLE = 'backend_unavailable';
 
 export function errorFromBody(status: number, body: unknown): Error {
   if (status === 503 && isRecord(body) && body.code === BACKEND_UNAVAILABLE) {
-    return new NetworkError();
+    return new NetworkError(typeof body.message === 'string' && body.message ? body.message : null);
   }
   if (status < 500 && isRecord(body)) {
     if (status === 422 && Array.isArray(body.detail)) {

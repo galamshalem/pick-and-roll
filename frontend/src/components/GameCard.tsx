@@ -80,7 +80,7 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
       focusResult.current = isRefused;
       setProblem(
         lostAnswer
-          ? "We lost the connection, so we don't know if your pick was saved. Check the game before you go on."
+          ? explainLost(error)
           : `${explain(error)} We couldn't load the latest version of this game.`,
       );
       setOutdated(true);
@@ -154,6 +154,13 @@ export function GameCard({ game, now, choice, onChoose, onGame }: Props) {
       )}
     </article>
   );
+}
+
+function explainLost(error: unknown): string {
+  if (error instanceof NetworkError && error.reason) {
+    return `${error.reason} We don't know if your pick was saved, so check the game before you go on.`;
+  }
+  return "We lost the connection, so we don't know if your pick was saved. Check the game before you go on.";
 }
 
 function explain(error: unknown): string {

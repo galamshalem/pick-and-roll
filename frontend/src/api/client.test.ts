@@ -9,6 +9,7 @@ import {
   SessionExpiredError,
   ValidationError,
 } from './errors';
+import { BUSY } from '../test/harness';
 
 function answer(status: number, body: unknown) {
   const fetch = vi.fn((..._args: [string, RequestInit]) =>
@@ -83,16 +84,24 @@ it.each([
   expect(describeError(error)).not.toContain('secret');
 });
 
-it('says that the server is out of reach when the web server says so', async () => {
-  answer(503, { code: 'backend_unavailable', message: 'other words' });
+it('says that the backend is busy when it says so, and still counts it as a lost answer', async () => {
+  answer(BUSY.status, BUSY.body);
   const error = await getGame('1').catch((e: unknown) => e);
   expect(error).toBeInstanceOf(NetworkError);
-  expect(describeError(error)).toMatch(/^Can't reach the server\./);
+  expect(describeError(error)).toBe("We're very busy. Try again in a moment.");
 });
 
-it('knows the code that the web server sends', () => {
+it('says that the server is out of reach when the web server says so', () => {
   const body = /respond `(.+)` 503/.exec(caddyfile)?.[1];
-  expect(errorFromBody(503, JSON.parse(body!))).toBeInstanceOf(NetworkError);
+  const error = errorFromBody(503, JSON.parse(body!));
+  expect(error).toBeInstanceOf(NetworkError);
+  expect(describeError(error)).toBe("Can't reach the server. Try again in a moment.");
+});
+
+it.each([undefined, '', { secret: 1 }])('needs a message that is text: %o', (message) => {
+  const error = errorFromBody(503, { code: 'backend_unavailable', message });
+  expect(error).toBeInstanceOf(NetworkError);
+  expect(describeError(error)).toMatch(/^Can't reach the server\. Check your connection/);
 });
 
 it('reports a request that got no answer', async () => {
