@@ -40,6 +40,10 @@ address, so nothing has to be registered. With the address 20.1.2.3 the site wou
 3. Open ports: 80 and 443 for everybody, 22 only for the owner's address.
 4. A spending alert, so that a surprise is noticed.
 
+## Before it goes online
+
+A limit on open requests for each address. Without it, one person with over 1,000 open requests can keep everybody else out (step 4.12 in `docs/spiral.md`).
+
 ## Then
 
 1. Install Docker, add 1 GB of swap, and turn on automatic security updates.

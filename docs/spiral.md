@@ -791,4 +791,23 @@ A copy of the owner's real database was upgraded: only the new column was added,
 |---|---|
 | A text said that the tip-off had passed, minutes before the new one | The text is now true in both cases |
 | If the app was off over the old tip-off, it can't know whether anybody saw the answers | It closes the game. That can be wrong for a game postponed in time, but never unfair |
-| About 80 requests in the same instant make half of them fail after 30 seconds. This is older than step 4.11 | Not fixed yet. A few friends don't reach it; a whole class opening the app together might |
+| About 80 requests in the same instant make half of them fail after 30 seconds. This is older than step 4.11 | Fixed in step 4.12 |
+
+**4.12 Many people at the same moment (2026-12-29).** With 80 requests at once, half failed after 30 seconds. Each request kept its database connection between
+its steps, and the threads needed to finish them were all waiting for a connection. More connections only moved the limit, so now three requests use the
+database at once and the others wait in line, without holding anything. Slow work, like checking a password, gives its place to others.
+
+| At the same instant | Before | After |
+|---|---|---|
+| 80 pages | 40 failed, 36 s | all answered, 1.9 s |
+| 300 pages and picks, during an import | 40 failed, 260 without an answer after 60 s | all answered, 10.4 s |
+| 300 pages, packaged app with 1 processor and 512 MB | not measured | all answered, 1.6 s, 137 MB |
+
+The reviewer hung up in the middle of 1,000 requests, and every place in the line came back. No pick was saved that the backend had refused.
+
+| We learned | Change |
+|---|---|
+| Three at once are faster than eight, because Python runs one thread at a time | The number is 3, from measuring |
+| A busy app told people to check their connection | It now says that it is busy |
+| Under hundreds of requests that never stop, a new account can be saved after the person was told that the server didn't answer | Accepted: it needs about 650 open requests. Trying again says that the address already has an account |
+| One person with over 1,000 open requests can keep others out | Accepted while the app runs on one computer. Before it goes online: a limit for each address |

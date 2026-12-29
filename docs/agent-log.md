@@ -416,3 +416,10 @@ Both worked at the same time from the contract.
 - **reviewer, second time:** the fix holds. Found a wrong text and an old rule in a README, both sent back and corrected, and an overload problem that
   its first review had missed.
 - **main agent:** read the backend changes, ran every check, upgraded a copy of the real data, and repeated the overload (80 at once: 40 failed).
+
+## Turn 4, step 4.12: many people at the same moment (2026-12-29)
+
+- **backend-dev:** proved the cause first, then the waiting line, with 13 new tests that don't depend on timing.
+- **frontend-dev:** the message for a busy app.
+- **reviewer:** the fix holds. It found the wrong message, and two limits under much heavier load that are written down in `docs/spiral.md`.
+- **main agent:** repeated the problem, read the change, and tried the packaged app with the limits of a small server.
