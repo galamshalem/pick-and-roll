@@ -761,3 +761,5 @@ all 16 tables were the same, except for the logins, which are left out on purpos
 
 **4.10 The server is prepared, not created (2026-12-29).** The app was built for a server's processor (amd64) and tried; until now it had only run on
 an Apple computer. Sizes and prices are compared in `docs/server.md`. The smallest one is enough, but can't build the app itself, so it gets finished images.
+The owner chose a free automatic name from sslip.io, which has the server's address in it. We expected that a certificate might often be refused, because all its
+users share one limit; the service says that limit was raised to 250,000, so it is unlikely. The reasons and the second choice are in `docs/server.md`.

@@ -21,18 +21,29 @@ Nothing here has been created yet (2026-12-29). Prices are from Azure's public p
 Both images were built for amd64 and run on an emulated processor: register, pick, league, picture, backup and a clean stop all worked. Together they are
 a download of about 98 MB.
 
+## The name
+
+**Chosen by the owner: a free automatic name from [sslip.io](https://sslip.io).** Any name that ends in an address followed by `.sslip.io` leads to that
+address, so nothing has to be registered. With the address 20.1.2.3 the site would be `https://pick-and-roll.20-1-2-3.sslip.io`.
+
+- **The certificate:** Let's Encrypt counts new certificates for everybody who uses sslip.io together. The service says its limit was raised from 50
+  to 250,000 a week, so a refusal is unlikely but possible. Then the same name ending in `.nip.io` is tried, from the same service.
+- **The name depends on the address.** If the address is deleted, the name is lost, so the address is fixed and is kept with the server.
+- **It depends on a free service.** If that is down, new visitors don't find the site.
+- **Another name later** is one line in `.env` (`SITE_ADDRESS`) and a restart. Links that were shared stop working and everybody logs in again;
+  accounts and picks stay.
+
 ## What will be created
 
 1. One Ubuntu 24.04 LTS server, B2ats v2, x64, standard SSD, with login by SSH key and no password.
 2. One fixed IPv4 address, and **no IPv6**: see `compose.online.yaml`.
 3. Open ports: 80 and 443 for everybody, 22 only for the owner's address.
-4. A name with an `A` record that leads to the address.
-5. A spending alert, so that a surprise is noticed.
+4. A spending alert, so that a surprise is noticed.
 
 ## Then
 
 1. Install Docker, add 1 GB of swap, and turn on automatic security updates.
-2. Send the two images, `compose.yaml`, `compose.online.yaml` and an `.env` with `SITE_ADDRESS`, and start.
+2. Send the two images, `compose.yaml`, `compose.online.yaml` and an `.env` with `SITE_ADDRESS` (the name with the real address in it), and start.
 3. Check on the real server: the certificate; that two visitors get two addresses, because the limits on guessing depend on it; many visitors at once; a restart
    of the whole server; a real phone.
 4. Make a backup there, copy it to the owner's computer with `scripts/copy-backup.sh`, and restore it on another computer.
