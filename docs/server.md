@@ -42,7 +42,7 @@ address, so nothing has to be registered. With the address 20.1.2.3 the site wou
 
 ## Before it goes online
 
-A limit on open requests for each address. Without it, one person with over 1,000 open requests can keep everybody else out (step 4.12 in `docs/spiral.md`).
+Done in step 4.14: one address can have 100 requests open, so one person can't keep everybody else out. Ten or more addresses together still can; that is accepted.
 
 ## Then
 

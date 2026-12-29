@@ -431,3 +431,11 @@ Both worked at the same time from the contract.
 - **reviewer, now with two halves:** read the code and used the app as a creator, a member, an outsider, on a phone, with the keyboard, and at night in Israel. All
   wishes work; five small problems, four of them fixed.
 - **main agent:** the reviewer's new role, the contract, all checks, and the README pictures with made-up players.
+
+## Turn 4, step 4.14: a team's games, ties, and a wrong "Out" (2026-12-29)
+
+- **main agent:** found the reason for the wrong "Out" in ESPN's answer, read the NBA's rules, and wrote the contract. Compared all 30 places with ESPN's seeds.
+- **backend-dev:** the injury rule, the tie-breaks in a module of their own, a team's games with the later months, and 100 open requests for each address.
+- **frontend-dev:** the search on the Vote page and the page of a team's games.
+- **reviewer:** wrote its own version of the tie-breaks and compared 14,417 random seasons: no differences. Tried to get around the limit and the hidden bot pick
+  without success. Found three small problems in the search: "la" didn't show the Lakers, and two about the keyboard. All fixed by frontend-dev.

@@ -829,3 +829,20 @@ statistics are updated: averages and rosters every 6 hours.)
 | If one month is missing between two others, its days say "no games" | Accepted: only until that month is loaded, a matter of minutes or hours |
 
 Our tests had found none of the first four.
+
+**4.14 A team's games, real ties, and a wrong "Out" (2026-12-29).** The owner saw a player marked "Out" who had been announced as back for that night, and asked
+for a team search on the Vote page and for the NBA's own tie-break rules. The lecturer answered that the app must be reachable online, so the limit on open
+requests for each address, planned in step 4.12, was built as well.
+
+- **"Out" was only half of what ESPN said.** Its main status stays "Out" after a missed game, while its details say "game-time decision" with a return date. Nine
+  players had both that evening. They are now "questionable" when that date is not after their team's next game.
+- **Ties follow the rules on nba.com.** They are written for the end of a season, so we had to choose some things ourselves: a percentage is used only when every tied team
+  has such a game, and teams that the rules can't separate share a place, where the NBA draws lots.
+- **A team's whole regular season** is imported now, not only the coming month. A coming day after the last known game says "no information", because the
+  playoffs are not scheduled yet.
+
+| Checked against the real world | Result |
+|---|---|
+| Places of all 30 teams, next to ESPN's official seeds on the same evening | All the same, with two ties among them |
+| The nine players, after the next injury import | The one the owner saw is "questionable" on his team's page. For all nine the return date is the day of the next game |
+| One team's schedule | 82 games, 21 October to 11 April |
