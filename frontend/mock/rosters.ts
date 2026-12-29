@@ -37,7 +37,7 @@ export function rosterOf(abbreviation: string, now: number): Roster {
 }
 
 /** A drawn figure in the size of a real photo. Real portraits don't belong to invented players. */
-function portrait(n: number): string {
+export function portrait(n: number): string {
   const skin = ['#8d5524', '#c68642', '#e0ac69', '#5c3a21'][n % 4];
   const shirt = ['#1d428a', '#a8261c', '#0f4c3f', '#5a2d81', '#333f48'][n % 5];
   const svg =

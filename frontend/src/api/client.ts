@@ -20,6 +20,8 @@ import type {
   TeamSchedule,
   TeamStanding,
   TeamSummary,
+  Trade,
+  TradeNews,
   User,
 } from './types';
 
@@ -40,10 +42,29 @@ interface Options {
   signal?: AbortSignal;
   /** Needs no session: a 401 means wrong details, not an ended session. */
   isPublic?: boolean;
+  /** In the background: it doesn't count as sending, and an ended session is left to the page's requests. */
+  isQuiet?: boolean;
+}
+
+let sending = 0;
+
+/** Whether a change is on its way to the server. */
+export function isSending(): boolean {
+  return sending > 0;
 }
 
 async function request<T>(path: string, options: Options = {}): Promise<T> {
-  const { method = 'GET', body, signal, isPublic = false } = options;
+  const counts = (options.method ?? 'GET') !== 'GET' && !options.isQuiet;
+  if (counts) sending += 1;
+  try {
+    return await ask<T>(path, options);
+  } finally {
+    if (counts) sending -= 1;
+  }
+}
+
+async function ask<T>(path: string, options: Options): Promise<T> {
+  const { method = 'GET', body, signal, isPublic = false, isQuiet = false } = options;
 
   const isFile = body instanceof Blob;
 
@@ -53,6 +74,8 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
     response = await fetch(`/api${path}`, {
       method,
       signal,
+      // A window that is closed right before the tab is still closed.
+      keepalive: isQuiet && method !== 'GET',
       credentials: 'same-origin',
       headers: {
         Accept: 'application/json',
@@ -67,7 +90,7 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
   }
 
   if (response.status === 401 && !isPublic) {
-    onSessionExpired();
+    if (!isQuiet) onSessionExpired();
     throw new SessionExpiredError();
   }
   if (response.status === 204) return undefined as T;
@@ -133,6 +156,17 @@ export function getTeam(teamId: string, signal?: AbortSignal): Promise<TeamPage>
 /** Every game of the newest season, by tip-off. */
 export function listTeamGames(teamId: string, signal?: AbortSignal): Promise<TeamSchedule> {
   return request(`/teams/${encodeURIComponent(teamId)}/games`, { signal });
+}
+
+/** Trades I haven't closed yet, newest first. */
+export function getTradeNews(signal?: AbortSignal): Promise<TradeNews> {
+  return request('/trades/news', { signal, isQuiet: true });
+}
+
+/** They come back only when another player joins them, on any device. */
+export function closeTradeNews(shown: Trade[]): Promise<void> {
+  const body = { trades: shown.map(({ id, version }) => ({ id, version })) };
+  return request('/trades/news/close', { method: 'POST', body, isQuiet: true });
 }
 
 /** Everybody on a current roster, by name. */

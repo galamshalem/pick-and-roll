@@ -249,6 +249,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trades/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The trades I have not closed yet, newest first
+         * @description Trades of the last 7 days, found by comparing the teams' rosters. A trade is listed only when the rosters of all its teams were read again after the first move was found, so it is not shown half.
+         */
+        get: operations["getTradeNews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trades/news/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Don't show me these trades again, on any device */
+        post: operations["closeTradeNews"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/picks": {
         parameters: {
             query?: never;
@@ -513,6 +550,38 @@ export interface components {
             wins: number;
             /** @description Season losses now */
             losses: number;
+        };
+        Trade: {
+            id: number;
+            /** @description Goes up when another player joins the trade. The trade is then news again */
+            version: number;
+            /**
+             * Format: date-time
+             * @description When we first saw it. The trade itself can be some hours older
+             */
+            found_at: string;
+            /** @description Every team in the trade, ordered by name */
+            teams: components["schemas"]["TeamSummary"][];
+            /** @description Every player who changed teams, ordered by his new team's name, then points per game (most first), then name */
+            moves: components["schemas"]["TradeMove"][];
+            /** @description The league's list of transactions mentions draft picks in this trade. That list can be a day late */
+            with_draft_picks: boolean;
+            /** @description The same for cash */
+            with_cash: boolean;
+        };
+        TradeMove: {
+            player_id: string;
+            name: string;
+            /**
+             * Format: uri
+             * @description The same as in Player
+             */
+            photo_url: string;
+            position: string | null;
+            /** @description One of `teams` */
+            from_team_id: string;
+            /** @description One of `teams` */
+            to_team_id: string;
         };
         TeamSchedule: {
             team: components["schemas"]["TeamSummary"];
@@ -1283,6 +1352,59 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getTradeNews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The trades; usually an empty list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        trades: components["schemas"]["Trade"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    closeTradeNews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The trades that were on the screen. Unknown ones are ignored, and so is one that has a newer version by now */
+                    trades: {
+                        id: number;
+                        version: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Closed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["Invalid"];
         };
     };
     listMyPicks: {

@@ -7,10 +7,12 @@ interface Props {
   isSending: boolean;
   /** To give the title the focus when nothing else can have it. */
   titleRef?: Ref<HTMLHeadingElement>;
+  /** Only for this cross, before the window closes. A browser may close a window in other ways. */
+  onX?: () => void;
 }
 
 /** The title of a window, with the cross that closes it. */
-export function ModalTitle({ id, children, dialogRef, isSending, titleRef }: Props) {
+export function ModalTitle({ id, children, dialogRef, isSending, titleRef, onX }: Props) {
   return (
     <div className="modal-title">
       <h2 id={id} ref={titleRef} tabIndex={titleRef ? -1 : undefined}>
@@ -22,7 +24,9 @@ export function ModalTitle({ id, children, dialogRef, isSending, titleRef }: Pro
         aria-label="Close"
         aria-disabled={isSending}
         onClick={() => {
-          if (!isSending) dialogRef.current?.close();
+          if (isSending) return;
+          onX?.();
+          dialogRef.current?.close();
         }}
       >
         <svg viewBox="0 0 20 20" aria-hidden="true">

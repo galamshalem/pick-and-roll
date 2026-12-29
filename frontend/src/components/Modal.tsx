@@ -13,13 +13,23 @@ interface Props extends DialogHTMLAttributes<HTMLDialogElement> {
   /** Something was sent. Closing would hide the outcome. */
   isSending: boolean;
   closesOutside?: boolean;
+  /** Only its cross closes it: no Escape, and no back gesture. */
+  onlyX?: boolean;
   /** It closed. The page returns the focus to the button that opened it, and stops rendering it. */
   onClose: () => void;
 }
 
 /** A window over the page. It opens when it is rendered, and closes with `dialogRef`'s close(). */
-export function Modal(props: Props) {
-  const { dialogRef, focusRef, isSending, closesOutside = false, className = '', ...rest } = props;
+export function Modal({
+  dialogRef,
+  focusRef,
+  isSending,
+  closesOutside = false,
+  onlyX = false,
+  className = '',
+  ...rest
+}: Props) {
+  const isHeld = isSending || onlyX;
   // Selecting text can end outside, and that is no press outside.
   const startedOutside = useRef(false);
   // Until the first press of its own. The second one of a double click on the button that opened the
@@ -28,17 +38,18 @@ export function Modal(props: Props) {
 
   // Escape. A browser lets `cancel` refuse only the first one, and not every browser knows `closedby`.
   useEffect(() => {
-    if (!isSending) return;
+    if (!isHeld) return;
     const refuse = (event: KeyboardEvent) => {
       if (event.key === 'Escape') event.preventDefault();
     };
     document.addEventListener('keydown', refuse, true);
     return () => document.removeEventListener('keydown', refuse, true);
-  }, [isSending]);
+  }, [isHeld]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
+    if (dialog) keepRestOfDoubleClick(dialog);
     focusRef.current?.focus();
   }, [dialogRef, focusRef]);
 
@@ -48,9 +59,9 @@ export function Modal(props: Props) {
       ref={dialogRef}
       className={`modal ${className}`}
       // Also refuses the back gesture of a phone, which closes a window too.
-      closedby={isSending ? 'none' : undefined}
+      closedby={isHeld ? 'none' : undefined}
       onCancel={(event) => {
-        if (isSending) event.preventDefault();
+        if (isHeld) event.preventDefault();
       }}
       onMouseDownCapture={(event) => {
         if (event.detail < 2) isNew.current = false;
@@ -73,7 +84,26 @@ export function Modal(props: Props) {
   );
 }
 
-function swallow(event: MouseEvent) {
+/**
+ * The other presses of the double click that closes a window are not meant for the page under it. This
+ * listens from the start, because the second press can come before the page hears that it closed. It ends
+ * with the first press after that.
+ */
+function keepRestOfDoubleClick(dialog: HTMLDialogElement) {
+  const check = (event: globalThis.MouseEvent) => {
+    if (dialog.contains(event.target as Node)) return;
+    // The browser counts the presses of one double click.
+    if (event.detail > 1) swallow(event);
+    else if (event.type === 'mousedown' && !(dialog.isConnected && dialog.open)) {
+      document.removeEventListener('mousedown', check, true);
+      document.removeEventListener('click', check, true);
+    }
+  };
+  document.addEventListener('mousedown', check, true);
+  document.addEventListener('click', check, true);
+}
+
+function swallow(event: Pick<MouseEvent, 'preventDefault' | 'stopPropagation'>) {
   event.preventDefault();
   event.stopPropagation();
 }

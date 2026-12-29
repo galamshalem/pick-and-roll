@@ -24,6 +24,7 @@ import { careerOf } from './careers.ts';
 import { MOST_LEAGUES, MOST_PEOPLE } from '../src/lib/leagueLimits.ts';
 import { DEMO_LEAGUES, friendPick, FRIENDS, FULL_CODE, inviteCode } from './leagues.ts';
 import { rosterOf } from './rosters.ts';
+import { tradesOf } from './trades.ts';
 
 export interface MockRequest {
   method: string;
@@ -143,6 +144,10 @@ export function createMockApi(now: () => number = Date.now): MockApi {
   const accounts = new Map<string, Account>();
   const sessions = new Map<string, Account>();
   let botCase: BotCase = 'ahead';
+  /** Nobody gets the window without asking for it. */
+  let hasTrades = false;
+  /** What each person has closed. */
+  const closedTrades = new Map<Account, Set<number>>();
   /** When something was tried that can be guessed, by what it is counted for. */
   const attempts = new Map<string, number[]>();
 
@@ -532,6 +537,13 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       return { status: 200, body: { bot_report: botCase } };
     }
 
+    // The same for trades. Opening it again also brings back what was closed.
+    if (route === 'GET /mock/trades/some' || route === 'GET /mock/trades/none') {
+      hasTrades = pathname.endsWith('some');
+      closedTrades.clear();
+      return { status: 200, body: { trades: hasTrades } };
+    }
+
     if (route === 'POST /auth/register') {
       const input = credentials(body, true);
       if ('status' in input) return input;
@@ -676,6 +688,20 @@ export function createMockApi(now: () => number = Date.now): MockApi {
         games: own.map((game) => view(game, account)),
       };
       return { status: 200, body };
+    }
+
+    if (route === 'GET /trades/news') {
+      const closed = closedTrades.get(account);
+      const trades = hasTrades ? tradesOf(now(), teamSummary) : [];
+      return { status: 200, body: { trades: trades.filter(({ id }) => !closed?.has(id)) } };
+    }
+
+    if (route === 'POST /trades/news/close') {
+      // Every trade here stays at version 1.
+      const { trades } = body as { trades: { id: number; version: number }[] };
+      const closed = trades.filter(({ version }) => version === 1).map(({ id }) => id);
+      closedTrades.set(account, new Set([...(closedTrades.get(account) ?? []), ...closed]));
+      return { status: 204 };
     }
 
     if (route === 'GET /players') {

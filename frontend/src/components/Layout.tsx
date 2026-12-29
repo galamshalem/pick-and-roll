@@ -5,6 +5,7 @@ import { useAuth } from '../auth/useAuth';
 import { useServerToday } from '../lib/useServerToday';
 import { Court } from './Court';
 import { Logo } from './Logo';
+import { TradeNews } from './TradeNews';
 import type { LayoutContext } from './useLayout';
 
 export function Layout() {
@@ -104,6 +105,8 @@ export function Layout() {
           <Outlet context={context} />
         </main>
       </Court>
+      {/* A key, so that nothing of one person stays for the next. */}
+      <TradeNews key={user?.username} />
     </>
   );
 }

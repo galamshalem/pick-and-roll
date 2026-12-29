@@ -58,3 +58,41 @@ it('refuses every Escape while something is being sent, and none after that', ()
   expect(escape()).toBe(true);
   expect(dialog()).not.toHaveAttribute('closedby');
 });
+
+it('keeps the second press of the double click that closed it from the page, and no other', () => {
+  const onPress = vi.fn();
+  const page = <a href="#leagues" onMouseDown={onPress} onClick={onPress} children="Leagues" />;
+  const { rerender } = render(
+    <>
+      {page}
+      <Example />
+    </>,
+  );
+  const press = (detail: number) => {
+    const link = screen.getByRole('link');
+    const goesOn = [fireEvent.mouseDown(link, { detail }), fireEvent.click(link, { detail })];
+    const presses = onPress.mock.calls.length;
+    onPress.mockReset();
+    return [...goesOn, presses];
+  };
+  rerender(<>{page}</>);
+  expect(press(2)).toEqual([false, false, 0]);
+  expect(press(3)).toEqual([false, false, 0]);
+  // The next one is meant for the page, and so is a double click there.
+  expect(press(1)).toEqual([true, true, 2]);
+  expect(press(2)).toEqual([true, true, 2]);
+});
+
+it('lets the keyboard press the page after it closed', () => {
+  const onPress = vi.fn();
+  const page = <button onClick={onPress}>Page</button>;
+  const { rerender } = render(
+    <>
+      {page}
+      <Example />
+    </>,
+  );
+  rerender(<>{page}</>);
+  fireEvent.click(screen.getByRole('button'), { detail: 0 });
+  expect(onPress).toHaveBeenCalledTimes(1);
+});
