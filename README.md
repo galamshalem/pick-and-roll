@@ -19,6 +19,8 @@ that the app needs no internet, except for the logos and photos, which come from
 
 - **Stop:** `Ctrl+C`. Accounts and picks are kept, also after `docker compose down`. Adding `-v` to that command deletes them.
 - **Real games** from ESPN's unofficial feed: `cp .env.example .env`, set `SAMPLE_DATA=false` in it, and start again.
+- **Backups:** with real games the app makes one every day and keeps 14. `scripts/copy-backup.sh` copies a new one to your computer. How to
+  restore one, and how to give somebody a new password, is in [backend/README.md](backend/README.md#backups).
 - Only the computer it runs on can open it. `compose.online.yaml` has the settings for a server on the internet, with HTTPS;
   how to use it is written at its top.
 

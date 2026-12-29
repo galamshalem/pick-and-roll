@@ -94,4 +94,22 @@ compose down >/dev/null 2>&1
 compose up -d --wait >/dev/null 2>&1
 same "the login and the pick survive new containers" home "$(get "/api/games/$game" | json 'd["pick"]["side"]')"
 
+# Lose everything, and bring it back from a copy outside Docker.
+PROJECT="$PROJECT" "$COPY/scripts/copy-backup.sh" "$WORK/backups" >/dev/null
+backup="$(ls "$WORK"/backups/*.db)"
+if compose run --rm -T backend python -m app.restore - --yes <"$backup" >/dev/null 2>&1; then
+  fail "a restore was allowed while the app runs"
+fi
+ok "no restore while the app runs"
+compose down -v >/dev/null 2>&1
+compose run --rm -T backend python -m app.restore - --yes <"$backup" >/dev/null 2>&1 || fail "the restore didn't work"
+compose up -d --wait >/dev/null 2>&1
+same "a restore ends all logins" 401 "$(code /api/auth/me)"
+post /api/auth/login '{"email":"smoke@example.com","password":"only-for-this-test"}' >/dev/null
+same "the account and the pick are back after losing everything" home "$(get "/api/games/$game" | json 'd["pick"]["side"]')"
+password="$(compose exec -T backend python -m app.set_password smoke@example.com | sed -n 's/^The new password.*: //p')"
+same "a new password ends all logins" 401 "$(code /api/auth/me)"
+post /api/auth/login "{\"email\":\"smoke@example.com\",\"password\":\"$password\"}" >/dev/null
+same "and works" 200 "$(code /api/auth/me)"
+
 echo "All checks passed"
