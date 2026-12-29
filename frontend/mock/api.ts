@@ -600,7 +600,8 @@ export function createMockApi(now: () => number = Date.now): MockApi {
         return { status: 422, body: { detail: [issue('date', 'Input should be a valid date')] } };
       }
       const day = games.filter((game) => game.date === date).map((game) => view(game, account));
-      return { status: 200, body: { date, games: day } };
+      const has_schedule = date >= games[0]!.date && date <= games.at(-1)!.date;
+      return { status: 200, body: { date, games: day, has_schedule } };
     }
 
     if (route === 'GET /me/picks') {

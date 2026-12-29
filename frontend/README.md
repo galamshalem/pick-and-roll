@@ -136,7 +136,7 @@ their seasons. The first visit to each takes a few seconds, as with the real sou
 | Friday night hoops                                 | `/leagues/1` | A full table. Its code is `FRDAYHPS`                      |
 | The Very Serious Office Championship of Winter 26! | `/leagues/2` | A name of 50 characters, and no game that has counted yet |
 
-`demo` manages the first, and so can rename it, delete it and give it a picture (kept in memory like the rest). The second is managed by a friend.
+`demo` manages the first, and so has "Manage the league" there: to rename it, delete it and give it a picture (kept in memory like the rest). The second is managed by a friend.
 
 The code `PACKED22` belongs to a full league, and any other code to none. Friends' picks are on the pages of games
 that have started, such as `/games/t-correct`. Nobody else picked Bulls vs Bucks, `/games/t-live`.
@@ -178,13 +178,17 @@ these addresses in the browser and go back to the page. Every number is made up.
 - `src/pages/PointsPage.tsx` is My points, opened from My picks: only games that earned points, with a line for every
   bonus (`src/components/EarnedRow.tsx`). `src/lib/usePicksPage.ts` loads one page of picks for both lists
 - `src/pages/StatsPage.tsx` is My stats, opened from My picks. The server counts, `src/lib/stats.ts` has the words
-- `src/pages/LeaguesPage.tsx` and `LeaguePage.tsx` are the leagues. The server ranks the table. `src/components/ManageLeague.tsx` renames, leaves and
-  deletes, and asks first with `ConfirmDialog.tsx`. `LeagueTitle.tsx` has the + or pencil on the picture, `PictureDialog.tsx` is its window, and
+- `src/components/DayNav.tsx` is the line under the title of a day: one day back, Today, one day on, and `Calendar.tsx`.
+  All dates are plain text from `src/lib/dates.ts`, years 1 to 9999, and weeks start on Sunday
+- `src/pages/LeaguesPage.tsx` and `LeaguePage.tsx` are the leagues. The server ranks the table. `src/components/LeagueTitle.tsx` has
+  what only the manager sees: "Manage the league" (`ManageDialog.tsx`: rename, picture, delete) and the + or pencil on the picture (`PictureDialog.tsx`).
+  One window is open at a time. `LeaveLeague.tsx` is for everybody, and `ConfirmDialog.tsx` asks before leaving and deleting.
   `src/lib/leaguePicture.ts` makes it a small square before it is sent, which drops what is hidden in a photo. `AddLeague.tsx` is the + button and its
   window, and `LeagueBadge.tsx` the picture. `src/components/FriendsPicks.tsx`
   asks who picked what only when a game has started, because the server refuses before
 - `src/lib/botReport.ts` turns the bot's results into words. It never assumes that the bot won
 - `src/test/harness.tsx` runs the whole app against the mock, at a fixed time and time zone
 
-"Today" is always the date the server returns, because a game day is a US Eastern date. Points,
+"Today" is always the date the server returns, because a game day is a US Eastern date. `src/lib/useServerToday.ts` asks
+again when it may have changed in an open tab. Points,
 streaks and locks also come from the server and are never worked out here.

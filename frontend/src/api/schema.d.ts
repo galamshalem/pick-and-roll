@@ -1069,6 +1069,8 @@ export interface operations {
                     "application/json": {
                         /** Format: date */
                         date: string;
+                        /** @description Whether we know the schedule of this date. True from the first to the last day we have games for, and in every month that was imported completely. If false, an empty list means "no information", not "no games" */
+                        has_schedule: boolean;
                         games: components["schemas"]["Game"][];
                     };
                 };

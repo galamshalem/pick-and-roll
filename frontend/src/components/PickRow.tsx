@@ -9,7 +9,7 @@ import { ResultIcon } from './MyResult';
 import { PickTeams } from './PickTeams';
 
 const RESULT_LABEL: Record<Pick['result'], string> = {
-  pending: 'Waiting',
+  pending: 'Waiting for game result',
   correct: 'Correct',
   wrong: 'Wrong',
   void: 'Void',

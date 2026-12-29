@@ -385,7 +385,7 @@ main:focus {
   margin-top: 1rem;
 }
 
-.day-nav a,
+.day-nav > :is(a, span),
 .pager a,
 .hero-link {
   display: inline-flex;
@@ -416,6 +416,240 @@ main:focus {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.75rem;
+}
+
+/* On one line, also on a phone of 320px: there the arrows go without their words. */
+.day-nav {
+  gap: 0.4rem;
+}
+
+.day-nav > :is(a, span) {
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 2.75rem;
+  padding: 0 0.6rem;
+}
+
+.day-nav > * > svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
+}
+
+/* The day on the page: a place, not a button. */
+.day-nav > .day-here {
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.4em;
+}
+
+.day-nav > .day-off {
+  opacity: 0.4;
+}
+
+.day-calendar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: auto;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--neon);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.day-nav > .day-calendar > svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  stroke-width: 1.8;
+}
+
+.day-calendar:hover:enabled {
+  background: #ff9d2e;
+}
+
+.day-calendar:active:enabled {
+  transform: translateY(1px);
+}
+
+.day-calendar:disabled {
+  opacity: 0.5;
+}
+
+@media (max-width: 39.99rem) {
+  .day-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The calendar */
+.modal.calendar {
+  width: min(24rem, 100vw - 1.5rem);
+  padding: min(1rem, 4vw);
+}
+
+.calendar[open] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+.calendar-month {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.calendar-month select {
+  flex: 3 1 0;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.3rem;
+  border: 2px solid var(--control);
+  border-radius: 10px;
+  background: var(--board);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-stretch: 75%;
+  font-weight: 650;
+}
+
+.calendar-month select:first-of-type {
+  flex-grow: 5;
+}
+
+.month-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.month-button:hover {
+  background: var(--board-shade);
+}
+
+.month-button[aria-disabled='true'] {
+  color: var(--control);
+  cursor: not-allowed;
+}
+
+.month-button svg {
+  width: 1.4rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.4;
+}
+
+.calendar table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.calendar th {
+  padding: 0.2rem 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+/* Every month has six rows, so the window keeps its size. */
+.calendar td {
+  height: 2.75rem;
+  padding: 1px;
+}
+
+.day {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.day:hover {
+  background: var(--board-shade);
+}
+
+.day:focus-visible {
+  outline-offset: 1px;
+}
+
+.day-today {
+  border-color: var(--neon-dark);
+  background: var(--neon-tint);
+  font-weight: 750;
+}
+
+.day-shown,
+.day-shown:hover {
+  background: var(--ink);
+  color: #fff;
+  font-weight: 750;
+}
+
+/* A phone on its side: the days beside the month, and nothing to scroll. */
+@media (min-width: 30rem) and (max-height: 29rem) {
+  .modal.calendar {
+    width: min(36rem, 100vw - 1.5rem);
+    padding: 0.75rem;
+  }
+
+  .calendar[open] {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 0.4rem 1rem;
+    align-items: start;
+  }
+
+  .calendar .modal-title {
+    grid-column: 1 / -1;
+  }
+
+  .calendar-month {
+    flex-wrap: wrap;
+  }
+
+  .calendar-month select:last-of-type {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .calendar td {
+    height: 1.8rem;
+  }
 }
 
 /* Both fit beside each other on a phone of 360px. */
@@ -2338,7 +2572,41 @@ fieldset:disabled .team-choice {
   box-shadow: 0 0 0 3px var(--ink);
 }
 
-.league-title + p:not(:empty) {
+/* The way back at the left and Manage at the right. All the rest has lines of its own. */
+.hero-league {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0 0.3rem;
+  padding-inline: 0.75rem;
+}
+
+.hero-league > :not(.way-back, .manage-button) {
+  flex: 0 0 100%;
+}
+
+.manage-button {
+  min-height: 2.75rem;
+  margin: 0 0 0.75rem auto;
+  padding: 0 0.35rem;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--court);
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-stretch: 70%;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.manage-button:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.league-message:not(:empty) {
   margin-top: 0.5rem;
 }
 
@@ -2569,24 +2837,32 @@ fieldset:disabled .team-choice {
   min-height: 1.5em;
 }
 
-.manage .league-form {
-  max-width: 28rem;
-}
-
 .manage .league-form .button {
   justify-self: start;
 }
 
-.manage-buttons,
 .confirm-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
 }
 
-.manage .league-form + .manage-buttons {
+.manage-picture,
+.manage-delete {
   padding-top: 1rem;
   border-top: 1px solid var(--board-edge);
+}
+
+.manage-picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.leave-league .button {
+  border-color: var(--control);
+  font-weight: 600;
 }
 
 .modal {
@@ -3292,6 +3568,16 @@ fieldset:disabled .team-choice {
 }
 
 @media (min-width: 40rem) {
+  .hero-league {
+    padding-inline: 1rem;
+  }
+
+  .manage-button {
+    padding: 0 0.9rem;
+    font-size: 1rem;
+    font-stretch: 100%;
+  }
+
   .back-button {
     padding: 0 0.9rem;
     font-size: 1rem;

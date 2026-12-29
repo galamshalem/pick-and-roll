@@ -6,8 +6,8 @@ import type { League, StandingRow, Standings } from '../api/types';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { InviteCode } from '../components/InviteCode';
 import { LeagueTitle } from '../components/LeagueTitle';
+import { LeaveLeague } from '../components/LeaveLeague';
 import { Loading } from '../components/Loading';
-import { ManageLeague } from '../components/ManageLeague';
 import { WayBack } from '../components/WayBack';
 import { formatCount } from '../lib/botReport';
 import { formatDateTime } from '../lib/dates';
@@ -101,10 +101,9 @@ export function LeaguePage() {
         <div className="league">
           <Table standings={data} />
           <InviteCode code={data.league.invite_code} />
-          <ManageLeague
+          <LeaveLeague
             key={data.league.id}
             league={data.league}
-            onRenamed={showChanged}
             onGone={leavePage}
             onReload={() => void refresh()}
           />

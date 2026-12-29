@@ -357,6 +357,103 @@ test('no page is wider than a 320px phone', async ({ page }) => {
   }
 });
 
+test('goes to any day from the calendar, and back with Today', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await signUp(page, 'day_traveller');
+  const today = page.getByRole('navigation', { name: 'Game day' }).getByText('Today');
+  const opener = page.getByRole('button', { name: 'Choose a date' });
+  const calendar = page.getByRole('dialog', { name: 'Choose a date' });
+  await expect(today).toHaveAttribute('aria-current', 'page');
+
+  await openDay(page, 2);
+  // All four stand on one line, and the calendar is at its right end.
+  await page.evaluate(() => document.fonts.ready);
+  const boxes = await page
+    .locator('.day-nav > *')
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect));
+  expect(boxes).toHaveLength(4);
+  expect(new Set(boxes.map(({ top }) => Math.round(top))).size).toBe(1);
+  expect(Math.min(...boxes.map(({ width, height }) => Math.min(width, height)))).toBeGreaterThan(
+    43,
+  );
+  const hero = (await page.locator('.hero').boundingBox())!;
+  expect(hero.x + hero.width - boxes[3]!.right).toBeLessThan(24);
+  const inTwoDays = new URL(page.url()).search;
+
+  await today.click();
+  await expect(page).toHaveURL('/');
+  await expect(today).toBeFocused();
+
+  await test.step('with the keyboard only', async () => {
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(opener).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(calendar.getByRole('button', { name: /, today, shown now$/ })).toBeFocused();
+    for (const edge of await calendar
+      .locator('*')
+      .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().right))) {
+      expect(edge).toBeLessThanOrEqual(320);
+    }
+    await page.keyboard.press('Escape');
+    // Gone from the page, and not only closed, before it is opened again.
+    await expect(page.locator('dialog')).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(`/${inTwoDays}`);
+    await expect(calendar).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expect(page.getByRole('list', { name: 'Games' })).toBeVisible();
+  });
+
+  await test.step('on a phone held sideways, opened with a double click', async () => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await opener.dblclick();
+    await expect(calendar.locator('.day-shown')).toBeFocused();
+    // Six weeks, the most there are.
+    await calendar.getByLabel('Year').selectOption('2026');
+    await calendar.getByLabel('Month', { exact: true }).selectOption('August');
+    for (const part of [
+      calendar.getByRole('heading', { name: 'Choose a date' }),
+      calendar.getByRole('button', { name: 'Close' }),
+      calendar.getByRole('button', { name: 'Next month' }),
+      calendar.getByRole('button', { name: 'Monday, August 31, 2026' }),
+    ]) {
+      await expect(part).toBeInViewport({ ratio: 1 });
+    }
+    expect(await calendar.evaluate((one) => one.scrollHeight - one.clientHeight)).toBe(0);
+    await page.mouse.click(4, 160);
+    await expect(page.locator('dialog')).toHaveCount(0);
+    await page.setViewportSize({ width: 320, height: 720 });
+  });
+
+  await test.step('far away there is no information', async () => {
+    await opener.click();
+    const year = calendar.getByLabel('Year');
+    await year.selectOption(`${Number(await year.inputValue()) + 10}`);
+    await calendar.locator('.day').first().click();
+    await expect(page.getByRole('heading', { name: 'No information for this date' })).toBeVisible();
+    await page.getByRole('link', { name: 'Go to today' }).click();
+    await expect(page).toHaveURL('/');
+    for (const [date, step] of [
+      ['0001-01-01', 'Next day'],
+      ['9999-12-31', 'Previous day'],
+    ] as const) {
+      await page.goto(`/?date=${date}`);
+      await expect(
+        page.getByRole('heading', { name: 'No information for this date' }),
+      ).toBeVisible();
+      await page.getByRole('link', { name: step }).click();
+      await expect(page).not.toHaveURL(`/?date=${date}`);
+      await opener.click();
+      await expect(calendar).toBeVisible();
+    }
+  });
+});
+
 test('a search keeps every letter of somebody who types fast', async ({ page }) => {
   await signUp(page, 'fast_typer');
   for (const [path, name] of [

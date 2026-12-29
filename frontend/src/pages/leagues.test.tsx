@@ -365,7 +365,14 @@ describe('a league', () => {
 
 describe('managing a league', () => {
   const NAME = 'Friday night hoops';
-  const manage = () => within(screen.getByRole('region', { name: 'Manage this league' }));
+  const page = within(document.body);
+  const manageButton = () => screen.getByRole('button', { name: 'Manage the league' });
+  const manage = () => within(screen.getByRole('dialog', { name: 'Manage the league' }));
+  /** Opens the window of a league that I manage. */
+  const openManage = () => {
+    fireEvent.click(manageButton());
+    return manage();
+  };
   const dialog = () => within(screen.getByRole('alertdialog'));
   const press = (scope: ReturnType<typeof within>, name: string) =>
     fireEvent.click(scope.getByRole('button', { name }));
@@ -377,6 +384,8 @@ describe('managing a league', () => {
 
   it('renames it at once, in the title and the table page, and says so', async () => {
     const { user } = await openLeague();
+    openManage();
+    expect(screen.getByRole('heading', { name: 'Manage the league' })).toHaveFocus();
     const renamed = () => within(nameBox().closest('form')!).getByRole('status');
     const box = nameBox();
     expect(box).toHaveValue(NAME);
@@ -393,16 +402,16 @@ describe('managing a league', () => {
     expect(box).toHaveValue('Sunday hoops');
     await user.type(box, '!');
     expect(renamed()).toBeEmptyDOMElement();
+    press(manage(), 'Close');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(manageButton()).toHaveFocus();
   });
 
   it('offers only leaving to somebody who does not manage it', async () => {
     await openLeague(NEW_LEAGUE, LONG_NAME);
-    const section = within(screen.getByRole('region', { name: 'Leave this league' }));
-    expect(section.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Leave league',
-    ]);
+    expect(screen.queryByRole('button', { name: /manage|rename|delete/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    press(section, 'Leave league');
+    press(page, 'Leave league');
     expect(dialog().getByText(/You can come back with the code/)).toHaveTextContent('NEWSTART');
     expect(dialog().queryByText(/will manage/)).not.toBeInTheDocument();
   });
@@ -411,7 +420,7 @@ describe('managing a league', () => {
     const { user } = openApp('/leagues');
     await user.click(await screen.findByRole('link', { name: /^Friday night hoops/ }));
     await title(NAME);
-    press(manage(), 'Leave league');
+    press(page, 'Leave league');
     const asked = screen.getByRole('alertdialog', { name: `Leave “${NAME}”?` });
     expect(asked).toHaveAccessibleDescription(
       /come back with the code FRDAYHPS.*longest after you will manage.*picks and points stay/,
@@ -430,7 +439,7 @@ describe('managing a league', () => {
 
   it('deletes after a confirmation that names it and counts the people', async () => {
     await openLeague();
-    press(manage(), 'Delete league');
+    press(openManage(), 'Delete league');
     const asked = screen.getByRole('alertdialog', { name: `Delete “${NAME}”?` });
     expect(asked).toHaveAccessibleDescription(/for everybody in it: 4 people.*can't be undone/);
     press(dialog(), 'Delete for everybody');
@@ -442,7 +451,7 @@ describe('managing a league', () => {
     server.signUp();
     server.send({ method: 'POST', url: '/leagues', body: { name: 'Just me' } });
     await openLeague('/leagues/3', 'Just me');
-    press(manage(), 'Leave league');
+    press(page, 'Leave league');
     expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription(
       /only one in this league, so leaving deletes it/,
     );
@@ -454,12 +463,17 @@ describe('managing a league', () => {
 
   it('changes nothing on Cancel, and returns to the button', async () => {
     await openLeague();
-    for (const name of ['Leave league', 'Delete league']) {
-      press(manage(), name);
-      press(dialog(), 'Cancel');
-      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-      expect(manage().getByRole('button', { name })).toHaveFocus();
-    }
+    press(page, 'Leave league');
+    press(dialog(), 'Cancel');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Leave league' })).toHaveFocus();
+
+    press(openManage(), 'Delete league');
+    // It took the place of the other window.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    press(dialog(), 'Cancel');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(manageButton()).toHaveFocus();
     expect(server.requests.filter((name) => !name.startsWith('GET'))).toEqual([]);
   });
 
@@ -468,7 +482,7 @@ describe('managing a league', () => {
     server.intercept = (name) =>
       name === 'DELETE /leagues/1' ? new Promise((resolve) => (answer = resolve)) : undefined;
     await openLeague();
-    press(manage(), 'Delete league');
+    press(openManage(), 'Delete league');
     press(dialog(), 'Delete for everybody');
     press(dialog(), 'Deleting…');
     press(dialog(), 'Cancel');
@@ -490,7 +504,7 @@ describe('managing a league', () => {
   ])('goes to my leagues when it is already gone: %s', async (button, confirm, request) => {
     server.intercept = (name) => (name === request ? refusal(404, 'not_found') : undefined);
     await openLeague();
-    press(manage(), button);
+    press(button === 'Delete league' ? openManage() : page, button);
     press(dialog(), confirm);
     expect(
       await screen.findByText(`“${NAME}” was already gone from your leagues.`),
@@ -505,7 +519,7 @@ describe('managing a league', () => {
       const body = standings(HOOPS);
       body.league.is_manager = false;
       // Opening the dialog loads the league again, so it changes only after that.
-      if (what === 'delete') press(manage(), 'Delete league');
+      if (what === 'delete') press(openManage(), 'Delete league');
       await waitFor(() =>
         expect(server.count('GET /leagues/1/standings')).toBe(what === 'delete' ? 2 : 1),
       );
@@ -514,14 +528,46 @@ describe('managing a league', () => {
         return name.startsWith('GET') ? undefined : refusal(403, 'not_manager');
       };
       if (what === 'delete') press(dialog(), 'Delete for everybody');
-      else await user.click(manage().getByRole('button', { name: 'Rename' }));
-      const section = within(await screen.findByRole('region', { name: 'Leave this league' }));
-      expect(section.getByRole('alert')).toHaveTextContent("You don't manage this league now");
-      expect(section.getByRole('alert')).toHaveFocus();
+      else await user.click(openManage().getByRole('button', { name: 'Rename' }));
+      const message = await screen.findByText(/^You don't manage this league now/);
+      expect(message).toHaveFocus();
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-      expect(section.queryByRole('button', { name: 'Delete league' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Manage the league' })).not.toBeInTheDocument(),
+      );
     },
   );
+
+  it('keeps the window open while a new name is being saved, and shows a failure in it', async () => {
+    let answer: (response: { status: number; body: unknown }) => void = () => {};
+    server.intercept = (name) =>
+      name === 'PATCH /leagues/1' ? new Promise((resolve) => (answer = resolve)) : undefined;
+    await openLeague();
+    press(openManage(), 'Rename');
+    press(manage(), 'Close');
+    press(manage(), 'Delete league');
+    press(manage(), 'Add a picture');
+    expect(manage().getByRole('button', { name: 'Saving…' })).toBeInTheDocument();
+    await waitFor(() => expect(server.count('PATCH /leagues/1')).toBe(1));
+    answer({ status: 500, body: {} });
+    expect(await manage().findByRole('alert')).toHaveTextContent('Something went wrong');
+  });
+
+  it('keeps a place for the focus when somebody else manages it by the time I close', async () => {
+    await openLeague();
+    openManage();
+    const body = standings(HOOPS);
+    body.league.is_manager = false;
+    server.intercept = (name) =>
+      name === 'GET /leagues/1/standings' ? { status: 200, body } : undefined;
+    fireEvent(document, new Event('visibilitychange'));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Manage the league' })).not.toBeInTheDocument(),
+    );
+    press(manage(), 'Close');
+    expect(document.body).not.toHaveFocus();
+  });
 
   it('shows no old table when a refresh finds the league gone', async () => {
     await openLeague();
@@ -542,7 +588,7 @@ describe('managing a league', () => {
     await user.click(await screen.findByRole('link', { name: 'Leagues' }));
     await user.click(await screen.findByRole('link', { name: /^Friday night hoops/ }));
     await title(NAME);
-    press(manage(), 'Leave league');
+    press(page, 'Leave league');
     press(dialog(), 'Leave league');
     await waitFor(() => expect(server.count('POST /leagues/1/leave')).toBe(1));
     await user.click(screen.getByRole('link', { name: 'Teams', hidden: true }));

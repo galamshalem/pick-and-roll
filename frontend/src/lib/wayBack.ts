@@ -43,7 +43,7 @@ function readPlace(value: unknown): Place | undefined {
     : undefined;
 }
 
-/** The address of a day. Today has the plain one. */
+/** The address of a game's day, for the way back. Today has the plain one. */
 export function dayPath(date: string, today: string | null): string {
   return date === today ? '/' : `/?date=${date}`;
 }

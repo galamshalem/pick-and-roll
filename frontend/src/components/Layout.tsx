@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/useAuth';
+import { useServerToday } from '../lib/useServerToday';
 import { Court } from './Court';
 import { Logo } from './Logo';
 import type { LayoutContext } from './useLayout';
@@ -9,7 +10,7 @@ import type { LayoutContext } from './useLayout';
 export function Layout() {
   const { user, logout } = useAuth();
   const [choices, setChoices] = useState<LayoutContext['choices']>({});
-  const [today, setToday] = useState<string | null>(null);
+  const { today, setToday } = useServerToday();
   const [leaving, setLeaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 

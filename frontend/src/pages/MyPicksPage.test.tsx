@@ -42,7 +42,7 @@ it('lists picks newest first, with results and points', async () => {
     expect.stringMatching(/^BOSBoston Celtics\d+Sixth Man$/),
   ]);
   expect(ahead).not.toHaveTextContent(/You picked|Sixth Man picked/);
-  expect(live).toHaveTextContent('Waiting');
+  expect(live).toHaveTextContent('Waiting for game result');
   expect(tonightWrong).toHaveTextContent('Wrong');
   expect(tonightRight).toHaveTextContent('Correct');
   expect(cancelled).toHaveTextContent('Void');
@@ -103,7 +103,7 @@ it('shows the sum of every finished pick, and what it came to', async () => {
   expect(after('y-wrong')).toBe(after('y-heat'));
   expect(result(row('y-wrong'))).toEqual(['Wrong', '0 points', `Total ${after('y-heat')}`]);
   expect(result(row('y-cancelled'))).toEqual(["VoidDoesn't count"]);
-  expect(result(row('t-live-picked'))).toEqual(['Waiting']);
+  expect(result(row('t-live-picked'))).toEqual(['Waiting for game result']);
 });
 
 it('adds up in the mock, down to the first pick', async () => {

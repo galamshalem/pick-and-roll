@@ -31,6 +31,7 @@ const photo = new File(['a photo'], 'us.jpg', { type: 'image/jpeg' });
 const refusal = (status: number, code: string) => ({ status, body: { code, message: 'Refused.' } });
 const ADD = 'Add league picture';
 const EDIT = 'Edit league picture';
+const MANAGE = 'Manage the league';
 const onCircle = (name: string) => screen.getByRole('button', { name });
 const dialog = () => within(screen.getByRole('dialog', { name: 'League picture' }));
 const button = (name: string) => dialog().getByRole('button', { name });
@@ -107,7 +108,9 @@ describe('the picture', () => {
     expect(document.querySelector('.league-badge')).toHaveTextContent('FN');
     expect(images()).toEqual([]);
     expect(screen.queryByRole('button', { name: /league picture/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: MANAGE }));
     expect(screen.getByRole('button', { name: 'Rename' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /picture/ })).not.toBeInTheDocument();
   });
 
   it('is only for the manager to change', async () => {
@@ -159,6 +162,25 @@ describe('changing the picture', () => {
     await waitFor(isClosed);
     expect(server.count(PUT)).toBe(1);
     expect(onCircle(EDIT)).toHaveFocus();
+  });
+
+  it('can be added and removed from the managing window too, one window at a time', async () => {
+    const { user } = await openLeague();
+    const manage = screen.getByRole('button', { name: MANAGE });
+    await user.click(manage);
+    await choose(user, screen.getByRole('button', { name: 'Add a picture' }));
+    await user.click(await dialog().findByRole('button', { name: 'Save picture' }));
+    await waitFor(isClosed);
+    expect(said()).toHaveTextContent('Saved.');
+    expect(manage).toHaveFocus();
+
+    await user.click(manage);
+    await user.click(screen.getByRole('button', { name: 'Change or remove picture' }));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    await user.click(button('Remove picture'));
+    await waitFor(isClosed);
+    expect(images()).toEqual([]);
+    expect(manage).toHaveFocus();
   });
 
   it.each(['Cancel', 'Close'])('forgets the photo on %s', async (name) => {

@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { MockResponse } from '../../mock/api';
 import type { GameDay } from '../api/types';
 import {
@@ -22,6 +22,7 @@ afterEach(() => vi.useRealTimers());
 
 const LAKERS_WARRIORS = ['Los Angeles Lakers', 'Golden State Warriors'] as const;
 const day = () => server.send({ method: 'GET', url: '/games' }).body as GameDay;
+const todayLink = () => screen.getByRole('link', { name: 'Today' });
 const grid = () => screen.findByRole('list', { name: 'Games' });
 
 function setVisibility(state: DocumentVisibilityState) {
@@ -46,13 +47,152 @@ describe('choosing the day', () => {
     expect(await screen.findByRole('heading', { name: 'Friday, December 25' })).toBeInTheDocument();
     await findBox('Boston Celtics', 'Philadelphia 76ers');
 
-    // The day before tomorrow is today, which has the plain address.
+    // Today looks the same at its own address.
     await user.click(screen.getByRole('link', { name: 'Previous day' }));
-    expect(location()).toBe('/');
+    expect(location()).toBe(`/?date=${TODAY}`);
+    expect(screen.getByRole('heading', { name: 'Vote' })).toBeInTheDocument();
+    expect(screen.getByText('Thursday, December 24')).toBeInTheDocument();
     await user.click(await screen.findByRole('link', { name: 'Previous day' }));
     expect(location()).toBe('/?date=2026-12-23');
-    await user.click(screen.getByRole('link', { name: 'Back to Vote' }));
+    // The one way back to today is between the two.
+    expect(screen.queryByRole('navigation', { name: 'Back' })).not.toBeInTheDocument();
+    await user.click(todayLink());
     expect(location()).toBe('/');
+    expect(todayLink()).toHaveAttribute('aria-current', 'page');
+    expect(todayLink()).toHaveFocus();
+  });
+
+  it('always has Today in the middle, and it is no link on the day itself', async () => {
+    server.intercept = (name) => (name.startsWith('GET /games') ? 'offline' : undefined);
+    const { unmount } = openApp('/');
+    await screen.findByRole('alert');
+    expect(todayLink()).not.toHaveAttribute('href');
+    expect(screen.getByRole('button', { name: 'Choose a date' })).toBeDisabled();
+    unmount();
+
+    server.intercept = null;
+    openApp('/?date=2026-12-26');
+    const nav = within(await screen.findByRole('navigation', { name: 'Game day' }));
+    expect(nav.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Previous day',
+      'Today',
+      'Next day',
+    ]);
+    expect(todayLink()).toHaveAttribute('href', '/');
+    expect(todayLink()).not.toHaveAttribute('aria-current');
+  });
+
+  it("knows today from the server on another day's page, also when it has the long address", async () => {
+    openApp(`/?date=${TODAY}`);
+    expect(await screen.findByRole('heading', { name: 'Vote' })).toBeInTheDocument();
+    expect(todayLink()).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('goes to a date from the calendar, and the focus returns to its button', async () => {
+    const { user } = openApp('/');
+    await findBox(...LAKERS_WARRIORS);
+    const button = screen.getByRole('button', { name: 'Choose a date' });
+    await user.click(button);
+    fireEvent.click(screen.getByRole('button', { name: 'Friday, December 25, 2026' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(location()).toBe('/?date=2026-12-25');
+    expect(button).toHaveFocus();
+    await findBox('Boston Celtics', 'Philadelphia 76ers');
+
+    await user.click(button);
+    fireEvent.click(screen.getByRole('button', { name: 'Thursday, December 24, 2026, today' }));
+    expect(location()).toBe(`/?date=${TODAY}`);
+    expect(await screen.findByRole('heading', { name: 'Vote' })).toBeInTheDocument();
+  });
+
+  describe('after midnight in New York', () => {
+    // The tests start at 8 PM there.
+    const HOURS = 60 * 60_000;
+    const sleep = (hours: number) => vi.setSystemTime(Date.now() + hours * HOURS);
+
+    it('goes back to the day it says, which is no longer today', async () => {
+      const { user } = openApp('/');
+      await user.click(await screen.findByRole('link', { name: 'Next day' }));
+      await screen.findByRole('heading', { name: 'Friday, December 25' });
+      sleep(5);
+      await user.click(screen.getByRole('link', { name: 'Previous day' }));
+      expect(location()).toBe(`/?date=${TODAY}`);
+      expect(
+        await screen.findByRole('heading', { name: 'Thursday, December 24' }),
+      ).toBeInTheDocument();
+      expect(todayLink()).toHaveAttribute('href', '/');
+
+      await user.click(screen.getByRole('button', { name: 'Choose a date' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Friday, December 25, 2026, today' }));
+      expect(await screen.findByRole('heading', { name: 'Vote' })).toBeInTheDocument();
+    });
+
+    it('notices it on an open page, also when nobody touches it', async () => {
+      openApp('/?date=2026-12-25');
+      await waitFor(() => expect(todayLink()).toHaveAttribute('href', '/'));
+      await findBox('Boston Celtics', 'Philadelphia 76ers');
+      await passTime(100);
+      sleep(5);
+      await passTime(31_000);
+      expect(screen.getByRole('heading', { name: 'Vote' })).toBeInTheDocument();
+      expect(todayLink()).toHaveAttribute('aria-current', 'page');
+    });
+
+    it('shows the new games on Vote', async () => {
+      openApp('/');
+      await findBox(...LAKERS_WARRIORS);
+      server.intercept = (name) => (name === 'GET /games' ? 'offline' : undefined);
+      sleep(5);
+      await passTime(31_000);
+      // Without an answer nothing changes, whatever this clock says.
+      expect(screen.getByText('Thursday, December 24')).toBeInTheDocument();
+      server.intercept = null;
+      await passTime(61_000);
+      expect(screen.getByText('Friday, December 25')).toBeInTheDocument();
+      await findBox('Boston Celtics', 'Philadelphia 76ers');
+    });
+
+    it('believes the server and not this clock, and does not keep asking all the time', async () => {
+      const old = { date: TODAY, games: [], has_schedule: true };
+      server.intercept = (name) => (name === 'GET /games' ? { status: 200, body: old } : undefined);
+      openApp('/?date=2026-12-25');
+      await waitFor(() => expect(server.count('GET /games')).toBe(1));
+      sleep(5);
+      await passTime(5 * 60_000);
+      expect(screen.getByRole('heading', { name: 'Friday, December 25' })).toBeInTheDocument();
+      expect(server.count('GET /games')).toBeLessThanOrEqual(7);
+    });
+  });
+
+  it('says that it has no information for a date far away', async () => {
+    const { user } = openApp('/?date=2030-07-01');
+    expect(
+      await screen.findByRole('heading', { name: 'No information for this date' }),
+    ).toBeVisible();
+    expect(screen.queryByText('No games on this day')).not.toBeInTheDocument();
+    expect(screen.getByText('2030')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Go to today' }));
+    expect(location()).toBe('/');
+  });
+
+  it('does not say so for an older server, which does not tell', async () => {
+    server.intercept = (name) =>
+      name === 'GET /games?date=2030-07-01'
+        ? { status: 200, body: { date: '2030-07-01', games: [] } }
+        : undefined;
+    openApp('/?date=2030-07-01');
+    expect(await screen.findByRole('heading', { name: 'No games on this day' })).toBeVisible();
+  });
+
+  it.each([
+    ['0001-01-01', 'Next day', '/?date=0001-01-02', 'Previous day'],
+    ['9999-12-31', 'Previous day', '/?date=9999-12-30', 'Next day'],
+  ])('stops at the end of the calendar: %s', async (date, step, url, missing) => {
+    openApp(`/?date=${date}`);
+    await screen.findByRole('heading', { name: 'No information for this date' });
+    expect(screen.getByRole('link', { name: step })).toHaveAttribute('href', url);
+    expect(screen.queryByRole('link', { name: missing })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Choose a date' })).toBeEnabled();
   });
 
   it('opens a day from a link and says when it is empty', async () => {

@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { ApiError } from '../api/errors';
 import type { League } from '../api/types';
 import { makeSmallPicture, type SmallPicture } from '../lib/leaguePicture';
 import { alreadyGone } from '../lib/leagues';
 import { LeagueBadge } from './LeagueBadge';
+import { DeleteLeagueDialog, ManageDialog } from './ManageDialog';
 import { PhotoInput } from './PhotoInput';
 import { PictureDialog } from './PictureDialog';
 
@@ -15,23 +16,45 @@ interface Props {
   onReload: () => void;
 }
 
-/** The picture and the name of a league. The manager has a + or a pencil on the picture. */
+/** One at a time: a window that opens another one makes room for it. */
+type OpenWindow =
+  { name: 'manage' | 'delete' } | { name: 'picture'; photo: Promise<SmallPicture> | null };
+
+/**
+ * The picture and the name of a league. Its manager also has a + or a pencil on the picture, and the
+ * button to everything else they can do.
+ */
 export function LeagueTitle({ league, onChanged, onGone, onReload }: Props) {
   // An older backend sends no picture, and can't keep one either.
   const { picture_url }: Partial<League> = league;
-  const [dialog, setDialog] = useState<{ photo: Promise<SmallPicture> | null } | null>(null);
+  const [open, setOpen] = useState<OpenWindow | null>(null);
   const [message, setMessage] = useState('');
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const manageRef = useRef<HTMLButtonElement>(null);
+  const badgeRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLParagraphElement>(null);
-  const losesButton = useRef(false);
+  /** What gets the focus when the last window has closed. */
+  const returnTo = useRef<RefObject<HTMLElement | null>>(null);
 
-  function open(photo: Promise<SmallPicture> | null) {
-    losesButton.current = false;
+  useLayoutEffect(() => {
+    if (open || !returnTo.current) return;
+    // The button is gone when somebody else manages the league by now.
+    (returnTo.current.current ?? messageRef.current)?.focus();
+    returnTo.current = null;
+  }, [open]);
+
+  function start(from: RefObject<HTMLElement | null>, what: OpenWindow) {
+    returnTo.current = from;
     setMessage('');
-    setDialog({ photo });
+    setOpen(what);
   }
+  const showPicture = (photo: File | null): OpenWindow => ({
+    name: 'picture',
+    photo: photo && makeSmallPicture(photo),
+  });
+  const close = () => setOpen(null);
 
+  /** What every change here can answer. False when it is something else. */
   function handleProblem(error: unknown): boolean {
     if (!(error instanceof ApiError)) return false;
     if (error.status === 404) {
@@ -39,8 +62,9 @@ export function LeagueTitle({ league, onChanged, onGone, onReload }: Props) {
       return true;
     }
     if (error.code === 'not_manager') {
-      losesButton.current = true;
-      setMessage("You don't manage this league now, so the picture wasn't changed.");
+      returnTo.current = messageRef;
+      setMessage("You don't manage this league now, so nothing was changed.");
+      close();
       onReload();
       return true;
     }
@@ -49,19 +73,30 @@ export function LeagueTitle({ league, onChanged, onGone, onReload }: Props) {
 
   return (
     <>
+      {league.is_manager && (
+        <button
+          ref={manageRef}
+          type="button"
+          className="manage-button"
+          aria-haspopup="dialog"
+          onClick={() => start(manageRef, { name: 'manage' })}
+        >
+          Manage the league
+        </button>
+      )}
       <div className="league-title">
         <div className="badge-spot">
           <LeagueBadge league={league} />
           {league.is_manager && picture_url !== undefined && (
             <>
               <button
-                ref={buttonRef}
+                ref={badgeRef}
                 type="button"
                 className="badge-edit"
                 aria-label={picture_url ? 'Edit league picture' : 'Add league picture'}
                 aria-haspopup={picture_url ? 'dialog' : undefined}
                 onClick={() => {
-                  if (picture_url) open(null);
+                  if (picture_url) start(badgeRef, showPicture(null));
                   else inputRef.current?.click();
                 }}
               >
@@ -75,29 +110,51 @@ export function LeagueTitle({ league, onChanged, onGone, onReload }: Props) {
                   />
                 </svg>
               </button>
-              <PhotoInput inputRef={inputRef} onChoose={(file) => open(makeSmallPicture(file))} />
+              <PhotoInput
+                inputRef={inputRef}
+                onChoose={(file) => start(badgeRef, showPicture(file))}
+              />
             </>
           )}
         </div>
         <h1>{league.name}</h1>
       </div>
       {/* Always here: screen readers announce only what changes inside it. */}
-      <p ref={messageRef} role="status" tabIndex={-1}>
+      <p ref={messageRef} className="league-message" role="status" tabIndex={-1}>
         {message}
       </p>
-      {dialog && (
+      {open?.name === 'manage' && (
+        <ManageDialog
+          league={league}
+          onRenamed={onChanged}
+          onPicture={(photo) => setOpen(showPicture(photo))}
+          onDelete={() => {
+            setOpen({ name: 'delete' });
+            // It says how many people there are, so make sure of it.
+            onReload();
+          }}
+          onProblem={handleProblem}
+          onClose={close}
+        />
+      )}
+      {open?.name === 'delete' && (
+        <DeleteLeagueDialog
+          league={league}
+          onDeleted={() => onGone(`“${league.name}” was deleted.`)}
+          onProblem={handleProblem}
+          onCancel={close}
+        />
+      )}
+      {open?.name === 'picture' && (
         <PictureDialog
           league={league}
-          photo={dialog.photo}
+          photo={open.photo}
           onDone={(changed, said) => {
             onChanged(changed);
             setMessage(said);
           }}
           onProblem={handleProblem}
-          onClose={() => {
-            (losesButton.current ? messageRef : buttonRef).current?.focus();
-            setDialog(null);
-          }}
+          onClose={close}
         />
       )}
     </>

@@ -2,15 +2,18 @@ import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { describeError } from '../api/errors';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { DayNav } from '../components/DayNav';
 import { DayNotes } from '../components/DayNotes';
 import { GameBox } from '../components/GameBox';
 import { useLayout } from '../components/useLayout';
 import { Loading } from '../components/Loading';
 import { WayBack } from '../components/WayBack';
-import { formatGameDate, isGameDate, shiftGameDate } from '../lib/dates';
+import type { GameDay } from '../api/types';
+import { formatGameDate, isGameDate, yearOf } from '../lib/dates';
 import { useGameDay } from '../lib/useGameDay';
 import { useNow } from '../lib/useNow';
-import { dayPath, useReturnToPlace } from '../lib/wayBack';
+import { useToday } from '../lib/useToday';
+import { useReturnToPlace } from '../lib/wayBack';
 
 export function TonightPage() {
   const [params] = useSearchParams();
@@ -31,7 +34,8 @@ export function TonightPage() {
 
 function GameDayView({ date }: { date: string | null }) {
   const { day, error, refresh } = useGameDay(date);
-  const { today, setToday } = useLayout();
+  const { setToday } = useLayout();
+  const today = useToday(date !== null);
   const now = useNow(10_000);
 
   const serverToday = date === null ? day?.date : undefined;
@@ -39,28 +43,26 @@ function GameDayView({ date }: { date: string | null }) {
     if (serverToday) setToday(serverToday);
   }, [serverToday, setToday]);
 
+  // Midnight has passed in New York, and these are the games of yesterday.
+  const isOld = serverToday !== undefined && today !== null && serverToday < today;
+  useEffect(() => {
+    if (isOld) void refresh();
+  }, [isOld, refresh]);
+
   // Coming back from a game: return to the box the user left.
   useReturnToPlace(day !== undefined);
 
-  const shown = date ?? day?.date ?? null;
-  const title = date === null ? 'Vote' : formatGameDate(date);
-  const linkTo = (target: string) => dayPath(target, today);
+  const isToday = date === null || date === today;
+  const shown = date ?? day?.date ?? today;
+  const title = isToday ? 'Vote' : formatGameDate(date);
 
   return (
     <>
       <title>{`${title} | Pick & Roll`}</title>
       <div className="hero">
-        {date !== null && <WayBack />}
         <h1>{title}</h1>
-        <p className="hero-date">
-          {date === null
-            ? day && formatGameDate(day.date)
-            : date === today && 'This is the current game day.'}
-        </p>
-        <nav className="day-nav" aria-label="Game day">
-          {shown && <Link to={linkTo(shiftGameDate(shown, -1))}>Previous day</Link>}
-          {shown && <Link to={linkTo(shiftGameDate(shown, 1))}>Next day</Link>}
-        </nav>
+        <p className="hero-date">{isToday ? shown && formatGameDate(shown) : yearOf(date)}</p>
+        <DayNav shown={shown} today={today} isToday={isToday} />
       </div>
 
       {!day && !error && <Loading label="Loading games" />}
@@ -74,7 +76,18 @@ function GameDayView({ date }: { date: string | null }) {
         </div>
       )}
 
-      {day?.games.length === 0 && (
+      {day?.games.length === 0 && !hasSchedule(day) && (
+        <div className="notice">
+          <h2>No information for this date</h2>
+          <p>We don't have the schedule of this date.</p>
+          {!isToday && (
+            <Link className="button" to="/">
+              Go to today
+            </Link>
+          )}
+        </div>
+      )}
+      {day?.games.length === 0 && hasSchedule(day) && (
         <div className="notice">
           <h2>No games on this day</h2>
           <p>Try the next day, or look back at your picks.</p>
@@ -95,4 +108,10 @@ function GameDayView({ date }: { date: string | null }) {
       <DayNotes showsTimes={day !== undefined && day.games.length > 0} />
     </>
   );
+}
+
+/** Whether "no games" is all there is to say. An older backend doesn't tell. */
+function hasSchedule(day: GameDay): boolean {
+  const { has_schedule }: Partial<GameDay> = day;
+  return has_schedule ?? true;
 }

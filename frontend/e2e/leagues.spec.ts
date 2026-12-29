@@ -3,6 +3,7 @@ import { expect, signUp, test } from './helpers.ts';
 
 const LEAGUE = 'Friends who really like basketball a lot, season 1'; // 50 characters
 const RENAMED = 'WWWWWWWWWW basketball championship of the neighbor'; // 50 characters too
+const MANAGE = 'Manage the league';
 const PLUS = 'Create or join a league';
 // As long as usernames can be.
 const CREATOR = 'creator_WWWWWWWWWWWW';
@@ -22,11 +23,12 @@ test('two friends share a league and see the same table', async ({ page, otherBr
   await expect(dialog.getByRole('button', { name: 'Create league' })).toBeInViewport({ ratio: 1 });
   await expectNoOverflow(page);
   await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('dialog')).toHaveCount(0);
   await expect(plus).toBeFocused();
-  await plus.click();
+  await plus.dblclick();
+  await expect(dialog.getByRole('radio', { name: 'Create a league' })).toBeFocused();
   await page.mouse.click(160, 700);
-  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('dialog')).toHaveCount(0);
   await expect(plus).toBeFocused();
 
   await plus.click();
@@ -77,14 +79,43 @@ test('two friends share a league and see the same table', async ({ page, otherBr
   await test.step('the creator renames it, and the friend sees that', async () => {
     await row.click();
     await expect(page.getByRole('heading', { level: 1, name: LEAGUE })).toBeVisible();
-    await page.getByLabel('League name').fill(RENAMED);
-    await page.getByRole('button', { name: 'Rename' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: RENAMED })).toBeVisible();
+    const manage = page.getByRole('button', { name: MANAGE });
+    await expectTopRight(page, manage);
+    await manage.click();
+    const window = page.getByRole('dialog', { name: MANAGE });
+    await expect(window.getByRole('heading', { name: MANAGE })).toBeFocused();
+    await expectNoOverflow(page);
+    await window.getByLabel('League name').fill(RENAMED);
+    await window.getByRole('button', { name: 'Rename' }).click();
     await expect(page.getByText('Saved. Everybody sees the new name.')).toBeVisible();
+    // Escape doesn't hide how it ends, however often it is pressed.
+    let fail = () => {};
+    const failing = new Promise<void>((resolve) => (fail = resolve));
+    await page.route('**/api/leagues/*', async (route) => {
+      await failing;
+      await route.fulfill({ status: 500, body: '{}' });
+    });
+    await window.getByRole('button', { name: 'Rename' }).click();
+    await expect(window.getByRole('button', { name: 'Saving…' })).toBeVisible();
+    for (let n = 0; n < 3; n += 1) await page.keyboard.press('Escape');
+    fail();
+    await expect(window.getByRole('alert')).toContainText('Something went wrong');
+    await page.unrouteAll();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog')).toHaveCount(0);
+    await expect(manage).toBeFocused();
+    await manage.dblclick();
+    await expect(window.getByRole('heading', { name: MANAGE })).toBeFocused();
+    await page.mouse.click(160, 715);
+    await expect(window).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: RENAMED })).toBeVisible();
+    await expectNoOverflow(page);
     await otherBrowser.reload();
     await expect(otherBrowser.getByRole('heading', { level: 1, name: RENAMED })).toBeVisible();
     await expect(otherBrowser.getByRole('button', { name: 'Leave league' })).toBeVisible();
-    await expect(otherBrowser.getByRole('button', { name: 'Delete league' })).toHaveCount(0);
+    await expect(
+      otherBrowser.getByRole('button', { name: /manage|rename|delete|picture/i }),
+    ).toHaveCount(0);
     await expectNoOverflow(otherBrowser);
   });
 
@@ -149,6 +180,17 @@ test('two friends share a league and see the same table', async ({ page, otherBr
     await dialog.getByRole('button', { name: 'Remove picture' }).click();
     await expect(page.getByText('Removed.')).toBeVisible();
     await expect(add).toBeFocused();
+
+    // The same from the managing window, which makes room for the other one.
+    const manage = page.getByRole('button', { name: MANAGE });
+    await manage.click();
+    const inWindow = page.getByRole('button', { name: 'Add a picture' });
+    await choosePhoto(page, inWindow, await photoOnItsSide(page));
+    await expect(dialog.getByRole('button', { name: 'Save picture' })).toBeFocused();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(manage).toBeFocused();
     await expect(page.locator('.league-badge img')).toHaveCount(0);
     await otherBrowser.reload();
     await expect(inList.locator('.league-badge')).toHaveText('WB');
@@ -159,8 +201,11 @@ test('two friends share a league and see the same table', async ({ page, otherBr
 
   await test.step('the dialogs keep the focus, and Escape cancels', async () => {
     for (const name of ['Delete league', 'Leave league']) {
-      const button = page.getByRole('button', { name });
-      await button.click();
+      const manage = page.getByRole('button', { name: MANAGE });
+      const isDelete = name === 'Delete league';
+      if (isDelete) await manage.click();
+      await page.getByRole('button', { name }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
       const dialog = page.getByRole('alertdialog');
       await expect(dialog).toContainText(RENAMED);
       const cancel = dialog.getByRole('button', { name: 'Cancel' });
@@ -170,7 +215,7 @@ test('two friends share a league and see the same table', async ({ page, otherBr
       await expectNoOverflow(page);
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
-      await expect(button).toBeFocused();
+      await expect(isDelete ? manage : page.getByRole('button', { name })).toBeFocused();
     }
   });
 
@@ -187,6 +232,8 @@ test('two friends share a league and see the same table', async ({ page, otherBr
 
     await otherBrowser.reload();
     await expect(otherBrowser.getByRole('table').getByRole('rowheader')).toHaveCount(2);
+    // Whoever stays has become the manager.
+    await otherBrowser.getByRole('button', { name: MANAGE }).click();
     await otherBrowser.getByRole('button', { name: 'Delete league' }).click();
     const dialog = otherBrowser.getByRole('alertdialog');
     await expect(dialog).toContainText('You are the only one in this league.');
@@ -198,6 +245,19 @@ test('two friends share a league and see the same table', async ({ page, otherBr
     }
   });
 });
+
+/** On the line of the way back, at the right end of the green box. */
+async function expectTopRight(page: Page, button: Locator) {
+  await page.evaluate(() => document.fonts.ready);
+  const boxOf = async (one: Locator) => (await one.boundingBox())!;
+  const hero = await boxOf(page.locator('.hero'));
+  const back = await boxOf(page.getByRole('link', { name: 'Back to Leagues' }));
+  const press = await boxOf(button);
+  expect(press.height).toBeGreaterThanOrEqual(44);
+  expect(hero.x + hero.width - press.x - press.width).toBeLessThan(24);
+  expect(Math.abs(press.y - back.y)).toBeLessThan(2);
+  expect(press.x).toBeGreaterThan(back.x + back.width);
+}
 
 async function choosePhoto(page: Page, button: Locator, buffer: Buffer) {
   const chooser = page.waitForEvent('filechooser');
