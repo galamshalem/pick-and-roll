@@ -13,6 +13,7 @@ import { WayBack } from '../components/WayBack';
 import type { GameDay } from '../api/types';
 import { formatGameDate, isGameDate, yearOf } from '../lib/dates';
 import { useGameDay } from '../lib/useGameDay';
+import { useMatches } from '../lib/useMatches';
 import { useNow } from '../lib/useNow';
 import { useToday } from '../lib/useToday';
 import { useReturnToPlace } from '../lib/wayBack';
@@ -38,6 +39,10 @@ export function TonightPage() {
   return <GameDayView date={date} />;
 }
 
+/** Where the search fits beside the title. A date is long, and all dates get the same place. */
+const BESIDE_VOTE = '(min-width: 38rem)';
+const BESIDE_DATE = '(min-width: 70rem)';
+
 function GameDayView({ date }: { date: string | null }) {
   const { day, error, refresh } = useGameDay(date);
   const { setToday } = useLayout();
@@ -61,15 +66,19 @@ function GameDayView({ date }: { date: string | null }) {
   const isToday = date === null || date === today;
   const shown = date ?? day?.date ?? today;
   const title = isToday ? 'Vote' : formatGameDate(date);
+  const isBeside = useMatches(isToday ? BESIDE_VOTE : BESIDE_DATE);
+
+  // In the order one sees them, for the keyboard. The keys keep the text and the focus when it changes.
+  const search = <TeamSearch key="search" />;
+  const days = <DayNav key="days" shown={shown} today={today} isToday={isToday} />;
 
   return (
     <>
       <title>{`${title} | Pick & Roll`}</title>
-      <div className="hero">
+      <div className={isBeside ? 'hero hero-day' : 'hero'}>
         <h1>{title}</h1>
         <p className="hero-date">{isToday ? shown && formatGameDate(shown) : yearOf(date)}</p>
-        <DayNav shown={shown} today={today} isToday={isToday} />
-        <TeamSearch />
+        {isBeside ? [search, days] : [days, search]}
       </div>
 
       {!day && !error && <Loading label="Loading games" />}

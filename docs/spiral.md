@@ -846,3 +846,6 @@ requests for each address, planned in step 4.12, was built as well.
 | Places of all 30 teams, next to ESPN's official seeds on the same evening | All the same, with two ties among them |
 | The nine players, after the next injury import | The one the owner saw is "questionable" on his team's page. For all nine the return date is the day of the next game |
 | One team's schedule | 82 games, 21 October to 11 April |
+
+After seeing it, the owner moved the search to the upper right corner of the Vote page. The matches now open over the page, so typing no longer pushes the games down.
+On a phone it stays under the day buttons, where it fits.

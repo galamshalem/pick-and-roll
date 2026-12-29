@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
   apiGame,
   boxOf,
@@ -453,6 +453,66 @@ test('goes to any day from the calendar, and back with Today', async ({ page }) 
     }
   });
 });
+
+for (const [width, height] of [
+  [1280, 800],
+  [768, 1024],
+  [640, 320],
+  [320, 640],
+] as const) {
+  test(`the search on Vote moves nothing at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await signUp(page, `searcher_${width}`);
+    const search = page.getByRole('searchbox', { name: "Find a team's games" });
+    const calendar = page.getByRole('button', { name: 'Choose a date' });
+    const panel = page.locator('.search-panel-open');
+    const link = panel.getByRole('link').last();
+    const box = async (one: Locator) => (await one.boundingBox())!;
+    const places = () =>
+      page.locator('.hero, .day-nav > *, .schedule-search input, .game-box').evaluateAll((all) =>
+        all.map((one) => {
+          const { x, y, width, height } = one.getBoundingClientRect();
+          return [x, y + scrollY, width, height].map(Math.round).join(' ');
+        }),
+      );
+
+    // Today, and a day without games, with a long title and little page under it.
+    for (const url of ['/', '/?date=2026-09-30']) {
+      await page.goto(url);
+      await expect(calendar).toBeEnabled();
+      await expect(page.locator('.game-box, .notice').first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const isBeside = url === '/' ? width >= 640 : width >= 1280;
+      const [field, button, title] = [
+        await box(search),
+        await box(calendar),
+        await box(page.getByRole('heading', { level: 1 })),
+      ];
+      expect(Math.abs(field.x + field.width - button.x - button.width)).toBeLessThan(1);
+      expect(field.y < title.y + title.height).toBe(isBeside);
+      expect(field.y < button.y).toBe(isBeside);
+
+      const before = await places();
+      await search.fill('la');
+      await expect(panel.getByRole('link')).toHaveCount(6);
+      expect(await places()).toEqual(before);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      ).toBeLessThanOrEqual(0);
+      // All of it can be reached, and nothing lies over it.
+      await link.scrollIntoViewIfNeeded();
+      expect(
+        await link.evaluate((one) => {
+          const { x, y, width, height } = one.getBoundingClientRect();
+          return one.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        }),
+      ).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(panel).toHaveCount(0);
+      await expect(search).toHaveValue('la');
+    }
+  });
+}
 
 test("finds a team's games on Vote, picks one, and comes back to it", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });

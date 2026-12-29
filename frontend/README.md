@@ -179,7 +179,8 @@ these addresses in the browser and go back to the page. Every number is made up.
   bonus (`src/components/EarnedRow.tsx`). `src/lib/usePicksPage.ts` loads one page of picks for both lists
 - `src/pages/StatsPage.tsx` is My stats, opened from My picks. The server counts, `src/lib/stats.ts` has the words
 - `src/components/TeamSearch.tsx` on Vote finds a team, and `TeamScheduleView.tsx` shows its games at `/?team=13`: the coming ones,
-  or with `&show=earlier` the earlier ones. `src/lib/teamSchedule.ts` decides which is which
+  or with `&show=earlier` the earlier ones. `src/lib/teamSchedule.ts` decides which is which.
+  The search is beside the title where both fit, else under the day buttons (`TonightPage.tsx`); its matches lie over the page
 - `src/components/DayNav.tsx` is the line under the title of a day: one day back, Today, one day on, and `Calendar.tsx`.
   All dates are plain text from `src/lib/dates.ts`, years 1 to 9999, and weeks start on Sunday
 - `src/pages/LeaguesPage.tsx` and `LeaguePage.tsx` are the leagues. The server ranks the table. `src/components/LeagueTitle.tsx` has

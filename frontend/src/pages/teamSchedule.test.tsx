@@ -101,7 +101,8 @@ describe('finding a team on Vote', () => {
     const { user } = openApp('/');
     await user.type(await box(), 'ny');
     const again = await screen.findByRole('button', { name: 'Try again' });
-    await user.click(again);
+    await user.tab();
+    await user.keyboard('{Enter}');
     await waitFor(() => expect(server.count('GET /teams')).toBe(2));
     await passTime(100);
     expect(again).toHaveFocus();
@@ -111,6 +112,90 @@ describe('finding a team on Vote', () => {
     const { user } = openApp('/');
     await user.type(await box(), 'la');
     await waitFor(() => expect(teams().slice(0, 2)).toEqual(['LA Clippers', 'Los Angeles Lakers']));
+  });
+
+  describe('the panel with the matches', () => {
+    const isOpen = () => screen.queryByRole('list', { name: 'Teams' }) !== null;
+    const openNy = async (url = '/') => {
+      const { user } = openApp(url);
+      const search = await box();
+      await user.type(search, 'ny');
+      await waitFor(isOpenNow);
+      return { user, search };
+    };
+    const isOpenNow = () => expect(isOpen()).toBe(true);
+
+    it('closes with Escape, keeps the text, and opens again by typing, a click or an arrow', async () => {
+      const { user, search } = await openNy();
+      await user.keyboard('{ArrowDown}{Escape}');
+      expect(isOpen()).toBe(false);
+      expect(screen.queryByText('1 team')).not.toBeInTheDocument();
+      expect(search).toHaveValue('ny');
+      expect(search).toHaveFocus();
+      await user.click(search);
+      isOpenNow();
+      await user.keyboard('{Escape}{ArrowDown}');
+      isOpenNow();
+      expect(search).toHaveFocus();
+      await user.keyboard('{Escape}{Backspace}');
+      isOpenNow();
+      // Enter shows the matches first: nobody goes to a team they don't see.
+      await user.keyboard('y{Escape}{Enter}');
+      isOpenNow();
+      expect(location()).toBe('/');
+    });
+
+    it('keeps Escape from the browser, which would empty the box', async () => {
+      const { search } = await openNy();
+      expect(fireEvent.keyDown(search, { key: 'Escape' })).toBe(false);
+      expect(fireEvent.keyDown(search, { key: 'Escape' })).toBe(true);
+    });
+
+    it('closes when the focus goes on, not on the way to a match, and opens when it is back', async () => {
+      const { user, search } = await openNy();
+      await user.tab();
+      expect(screen.getByRole('link', { name: 'New York Knicks' })).toHaveFocus();
+      await user.tab();
+      expect(isOpen()).toBe(false);
+      expect(search).toHaveValue('ny');
+      search.focus();
+      await waitFor(isOpenNow);
+    });
+
+    it('closes with a press elsewhere, but not with one on itself', async () => {
+      const { user, search } = await openNy();
+      await user.click(screen.getByText('1 team'));
+      isOpenNow();
+      expect(search).toHaveFocus();
+      // An iPhone leaves the focus where it is.
+      fireEvent.pointerDown(screen.getByRole('heading', { level: 1 }));
+      expect(isOpen()).toBe(false);
+      expect(search).toHaveValue('ny');
+    });
+
+    it('comes before the day buttons only where it is beside the title', async () => {
+      const follows = (search: HTMLElement) =>
+        !!(
+          screen.getByRole('navigation', { name: 'Game day' }).compareDocumentPosition(search) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        );
+      const { user, search } = await openNy();
+      expect(follows(search)).toBe(true);
+      // As wide as a tablet: enough for "Vote", not for a date.
+      vi.spyOn(window, 'matchMedia').mockImplementation(
+        (media) =>
+          Object.assign(new EventTarget(), {
+            matches: Number(/\d+/.exec(media)?.[0]) <= 48,
+          }) as MediaQueryList,
+      );
+      await user.click(screen.getByRole('link', { name: 'Next day' }));
+      await screen.findByRole('heading', { level: 1, name: /December 25/ });
+      expect(follows(await box())).toBe(true);
+      await user.click(screen.getByRole('link', { name: 'Today' }));
+      await screen.findByRole('heading', { level: 1, name: 'Vote' });
+      expect(follows(await box())).toBe(false);
+      expect(await box()).toHaveValue('ny');
+    });
   });
 
   describe('with Enter before the teams have loaded', () => {
@@ -154,6 +239,8 @@ describe('finding a team on Vote', () => {
       const user = await typeEarly('ny{Enter}');
       await user.tab();
       await passTime(TEAMS_LATE_MS);
+      expect(location()).toBe('/');
+      await user.click(await box());
       await waitFor(() => expect(teams()).toEqual(['New York Knicks']));
       expect(location()).toBe('/');
     });

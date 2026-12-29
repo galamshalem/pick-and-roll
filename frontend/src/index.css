@@ -285,13 +285,20 @@ main:focus {
 .court {
   position: relative;
   flex: 1;
-  overflow: clip;
+  overflow-x: clip;
   isolation: isolate;
+}
+
+/* The lines end with the floor. The matches of a search may reach over the footer. */
+.court-floor {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: clip;
 }
 
 .court-lines {
   position: absolute;
-  z-index: -1;
   top: 0;
   left: 50%;
   width: max(100%, 44rem);
@@ -1794,32 +1801,80 @@ fieldset:disabled .team-choice {
   overflow: hidden;
 }
 
+/* The day's title with the search in the upper right corner, where both fit. */
+.hero-day {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  column-gap: 1.5rem;
+}
+
+.hero-day > :is(h1, .hero-date) {
+  grid-column: 1;
+}
+
+.hero-day > .schedule-search {
+  grid-area: 1 / 2 / span 2;
+  align-self: start;
+  margin-top: 0;
+}
+
+.hero-day > .day-nav {
+  grid-column: 1 / -1;
+}
+
 /* Finding a team's games, on Vote. Low, so that the games stay on the first screen of a phone. */
 .schedule-search {
+  position: relative;
+  z-index: 1;
   display: block;
   margin-top: 0.75rem;
 }
 
 .schedule-search .team-search {
   gap: 0.15rem;
+  max-width: none;
 }
 
 .schedule-search input {
   min-height: 2.75rem;
 }
 
-.schedule-search .search-status:empty {
+/* Over the day and its games, so that nothing moves while somebody types. */
+.search-panel {
+  position: absolute;
+  inset: calc(100% + 0.4rem) 0 auto;
+}
+
+.search-panel-open {
+  --focus: var(--ink);
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--board);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
+  color: var(--ink);
+}
+
+.search-panel .search-status {
   min-height: 0;
   margin: 0;
 }
 
-.schedule-search > .button {
-  margin-top: 0.5rem;
+.search-panel-open .search-status {
+  padding: 0.5rem 1rem;
+}
+
+.search-panel > .button {
+  margin: 0 1rem 0.75rem;
 }
 
 .schedule-teams {
-  max-width: 24rem;
-  margin-top: 0.4rem;
+  border-top: 1px solid var(--board-edge);
+  border-radius: 0;
+}
+
+.schedule-teams.team-list a {
+  min-height: 3rem;
 }
 
 /* Coming or earlier: the one on the page is white. */
