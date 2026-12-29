@@ -394,3 +394,16 @@ Both worked at the same time from the contract.
 - **main agent:** the rules, `scripts/copy-backup.sh`, losing everything in the smoke test, and a try with a copy of the real data.
 - **backend-dev:** the daily backup, the restore, and the command for a new password; 57 new tests, one of which breaks off a restore at every step.
 - **frontend-dev:** nothing to do in this step.
+
+## Turn 4, step 4.11: a review agent (2026-12-29)
+
+- **reviewer (new):** the whole app at `daa0839`, against the definition of done, the rules and the contract.
+
+**Returned**
+
+- One problem with proof: picks can open again after tip-off when the time of a game moves. Two suspicions: games without a known time, and
+  no warning on a player's page when the injury report is old.
+- Checked and right: scoring against a separate calculation, 20 picks at once, league privacy and the limit of 20, backups and restoring.
+- It said itself that its browser check had loaded logos from ESPN, although its role says no outside sites. Next time those are blocked.
+
+**Main agent:** repeated the first way to the problem in a separate copy (a pick after tip-off got 201 in place of 409). Not fixed yet.

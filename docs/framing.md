@@ -22,8 +22,8 @@ The project is done when every line can be shown to be true:
 | # | Statement | How it is checked | State |
 |---|---|---|---|
 | 1 | A new user can register, see the day's games and lock a pick | End-to-end test | Done |
-| 2 | A pick can't be changed, or made after tip-off, even by calling the API directly | API test | Done |
-| 3 | The bot's pick is hidden until the user has picked or the game has started | API test | Done |
+| 2 | A pick can't be changed, or made after tip-off, even by calling the API directly | API test | Open again: the review found a way around it when a game's time moves after tip-off |
+| 3 | The bot's pick is hidden until the user has picked or the game has started | API test | Open again: the same problem as in row 2 |
 | 4 | When a game ends, points follow the rules in PLAN.md, including upsets and streaks | API test | Done |
 | 5 | The bot has a forecast, made before tip-off, for every scheduled game with two known teams | API test | Built and tested; seen on the first real game day, 25 December |
 | 6 | The bot's accuracy on the 2025-26 season is reported next to two simple baselines, whatever the result | Report command | Done: 68.0%, against 67.0% and 55.4% |

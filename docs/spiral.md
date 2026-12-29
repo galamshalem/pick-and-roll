@@ -765,3 +765,18 @@ The owner chose a free automatic name from sslip.io, which has the server's addr
 users share one limit; the service says that limit was raised to 250,000, so it is unlikely. The reasons and the second choice are in `docs/server.md`.
 The owner's account, picks and league will move to the server, although friends then start behind. The move was rehearsed with a backup of the real data in an empty
 copy of the app, and everything arrived unchanged. The steps are in `docs/server.md`.
+
+**4.11 A review agent (2026-12-29).** The two agents that build also wrote the tests of their own work. A third one, `reviewer`, now looks for problems in
+finished work and never changes code. The server waits: the public page of the class doesn't ask for one, and the owner checks the rules first.
+
+Its first review was of the whole app. It broke 14 rules on purpose in a copy, and the tests noticed all 14. It also found one real problem:
+
+- **Picks can open again after the answers were shown.** At tip-off everybody sees the bot's pick and the friends' picks. If ESPN then sends a later time for
+  the game, or postpones it and gives it a new date, somebody without a pick can still make one, with the answers known. The main agent
+  repeated the first case; the second is from the review only. We have not seen ESPN do this to a game that had already closed.
+- **Question for the owner before the fix:** does such a game stay closed for good, also when it is played on another day?
+
+| We learned | Change |
+|---|---|
+| Our tests moved the clock, but never the time of a game after its tip-off | Not fixed yet; rows 2 and 3 of the definition of done are open again |
+| ESPN says in `timeValid` whether the time of a game is known, and the import doesn't read it | None yet. The 15 games looked at all had a known time |
