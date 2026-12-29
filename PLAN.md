@@ -115,8 +115,15 @@ over at least 2 weeks. The class dates still have to be added here. Each turn is
 | 24 - 25 Dec | 2. Team pages and bot | The bot and its report; rosters, stats, injuries | Team pages, bot report | First end-to-end test |
 | 26 Dec - 2 Jan | 3. Leagues and stats | Leagues, standings, stats | Leagues, My stats | Try the table with several accounts |
 | 3 - 10 Jan | 4. Online for friends | Limit on login attempts, backups, a command that sets a new password | Production build | Docker, HTTPS, its own small server, real friends |
+| from 7 Jan | 5. Reasons to come back | Results of the last night, two members compared | Last night's recap, you against a friend | Contract, review |
 | 11 - 16 Jan | Finish | Fixes | Fixes | One-command run, README, demo |
 | 17 Jan | Spare day | | | Submit |
+
+**Chosen by the owner on 30 December, for 7 January or later, after the app is online:**
+
+- **Last night's recap:** a window at the first visit of the day with my results, my points, the Sixth Man's, and my place in my leagues.
+- **You against a friend:** press a name in a league to compare our records on the games we both picked, and see where we disagreed. It never shows a friend's pick before
+  the game has reached its tip-off.
 
 **Only if there's time:** badges, a Crunch Time countdown, a bot that uses injuries.
 
