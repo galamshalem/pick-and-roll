@@ -5,6 +5,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.limits import REGISTRATION
+
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 MIN_REFRESH_SECONDS = 15
 
@@ -17,6 +19,8 @@ class Settings:
     sample_data: bool = False
     cookie_secure: bool = False
     session_days: int = 30
+    trust_forwarded_for: bool = False
+    registrations_per_hour: int = REGISTRATION.most
     bot_report_path: Path = DATA_DIR / "bot-report.json"
 
 
@@ -53,4 +57,6 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         sample_data=sample_data,
         cookie_secure=_flag(env, "COOKIE_SECURE", False),
         session_days=_number(env, "SESSION_DAYS", 30, 1),
+        trust_forwarded_for=_flag(env, "TRUST_FORWARDED_FOR", False),
+        registrations_per_hour=_number(env, "TEST_REGISTRATIONS_PER_HOUR", REGISTRATION.most, 1),
     )

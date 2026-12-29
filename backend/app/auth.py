@@ -8,6 +8,7 @@ from typing import Annotated
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import APIRouter, Cookie, Depends, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -15,6 +16,15 @@ from sqlalchemy.orm import Session
 from app.clock import Clock
 from app.database import get_db
 from app.errors import ApiError, documented
+from app.limits import (
+    CURRENT_PASSWORD,
+    LOGIN,
+    LOGIN_ADDRESS,
+    LOGIN_EMAIL,
+    AttemptsDep,
+    VisitorAddress,
+    WaitingLine,
+)
 from app.models import LoginSession, User
 from app.schemas import Credentials, PasswordChange, Registration, UserRead
 
@@ -22,6 +32,9 @@ COOKIE = "pr_session"
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 hasher = PasswordHasher()
+# Each one takes 64 MB, and the whole server can have 512. The line is short enough to answer
+# everybody in it within a few seconds, also on a slow server.
+hashing = WaitingLine(at_once=2, waiting=30, seconds=5)
 # Checked when no account has the address, so both failures take the same time.
 _UNKNOWN_USER_HASH = hasher.hash(secrets.token_urlsafe())
 
@@ -92,14 +105,33 @@ def _start_session(
     )
 
 
-@router.post("/register", status_code=201, responses=documented(409))
-def register(
-    registration: Registration, db: Db, clock: ClockDep, request: Request, response: Response
+@router.post("/register", status_code=201, responses=documented(409, 429))
+async def register(
+    registration: Registration,
+    db: Db,
+    clock: ClockDep,
+    attempts: AttemptsDep,
+    address: VisitorAddress,
+    request: Request,
+    response: Response,
 ) -> UserRead:
+    with attempts.attempt((attempts.registration, address)) as attempt:
+        password_hash = await hashing.run(lambda: hasher.hash(registration.password))
+        attempt.counts = True  # also when the name is taken
+
+    def save() -> UserRead:
+        user = _save_user(registration, password_hash, db, clock)
+        _start_session(db, user, clock, request, response)
+        return UserRead.model_validate(user)
+
+    return await run_in_threadpool(save)
+
+
+def _save_user(registration: Registration, password_hash: str, db: Session, clock: Clock) -> User:
     user = User(
         email=registration.email,
         username=registration.username,
-        password_hash=hasher.hash(registration.password),
+        password_hash=password_hash,
         created_at=clock.now(),
     )
     db.add(user)
@@ -111,19 +143,36 @@ def register(
             message = "That email address already has an account."
             raise ApiError(409, "email_taken", message) from None
         raise ApiError(409, "username_taken", "That username is already taken.") from None
-    _start_session(db, user, clock, request, response)
-    return UserRead.model_validate(user)
+    return user
 
 
-@router.post("/login", responses=documented(401))
-def login(
-    credentials: Credentials, db: Db, clock: ClockDep, request: Request, response: Response
+@router.post("/login", responses=documented(401, 429))
+async def login(
+    credentials: Credentials,
+    db: Db,
+    clock: ClockDep,
+    attempts: AttemptsDep,
+    address: VisitorAddress,
+    request: Request,
+    response: Response,
 ) -> UserRead:
-    user = db.scalar(select(User).where(User.email == credentials.email))
-    password_hash = user.password_hash if user else _UNKNOWN_USER_HASH
-    if not _password_matches(password_hash, credentials.password) or user is None:
-        raise _wrong_login()
-    _start_session(db, user, clock, request, response)
+    email = credentials.email
+
+    def check() -> User | None:
+        user = db.scalar(select(User).where(User.email == email))
+        db.close()  # gives the connection back before the slow part
+        password_hash = user.password_hash if user else _UNKNOWN_USER_HASH
+        return user if _password_matches(password_hash, credentials.password) else None
+
+    with attempts.attempt(
+        (LOGIN, f"{email} {address}"), (LOGIN_ADDRESS, address), (LOGIN_EMAIL, email)
+    ) as attempt:
+        user = await hashing.run(check)
+        if user is None:
+            attempt.counts = True
+            raise _wrong_login()
+        attempt.clears.add(LOGIN)
+    await run_in_threadpool(_start_session, db, user, clock, request, response)
     return UserRead.model_validate(user)
 
 
@@ -136,30 +185,49 @@ def logout(
     response.delete_cookie(COOKIE, path="/", httponly=True, samesite="lax")
 
 
-@router.post("/password", status_code=204, responses=documented(400, 401))
-def change_password(
-    change: PasswordChange, session: Annotated[LoginSession, Depends(current_session)], db: Db
+@router.post("/password", status_code=204, responses=documented(400, 401, 429))
+async def change_password(
+    change: PasswordChange,
+    session: Annotated[LoginSession, Depends(current_session)],
+    user: CurrentUser,
+    db: Db,
+    attempts: AttemptsDep,
 ) -> None:
-    """Keeps this session and ends the user's others, in one transaction."""
     # A 400 and not a 401, which would tell the frontend that the session ended.
     wrong = ApiError(400, "wrong_password", "Your current password is wrong.")
-    checked = session.user.password_hash
-    if not _password_matches(checked, change.current_password):
-        raise wrong
+    db.close()  # gives the connection back while we wait. What we read stays readable
+
+    def check() -> str | None:
+        if not _password_matches(user.password_hash, change.current_password):
+            return None
+        return hasher.hash(change.new_password)
+
+    with attempts.attempt((CURRENT_PASSWORD, str(user.id))) as attempt:
+        new_hash = await hashing.run(check)
+        if new_hash is None:
+            attempt.counts = True
+            raise wrong
+    if not await run_in_threadpool(_save_password, db, session, user, new_hash):
+        raise wrong  # another request changed it after our check
+
+
+def _save_password(db: Session, session: LoginSession, user: User, new_hash: str) -> bool:
+    """Keeps this session and ends the user's others, in one transaction."""
     changed = db.execute(
         update(User)
-        .where(User.id == session.user_id, User.password_hash == checked)
-        .values(password_hash=hasher.hash(change.new_password))
+        .where(User.id == user.id, User.password_hash == user.password_hash)
+        .values(password_hash=new_hash)
     )
-    if changed.rowcount == 0:  # another request changed it after our check
+    if changed.rowcount == 0:
         db.rollback()
-        raise wrong
+        return False
     db.execute(
         delete(LoginSession).where(
-            LoginSession.user_id == session.user_id, LoginSession.token_hash != session.token_hash
+            LoginSession.user_id == user.id, LoginSession.token_hash != session.token_hash
         )
     )
     db.commit()
+    return True
 
 
 @router.get("/me", responses=documented(401))

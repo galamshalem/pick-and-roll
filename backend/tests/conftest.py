@@ -16,6 +16,8 @@ for name in (
     "COOKIE_SECURE",
     "SESSION_DAYS",
     "REFRESH_SECONDS",
+    "TRUST_FORWARDED_FOR",
+    "TEST_REGISTRATIONS_PER_HOUR",
 ):
     os.environ.pop(name, None)
 os.environ["REFRESH_ENABLED"] = "false"
@@ -95,6 +97,7 @@ def settings(tmp_path: Path) -> Settings:
     return Settings(
         database_path=tmp_path / "test.db",
         refresh_enabled=False,
+        registrations_per_hour=1000,  # all from one address
         bot_report_path=tmp_path / "bot-report.json",
     )
 

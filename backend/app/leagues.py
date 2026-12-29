@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session, lazyload
 from app.auth import ClockDep, CurrentUser, Db
 from app.errors import ApiError, documented
 from app.games import game_or_404, has_started
+from app.limits import LEAGUE_CODE, AttemptsDep
 from app.models import Forecast, Game, League, LeagueMember, LeaguePicture, Pick, User
 from app.pictures import read_picture
 from app.schemas import (
@@ -160,13 +161,17 @@ def create_league(new: LeagueName, user: CurrentUser, db: Db, clock: ClockDep) -
     return _read(league, 1, is_manager=True, picture_version=None)
 
 
-@router.post("/join", responses=documented(404, 409))
-def join_league(join: JoinLeague, user: CurrentUser, db: Db, clock: ClockDep) -> LeagueRead:
+@router.post("/join", responses=documented(404, 409, 429))
+def join_league(
+    join: JoinLeague, user: CurrentUser, db: Db, clock: ClockDep, attempts: AttemptsDep
+) -> LeagueRead:
     code = re.sub(r"[\s-]", "", join.invite_code).upper()
-    _lock(db)
-    league = db.scalar(select(League).where(League.invite_code == code))
-    if league is None:
-        raise ApiError(404, "not_found", "No league has that code.")
+    with attempts.attempt((LEAGUE_CODE, str(user.id))) as attempt:
+        _lock(db)
+        league = db.scalar(select(League).where(League.invite_code == code))
+        if league is None:
+            attempt.counts = True
+            raise ApiError(404, "not_found", "No league has that code.")
     member_ids = _member_ids(db, league.id)
     if user.id not in member_ids:
         if len(member_ids) >= MOST_MEMBERS:

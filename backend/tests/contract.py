@@ -52,7 +52,13 @@ def check_response(response: httpx.Response) -> None:
     path = response.request.url.path.removeprefix("/api")
     responses = _operation(method, path)["responses"]
     status = str(response.status_code)
+    if status == "503":  # any request can get it, says the contract at the top
+        assert response.json().keys() == {"code", "message"}
+        assert response.json()["code"] == "backend_unavailable"
+        return
     assert status in responses, f"{method.upper()} {path} may not answer {status}"
+    if "Retry-After" in resolve(responses[status]).get("headers", {}):
+        assert int(response.headers["Retry-After"]) >= 1
     content = resolve(responses[status]).get("content")
     if content is None:
         assert response.content == b""

@@ -24,6 +24,8 @@ There is no CORS setup: the frontend must call `/api` on its own address, throug
 | `REFRESH_SECONDS` | `60` | Time between updates of today's games (at least 15) |
 | `COOKIE_SECURE` | `false` | Set to `true` behind HTTPS |
 | `SESSION_DAYS` | `30` | How long a login lasts |
+| `TRUST_FORWARDED_FOR` | `false` (`true` in the image) | Take a visitor's address from `X-Forwarded-For`. Only when nothing but our own web server can reach the backend |
+| `TEST_REGISTRATIONS_PER_HOUR` | `30` | **Only for automatic tests**, which register many users from one address |
 
 ## Container
 
@@ -54,6 +56,21 @@ all the user's other sessions end.
 
 A database from before email login is upgraded at the next start and keeps its users, picks and sessions. Its old
 accounts have no address: they stay logged in until their session ends, but can't log in again.
+
+## Limits on guessing
+
+`app/limits.py`. The numbers and the reasons are in `docs/spiral.md`, step 4.8. After too many tries the answer is 429
+`too_many_attempts`, with the wait in the message and in `Retry-After`.
+
+- A try takes its place before the password is checked and gives it back when it was right, so tries at the same moment
+  count too. A refused try isn't counted and checks nothing.
+- The counts are in memory, under a short code instead of the email or address, and are forgotten when their time is
+  over. Each limit remembers at most 10,000 names. When it is full, those with the fewest tries go first.
+- An IPv6 address counts for its whole /64, which is what one home gets.
+- **Passwords:** two are calculated at once (64 MB each), and 30 can wait, for at most 5 seconds. Others get a 503
+  `backend_unavailable` right away. Whoever waits holds no thread and no database connection.
+- **The address** is that of the connection, or the one Caddy reports if `TRUST_FORWARDED_FOR` is on. Started by hand,
+  uvicorn itself also believes that header from this computer, unless it gets `--no-proxy-headers`.
 
 ## Test
 

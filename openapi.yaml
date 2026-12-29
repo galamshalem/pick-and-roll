@@ -6,7 +6,7 @@ info:
     The contract between the backend and the frontend. Only the main agent edits this file.
     All timestamps are UTC (ISO 8601). A game `date` is the US Eastern calendar date.
     Request validation errors are 422 in FastAPI's default format; other errors use `Error`.
-    Any request can also get a 503 with the code `backend_unavailable`: the web server says so when the backend is away.
+    Any request can also get a 503 with the code `backend_unavailable`: the web server says so when the backend is away, and the backend when it is too busy.
 servers:
   - url: /api
 security:

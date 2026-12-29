@@ -11,6 +11,8 @@ def test_defaults():
     assert settings.refresh_enabled
     assert not settings.sample_data
     assert not settings.cookie_secure
+    assert not settings.trust_forwarded_for
+    assert settings.registrations_per_hour == 30
 
 
 def test_sample_data_has_its_own_file():
@@ -47,11 +49,14 @@ def test_values():
             "REFRESH_SECONDS": "120",
             "COOKIE_SECURE": "1",
             "SESSION_DAYS": "7",
+            "TRUST_FORWARDED_FOR": "true",
+            "TEST_REGISTRATIONS_PER_HOUR": "500",
         }
     )
     assert settings.database_path == Path("/tmp/x.db")
     assert (settings.refresh_enabled, settings.refresh_seconds) == (False, 120)
     assert (settings.cookie_secure, settings.session_days) == (True, 7)
+    assert (settings.trust_forwarded_for, settings.registrations_per_hour) == (True, 500)
 
 
 @pytest.mark.parametrize(

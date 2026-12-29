@@ -16,10 +16,12 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # ---- The app ----
 FROM python:3.12-slim-trixie
 
+# TRUST_FORWARDED_FOR: only Caddy can reach this port. See "Limits on guessing" in README.md.
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    DATABASE_DIR=/data
+    DATABASE_DIR=/data \
+    TRUST_FORWARDED_FOR=true
 
 # Fixed numbers, so the files in the volume keep their owner in every new version. A new volume
 # takes over the owner of /data.
@@ -43,4 +45,5 @@ HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --start-interval=1s -
 
 # One process: the refresh and the bot run inside it. The exec form makes it the first process, so
 # it gets the stop signal itself. Stopping takes up to 7 seconds; see "Container" in README.md.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8200", "--timeout-graceful-shutdown", "3"]
+# --no-proxy-headers: uvicorn would log the visitors' addresses. app/limits.py reads the header.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8200", "--timeout-graceful-shutdown", "3", "--no-proxy-headers"]

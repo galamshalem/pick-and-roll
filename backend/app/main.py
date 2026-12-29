@@ -15,6 +15,7 @@ from app.database import create_tables, make_engine, make_session_factory
 from app.errors import add_error_handlers
 from app.espn import EspnClient
 from app.espn.saving import holds_sample_data
+from app.limits import Attempts
 from app.refresh import ForecastMaker, GameRefresher, TeamRefresher, stop_all
 from app.sample import load_sample
 from app.schemas import Health
@@ -61,6 +62,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     )
     app.state.settings = settings or load_settings()
     app.state.clock = clock or SystemClock()
+    app.state.attempts = Attempts(app.state.clock, app.state.settings.registrations_per_hour)
     app.state.engine = make_engine(app.state.settings.database_path)
     app.state.session_factory = make_session_factory(app.state.engine)
     add_error_handlers(app)
