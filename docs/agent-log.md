@@ -461,3 +461,5 @@ Both worked at the same time from the contract.
 - **backend-dev:** the places with a daily reading at 12:00 UTC, the rules for believing a total, and All-Star selections among the awards. It broke 35 rules on purpose; its tests missed one, so it added one.
 - **frontend-dev:** the titles under the name, the bar without "Log out", and logging out from the account page.
 - **reviewer:** compared the lists with the source and with real rosters, swapped the totals of players, and used 11 pages at 11 sizes. One small problem, fixed.
+
+After the owner's look: **frontend-dev** moved the availability under the player and evened out the recap, with browser tests that measure the gaps. **main agent** ran those tests against the old design (6 failed, as they should) and evened out the list "Other games", which was still uneven on a phone.

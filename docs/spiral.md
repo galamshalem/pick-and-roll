@@ -916,3 +916,10 @@ three-pointers.
 | If ESPN hangs, the page of a player in the lists waited for it although a recent career was saved | It waits 2 seconds at most, then shows the saved one |
 | After "Log out" moved to the account page, the next login would have opened that page again | It opens Vote |
 | Former All-Stars on no roster now, such as Kevin Love, would come back without their selections | Accepted. To check when the line of February is added |
+
+### After the owner looked at 5.1 and 5.2
+
+| The owner said | Change |
+|---|---|
+| No separate column for availability; it belongs under the player | On a wide screen the status stands under the name, as on a phone, and the numbers share the freed width |
+| The spacing of the recap is uneven | Cards in a row are equally high, quarters stand at the same place in every card, and one set of spaces is used inside them |
