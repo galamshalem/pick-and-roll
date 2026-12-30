@@ -1,5 +1,7 @@
 import type { PlayerAverages } from '../api/types';
 import {
+  allTimeTitle,
+  joinSeasons,
   formatDraft,
   formatHeight,
   formatPeriods,
@@ -56,3 +58,31 @@ it.each([
   ['LAC', 'Played for the Clippers'],
   ['XYZ', 'Played for XYZ'],
 ])('says where a season with %s was played', (team, text) => expect(playedFor(team)).toBe(text));
+
+it.each([
+  [[], []],
+  [['2025-26'], ['2025-26']],
+  [
+    ['2025-26', '2024-25'],
+    ['2025-26', '2024-25'],
+  ],
+  [
+    ['2025-26', '2024-25', '2023-24', '2020-21', '2000-01', '1999-00', '1998-99'],
+    ['2023-24 to 2025-26', '2020-21', '1998-99 to 2000-01'],
+  ],
+])('joins three or more seasons in a row: %j', (seasons, joined) => {
+  expect(joinSeasons(seasons)).toEqual(joined);
+});
+
+it.each([
+  ['points', 1, "NBA's all-time leading scorer"],
+  ['rebounds', 1, 'All-time leader in rebounds'],
+  ['assists', 1, 'All-time leader in assists'],
+  ['three_pointers', 1, 'All-time leader in 3-pointers made'],
+  ['points', 2, '2nd all-time in points'],
+  ['three_pointers', 3, '3rd all-time in 3-pointers made'],
+  ['rebounds', 4, '4th all-time in rebounds'],
+  ['assists', 10, '10th all-time in assists'],
+] as const)('names place %s %i', (stat, rank, title) => {
+  expect(allTimeTitle({ stat, rank, total: 1 })).toBe(title);
+});

@@ -1,5 +1,6 @@
 // Words and rows for a player's page. Every number comes from the server.
-import type { Career, SeasonLine } from '../api/types';
+import type { AllTimePlace, Career, SeasonLine } from '../api/types';
+import { formatCount } from './botReport';
 
 /** 81 is 6'9" and 206 cm. */
 export function formatHeight(inches: number): string {
@@ -24,6 +25,42 @@ export function formatPeriods(periods: Career['teams'][number]['periods']): stri
 /** "4x MVP", but plain "MVP" for a single one. */
 export function times(count: number, name: string): string {
   return count > 1 ? `${count}x ${name}` : name;
+}
+
+/**
+ * Newest first, with three or more seasons in a row as one: "2023-24", "2009-10 to 2017-18". Two in a
+ * row stay two, which is just as short. Expects the newest first.
+ */
+export function joinSeasons(seasons: string[]): string[] {
+  const runs: string[][] = [];
+  for (const season of seasons) {
+    const run = runs.at(-1);
+    const isNext = run && parseInt(run.at(-1)!, 10) - parseInt(season, 10) === 1;
+    if (isNext) run.push(season);
+    else runs.push([season]);
+  }
+  return runs.flatMap((run) => (run.length > 2 ? [`${run.at(-1)} to ${run[0]}`] : run));
+}
+
+const ALL_TIME: Record<AllTimePlace['stat'], { name: string; unit: string }> = {
+  three_pointers: { name: '3-pointers made', unit: 'made' },
+  points: { name: 'points', unit: 'points' },
+  rebounds: { name: 'rebounds', unit: 'rebounds' },
+  assists: { name: 'assists', unit: 'assists' },
+};
+
+/** "All-time leader in assists", or "4th all-time in assists". Only for the first ten places. */
+export function allTimeTitle({ stat, rank }: AllTimePlace): string {
+  if (rank > 1)
+    return `${rank}${{ 2: 'nd', 3: 'rd' }[rank] ?? 'th'} all-time in ${ALL_TIME[stat].name}`;
+  return stat === 'points'
+    ? "NBA's all-time leading scorer"
+    : `All-time leader in ${ALL_TIME[stat].name}`;
+}
+
+/** The number and its unit: "4,339" and "made". */
+export function allTimeTotal({ stat, total }: AllTimePlace): [string, string] {
+  return [formatCount(total), ALL_TIME[stat].unit];
 }
 
 /** Cities, because they are right for old seasons too: New Orleans was once the Hornets. */

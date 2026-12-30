@@ -5,10 +5,14 @@ import { Loading } from '../components/Loading';
 import { useAuth } from './useAuth';
 
 export function RequireAuth() {
-  const { status, user } = useAuth();
+  const { status, user, hasLeft } = useAuth();
   const { pathname, search } = useLocation();
   if (status !== 'ready') return <SessionCheck />;
-  if (!user) return <Navigate to="/login" replace state={{ from: pathname + search }} />;
+  if (!user) {
+    // Log out is on the account page, and nobody wants to start there next time.
+    const state = hasLeft ? null : { from: pathname + search };
+    return <Navigate to="/login" replace state={state} />;
+  }
   return <Outlet />;
 }
 

@@ -85,6 +85,13 @@ export async function logIn(page: Page, email: string, password = PASSWORD) {
   await page.getByRole('button', { name: 'Log in' }).click();
 }
 
+/** With the link in the bar, and the button on the account page. */
+export async function logOut(page: Page) {
+  await page.getByRole('link', { name: /^My account/ }).click();
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page).toHaveURL('/login');
+}
+
 /** From Vote to the day that is `days` later, with the links on the page. */
 export async function openDay(page: Page, days: 1 | 2) {
   const menu = page.getByRole('navigation', { name: 'Main' });

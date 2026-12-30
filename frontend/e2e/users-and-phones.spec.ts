@@ -6,6 +6,7 @@ import {
   expect,
   lockPick,
   logIn,
+  logOut,
   openDay,
   openGame,
   PASSWORD,
@@ -27,8 +28,7 @@ test("a pick, and the bot's answer to it, are only for the user who made it", as
   await openGame(page, GAME);
   await lockPick(page, GAME.home);
   expect((await apiGame(page, GAME)).bot).not.toBeNull();
-  await page.getByRole('button', { name: 'Log out' }).click();
-  await expect(page).toHaveURL('/login');
+  await logOut(page);
 
   await signUp(page, 'second_user');
   await page.getByRole('link', { name: 'My picks' }).click();
@@ -49,8 +49,7 @@ test('registers, logs out and logs in again by email, on a small phone', async (
   await expect(page.getByText(emailOf('by_email'))).toHaveCount(0);
   // The header leaves out the username on a phone.
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.getByRole('button', { name: 'Log out' }).click();
-  await expect(page).toHaveURL('/login');
+  await logOut(page);
 
   await expect(page.getByLabel('Username')).toHaveCount(0);
   await expect(sampleSign(page)).toContainText('This version has its own accounts.');
@@ -62,7 +61,7 @@ test('registers, logs out and logs in again by email, on a small phone', async (
   await logIn(page, emailOf('By_Email'));
   await expect(page.getByRole('heading', { name: 'Vote' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Log out' }).click();
+  await logOut(page);
   await page.getByRole('link', { name: 'Create an account' }).click();
   await page.getByLabel('Email').fill(emailOf('by_email'));
   await page.getByLabel('Username').fill('someone_else');
@@ -76,7 +75,7 @@ test('stops somebody who guesses a password, also when the next guess is right',
   page,
 }) => {
   await signUp(page, 'guessed');
-  await page.getByRole('button', { name: 'Log out' }).click();
+  await logOut(page);
   for (let guess = 1; guess <= 10; guess += 1) {
     await logIn(page, emailOf('guessed'), `wrong-guess-${guess}`);
     const answer = page.getByRole('alert');
@@ -118,13 +117,48 @@ test('changes the password, which logs out the other browser', async ({ page, ot
   await otherBrowser.getByRole('link', { name: 'My picks' }).click();
   await expect(otherBrowser.getByText(/Your session has ended/)).toBeVisible();
 
-  await page.getByRole('main').getByRole('button', { name: 'Log out' }).click();
-  await expect(page).toHaveURL('/login');
+  await logOut(page);
   await logIn(page, email, PASSWORD);
   await expect(page.getByRole('alert')).toHaveText('Wrong email or password.');
   await logIn(page, email, newPassword);
-  await expect(page.getByRole('heading', { level: 1, name: 'My account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vote' })).toBeVisible();
 });
+
+for (const [width, height] of [
+  [1280, 800],
+  [832, 700],
+  [768, 1024],
+  [640, 320],
+  [320, 640],
+] as const) {
+  test(`the bar has room for a long name, and the account logs out, at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    // As long as a username can be.
+    await signUp(page, `bar_${width}_`.padEnd(20, 'W'));
+    await page.evaluate(() => document.fonts.ready);
+    const bar = page.getByRole('banner');
+    await expect(bar.getByRole('button')).toHaveCount(0);
+    const boxes = (one: Locator) =>
+      one.evaluateAll((all) => all.map((each) => each.getBoundingClientRect().toJSON() as DOMRect));
+    const items = await boxes(bar.getByRole('navigation').getByRole('link'));
+    const [account] = await boxes(bar.getByRole('link', { name: /^My account/ }));
+    expect(items).toHaveLength(5);
+    // One line on a phone too, and the same space between all of them.
+    expect(new Set(items.map(({ top }) => top)).size).toBe(1);
+    expect(new Set([...items, account!].map((one) => one.height)).size).toBe(1);
+    expect(account!.height).toBeGreaterThanOrEqual(44);
+    const gaps = items.slice(1).map(({ left }, index) => left - items[index]!.right);
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(0);
+    if (width < 640) expect(account!.bottom).toBeLessThanOrEqual(items[0]!.top);
+    else expect(items[4]!.right).toBeLessThanOrEqual(account!.left);
+    expect(account!.right).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await logOut(page);
+  });
+}
 
 for (const width of [320, 1280]) {
   test(`nothing moves when a team is chosen at ${width}px`, async ({ page }) => {
@@ -225,6 +259,11 @@ test("shows a player's career, and the way back to the same row", async ({ page 
   await expect(page.getByRole('heading', { level: 1, name: 'LeBron James' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '4x NBA champion' })).toBeVisible();
   await expect(page.getByText('4x MVP', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^\d+x All-Star$/)).toBeVisible();
+  const places = page.getByRole('list', { name: 'All-time places' });
+  await expect(places.getByRole('listitem').first()).toHaveText(
+    /^NBA's all-time leading scorer \d\d,\d{3} points$/,
+  );
   await expect(page.getByText('2014-2018, 2003-2010')).toBeVisible();
   const seasons = page.getByRole('region', { name: 'Season by season' }).getByRole('table');
   await expect(seasons.getByRole('row', { name: /^2003-04 CLE/ })).toBeVisible();

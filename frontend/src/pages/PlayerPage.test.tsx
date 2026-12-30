@@ -66,8 +66,11 @@ describe('the page', () => {
     ]);
     expect(items(awards!)).toContain('4x MVP 2015-16, 2012-13, 2011-12, 2009-10');
     expect(items(awards!)).toContain('Rookie of the Year 2006-07');
+    // Seasons in a row are one piece, and two in a row stay two.
+    expect(items(awards!)).toContain('18x All-Star 2008-09 to 2025-26');
+    expect(items(awards!)).toContain('10x All-NBA 1st Team 2023-24, 2009-10 to 2017-18');
     expect(honours.getByText(/played for the champion in the playoffs/)).toHaveTextContent(
-      "All-Star selections aren't included.",
+      'All-Star counts every time the player was chosen',
     );
 
     expect(honours.queryByText('College awards')).not.toBeInTheDocument();
@@ -77,6 +80,42 @@ describe('the page', () => {
     // It has no logo, so its initials stand in.
     expect(teams.at(-1)).toHaveTextContent('SSSeattle SuperSonics 2006-2008');
     expect(teams.at(-1)!.querySelector('img')).toBeNull();
+  });
+
+  it.each([
+    [
+      STAR,
+      'Marcus Vale',
+      [
+        "NBA's all-time leading scorer 43,890 points",
+        '4th all-time in assists 11,942 assists',
+        '6th all-time in 3-pointers made 2,650 made',
+        '10th all-time in rebounds 13,105 rebounds',
+      ],
+    ],
+    // Two players with the same total have the same place.
+    ['/players/GS-2', /./, ['2nd all-time in 3-pointers made 3,480 made']],
+    [TRADED, /./, ['2nd all-time in 3-pointers made 3,480 made']],
+    // Not a part of the career, which is missing here.
+    [NO_CAREER, 'Pavel Zima', ['All-time leader in 3-pointers made 4,339 made']],
+  ])('shows the all-time places beside the name: %s', async (path, name, expected) => {
+    openApp(path);
+    const heading = await screen.findByRole('heading', { level: 1, name });
+    const list = screen.getByRole('list', { name: 'All-time places' });
+    expect(heading.parentElement).toContainElement(list);
+    const items = within(list).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual(expected);
+    expect(screen.getByText('Counts the regular season only.')).toBeInTheDocument();
+  });
+
+  it('says nothing about all time for everybody else', async () => {
+    openApp(ROOKIE);
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('list', { name: 'All-time places' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/regular season only/)).not.toBeInTheDocument();
+    expect(region('Titles and awards').getByText(/A title counts/)).not.toHaveTextContent(
+      'All-Star',
+    );
   });
 
   it('shows the initials when the photo does not load', async () => {

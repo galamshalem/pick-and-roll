@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
-import { describeError } from '../api/errors';
 import { useAuth } from '../auth/useAuth';
 import { useServerToday } from '../lib/useServerToday';
 import { Court } from './Court';
@@ -9,11 +8,9 @@ import { TradeNews } from './TradeNews';
 import type { LayoutContext } from './useLayout';
 
 export function Layout() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [choices, setChoices] = useState<LayoutContext['choices']>({});
   const { today, setToday } = useServerToday();
-  const [leaving, setLeaving] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
 
   // A link to another page starts at its top. Going back is left to the browser, and an address
   // with a #game is handled by the day's page.
@@ -30,25 +27,11 @@ export function Layout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, team]);
 
-  async function leave() {
-    setLeaving(true);
-    setProblem(null);
-    try {
-      await logout();
-    } catch (error) {
-      setProblem(`You are still logged in. ${describeError(error)}`);
-      setLeaving(false);
-      window.scrollTo(0, 0);
-    }
-  }
-
   const context: LayoutContext = {
     choices,
     choose: (gameId, side) => setChoices((before) => ({ ...before, [gameId]: side })),
     today,
     setToday,
-    leaving,
-    leave,
   };
 
   return (
@@ -80,26 +63,12 @@ export function Layout() {
             </Link>
             <NavLink to="/leagues">Leagues</NavLink>
           </nav>
-          <div className="account">
-            <NavLink to="/account" aria-label={`My account: ${user?.username}`}>
-              <span className="account-name">{user?.username}</span>
-              <span className="account-short">Account</span>
-            </NavLink>
-            <button
-              type="button"
-              className="link-button"
-              disabled={leaving}
-              onClick={() => void leave()}
-            >
-              Log out
-            </button>
-          </div>
+          {/* Log out is on that page. */}
+          <NavLink className="account" to="/account" aria-label={`My account: ${user?.username}`}>
+            <span className="account-name">{user?.username}</span>
+            <span className="account-short">Account</span>
+          </NavLink>
         </div>
-        {problem && (
-          <p className="top-problem" role="alert">
-            {problem}
-          </p>
-        )}
       </header>
       <Court>
         <main ref={mainRef} id="main" className="page" tabIndex={-1}>

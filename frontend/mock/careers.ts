@@ -1,6 +1,13 @@
 // Made-up careers for the made-up players of rosters.ts. The season under way has the averages
 // that the team page shows, and careers are added up from their seasons, so the numbers agree.
-import type { Career, CareerStats, Player, PlayerAverages, SeasonLine } from '../src/api/types';
+import type {
+  AllTimePlace,
+  Career,
+  CareerStats,
+  Player,
+  PlayerAverages,
+  SeasonLine,
+} from '../src/api/types';
 
 type FindTeam = (abbreviation: string) => { name: string; logo_url: string };
 /** [the year the season began, team, games, points per game] */
@@ -46,6 +53,24 @@ const STAR_PLAYOFFS: Line[] = [
   [2011, 'MIA', 23, 30.3],
 ];
 
+/** Invented totals. The rest of the players have no place, as most people. */
+const ALL_TIME: Record<string, AllTimePlace[]> = {
+  // Marcus Vale: four, the most there can be.
+  'GS-1': [
+    { stat: 'points', rank: 1, total: 43890 },
+    { stat: 'assists', rank: 4, total: 11942 },
+    { stat: 'three_pointers', rank: 6, total: 2650 },
+    { stat: 'rebounds', rank: 10, total: 13105 },
+  ],
+  // These two share a place.
+  'GS-2': [{ stat: 'three_pointers', rank: 2, total: 3480 }],
+  'GS-4': [{ stat: 'three_pointers', rank: 2, total: 3480 }],
+  // His career can't be fetched, but this is known.
+  'GS-10': [{ stat: 'three_pointers', rank: 1, total: 4339 }],
+};
+
+export const allTimeOf = (id: string): AllTimePlace[] => ALL_TIME[id] ?? [];
+
 /** Null for Pavel Zima, whose career can't be fetched. */
 export function careerOf(player: Player, team: string, findTeam: FindTeam): Career | null {
   const { id, averages } = player;
@@ -76,6 +101,11 @@ export function careerOf(player: Player, team: string, findTeam: FindTeam): Care
         awards: [
           { name: 'MVP', seasons: ['2015-16', '2012-13', '2011-12', '2009-10'], college: false },
           { name: 'Finals MVP', seasons: ['2016-17', '2011-12'], college: false },
+          {
+            name: 'All-Star',
+            seasons: Array.from({ length: 18 }, (_, index) => seasonName(2025 - index)),
+            college: false,
+          },
           {
             name: 'All-NBA 1st Team',
             seasons: [2023, 2017, 2016, 2015, 2014, 2013, 2012, 2011, 2010, 2009].map(seasonName),

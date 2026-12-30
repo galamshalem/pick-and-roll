@@ -6,6 +6,8 @@ export interface Auth {
   user: User | null;
   /** The session ended by itself, not by logging out. */
   expired: boolean;
+  /** Logged out with the button, or about to be. */
+  hasLeft: boolean;
   error: unknown;
   retry: () => void;
   login: (credentials: Credentials) => Promise<void>;

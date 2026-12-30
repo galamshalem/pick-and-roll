@@ -668,6 +668,8 @@ export interface components {
             position: string | null;
             team: components["schemas"]["TeamSummary"];
             availability: components["schemas"]["Availability"];
+            /** @description His places in the top ten of all time, the best place first, then in the order of the enum. Usually an empty list. Regular season only, as the NBA counts; ABA games are not in it. Updated once a day */
+            all_time: components["schemas"]["AllTimePlace"][];
             /** @description Null if our data source did not answer and we have no saved copy. Trying again later may work */
             career: components["schemas"]["Career"] | null;
             /**
@@ -675,6 +677,14 @@ export interface components {
              * @description When the career was fetched; null if career is null
              */
             career_updated_at: string | null;
+        };
+        AllTimePlace: {
+            /** @enum {string} */
+            stat: "three_pointers" | "points" | "rebounds" | "assists";
+            /** @description 1 is the all-time leader. Players with the same total share a place */
+            rank: number;
+            /** @description Career total, for example three-pointers made */
+            total: number;
         };
         Career: {
             age: number | null;
@@ -692,7 +702,7 @@ export interface components {
             teams: components["schemas"]["CareerTeam"][];
             /** @description Championships, newest first. Counted when he played for the champion in that season's playoffs */
             titles: components["schemas"]["Title"][];
-            /** @description The source's list, the most important first. All-Star selections are not in it */
+            /** @description The source's list, the most important first. All-Star selections come from a list of our own, as an award called All-Star, also for a game he then missed */
             awards: components["schemas"]["Award"][];
             regular_season: components["schemas"]["CareerStats"];
             playoffs: components["schemas"]["CareerStats"];

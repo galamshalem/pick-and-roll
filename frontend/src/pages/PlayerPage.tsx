@@ -3,13 +3,21 @@ import { Link, useLocation, useParams } from 'react-router';
 import { getPlayer } from '../api/client';
 import { ApiError, describeError } from '../api/errors';
 import type { Career, PlayerPage as PlayerPageData } from '../api/types';
+import { AllTimePlaces } from '../components/AllTimePlaces';
 import { AvailabilityLabel } from '../components/AvailabilityLabel';
 import { CareerStats } from '../components/CareerStats';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { CareerTeamLogo, PlayerPhoto } from '../components/RoundImage';
 import { WayBack } from '../components/WayBack';
-import { formatDraft, formatHeight, formatPeriods, formatWeight, times } from '../lib/career';
+import {
+  formatDraft,
+  formatHeight,
+  formatPeriods,
+  formatWeight,
+  joinSeasons,
+  times,
+} from '../lib/career';
 import { formatDateTime } from '../lib/dates';
 import { useLoad } from '../lib/useLoad';
 import { useVisibleRefresh } from '../lib/useVisibleRefresh';
@@ -51,6 +59,7 @@ export function PlayerPage() {
           {player && (
             <div className="player-title">
               <h1>{player.name}</h1>
+              <AllTimePlaces places={player.all_time} />
               <PlayerPhoto player={player} lazy={false} />
               <div className="player-now">
                 <p>
@@ -208,8 +217,9 @@ function Honours({ career: { titles, awards } }: { career: Career }) {
         </div>
       )}
       <p className="small-print">
-        A title counts when the player played for the champion in the playoffs. All-Star selections
-        aren't included.
+        A title counts when the player played for the champion in the playoffs.
+        {awards.some(({ name }) => name === 'All-Star') &&
+          ' All-Star counts every time the player was chosen, also without playing in the game.'}
       </p>
     </section>
   );
@@ -221,10 +231,10 @@ function AwardList({ awards }: { awards: Career['awards'] }) {
       {awards.map(({ name, seasons }) => (
         <li key={name}>
           <b>{times(seasons.length, name)}</b>{' '}
-          {seasons.map((season, index) => (
-            <span key={season}>
-              {season}
-              {index < seasons.length - 1 && ', '}
+          {joinSeasons(seasons).map((part, index, parts) => (
+            <span key={part}>
+              {part}
+              {index < parts.length - 1 && ', '}
             </span>
           ))}
         </li>

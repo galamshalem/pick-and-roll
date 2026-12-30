@@ -1,5 +1,5 @@
 import { screen, waitFor } from '@testing-library/react';
-import { DEMO_USER } from '../../mock/api';
+import { DEMO_USER, type MockResponse } from '../../mock/api';
 import { BUSY, location, openApp, passTime, startServer, type TestServer } from '../test/harness';
 
 let server: TestServer;
@@ -190,24 +190,52 @@ it('offers a retry, not a login page, when the session check fails', async () =>
   expect(await screen.findByRole('heading', { name: 'Vote' })).toBeInTheDocument();
 });
 
-it('logs out', async () => {
+it('logs out, and the next login starts at Vote', async () => {
   server.logIn();
-  const { user } = openApp('/');
+  const { user } = openApp('/account');
   await user.click(await screen.findByRole('button', { name: 'Log out' }));
   expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   expect(screen.queryByText(/session has ended/)).not.toBeInTheDocument();
   expect(server.send({ method: 'GET', url: '/auth/me' }).status).toBe(401);
+
+  await user.type(screen.getByLabelText('Email'), DEMO_USER.email);
+  await user.type(screen.getByLabelText('Password'), DEMO_USER.password);
+  await user.click(screen.getByRole('button', { name: 'Log in' }));
+  expect(await screen.findByRole('heading', { name: 'Vote' })).toBeInTheDocument();
+  expect(location()).toBe('/');
 });
 
-it('stays logged in and says so when logging out fails', async () => {
-  server.logIn();
-  const { user } = openApp('/');
-  const button = await screen.findByRole('button', { name: 'Log out' });
-  server.intercept = (name) => (name === 'POST /auth/logout' ? 'offline' : undefined);
-  await user.click(button);
-  expect(await screen.findByRole('alert')).toHaveTextContent('You are still logged in.');
-  expect(button).toBeEnabled();
-});
+it.each(['before', 'after'])(
+  'starts at Vote too when another answer says 401 just %s the logout is done',
+  async (when) => {
+    server.logIn();
+    const answers: Record<string, (answer: MockResponse) => void> = {};
+    const later = (name: string) =>
+      new Promise<MockResponse>((resolve) => {
+        answers[name] = resolve;
+      });
+    server.intercept = (name) => {
+      if (name.startsWith('GET /me/picks')) return later('picks');
+      return name === 'POST /auth/logout' ? later('logout') : undefined;
+    };
+    const { user } = openApp('/account');
+    await user.click(await screen.findByRole('button', { name: 'Log out' }));
+    const done = server.send({ method: 'POST', url: '/auth/logout' });
+    const refused = server.send({ method: 'GET', url: '/me/picks' });
+    expect([done.status, refused.status]).toEqual([204, 401]);
+    if (when === 'after') answers.logout!(done);
+    answers.picks!(refused);
+    if (when === 'before') await passTime(100);
+    answers.logout!(done);
+
+    await user.type(await screen.findByLabelText('Email'), DEMO_USER.email);
+    expect(screen.queryByText(/session has ended/)).not.toBeInTheDocument();
+    server.intercept = null;
+    await user.type(screen.getByLabelText('Password'), DEMO_USER.password);
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(await screen.findByRole('heading', { name: 'Vote' })).toBeInTheDocument();
+  },
+);
 
 it('returns to the login page with an explanation when the session ends', async () => {
   server.logIn();

@@ -23,6 +23,7 @@ export type Player = Schemas['Player'];
 export type PlayerSummary = Schemas['PlayerSummary'];
 export type PlayerPage = Schemas['PlayerPage'];
 export type Career = Schemas['Career'];
+export type AllTimePlace = Schemas['AllTimePlace'];
 export type CareerStats = Schemas['CareerStats'];
 export type SeasonLine = Schemas['SeasonLine'];
 export type PlayerAverages = Schemas['PlayerAverages'];

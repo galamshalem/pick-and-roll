@@ -3,10 +3,16 @@ import * as api from '../api/client';
 import { SessionExpiredError } from '../api/errors';
 import { AuthContext, type Auth } from './useAuth';
 
-type Session = Pick<Auth, 'status' | 'user' | 'expired' | 'error'>;
+type Session = Pick<Auth, 'status' | 'user' | 'expired' | 'hasLeft' | 'error'>;
 
-const LOADING: Session = { status: 'loading', user: null, expired: false, error: null };
-const LOGGED_OUT: Session = { status: 'ready', user: null, expired: false, error: null };
+const LOADING: Session = {
+  status: 'loading',
+  user: null,
+  expired: false,
+  hasLeft: false,
+  error: null,
+};
+const LOGGED_OUT: Session = { ...LOADING, status: 'ready' };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session>(LOADING);
@@ -17,7 +23,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       api.setSessionExpiredHandler(() =>
         setSession((before) => ({
           ...LOGGED_OUT,
-          expired: before.user !== null || before.expired,
+          // A page may still be asking for something while its user logs out.
+          expired: !before.hasLeft && (before.user !== null || before.expired),
+          hasLeft: before.hasLeft,
         })),
       ),
     [],
@@ -52,13 +60,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession({ ...LOGGED_OUT, user });
       },
       logout: async () => {
+        setSession((before) => ({ ...before, hasLeft: true }));
         try {
           await api.logout();
         } catch (error) {
           // Already logged out is what we wanted.
-          if (!(error instanceof SessionExpiredError)) throw error;
+          if (!(error instanceof SessionExpiredError)) {
+            setSession((before) => ({ ...before, hasLeft: false }));
+            throw error;
+          }
         }
-        setSession(LOGGED_OUT);
+        setSession({ ...LOGGED_OUT, hasLeft: true });
       },
     }),
     [session],

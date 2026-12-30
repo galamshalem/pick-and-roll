@@ -73,9 +73,27 @@ it('still works when the picks fail to load', async () => {
   await waitFor(() => expect(detail('Locked picks')).toHaveTextContent('50'));
 });
 
-it('logs out', async () => {
+it('has the only button to log out, in a part of its own', async () => {
   const { user } = await openAccount();
-  await user.click(details().getByRole('button', { name: 'Log out' }));
+  const button = screen.getByRole('button', { name: 'Log out' });
+  const part = screen.getByRole('region', { name: 'Log out' });
+  expect(part).toContainElement(button);
+  expect(part).toHaveTextContent('You are logged in as demo in this browser.');
+  await user.click(button);
+  expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+});
+
+it('stays logged in and says so beside the button when logging out fails', async () => {
+  const { user } = await openAccount();
+  const button = screen.getByRole('button', { name: 'Log out' });
+  server.intercept = (name) => (name === 'POST /auth/logout' ? 'offline' : undefined);
+  await user.click(button);
+  const part = within(screen.getByRole('region', { name: 'Log out' }));
+  expect(await part.findByRole('alert')).toHaveTextContent('You are still logged in.');
+  expect(button).toHaveFocus();
+  expect(location()).toBe('/account');
+  server.intercept = null;
+  await user.click(button);
   expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
 });
 

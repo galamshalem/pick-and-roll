@@ -8,10 +8,6 @@ export interface LayoutContext {
   /** The last date the server called today. `useServerToday` keeps it up to date. */
   today: string | null;
   setToday: (date: string) => void;
-  /** Logging out is under way. */
-  leaving: boolean;
-  /** Logs out, or says at the top of the page why that failed. */
-  leave: () => Promise<void>;
 }
 
 export function useLayout(): LayoutContext {

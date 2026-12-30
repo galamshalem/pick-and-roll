@@ -8,6 +8,7 @@ import type {
   Pick,
   PickRecord,
   PicksPage,
+  PlayerPage,
   Points,
   Recap,
   Registration,
@@ -21,7 +22,7 @@ import type {
   User,
 } from '../src/api/types';
 import { BOT_REPORTS, isBotCase, type BotCase } from './botReports.ts';
-import { careerOf } from './careers.ts';
+import { allTimeOf, careerOf } from './careers.ts';
 import { MOST_LEAGUES, MOST_PEOPLE } from '../src/lib/leagueLimits.ts';
 import { DEMO_LEAGUES, friendPick, FRIENDS, FULL_CODE, inviteCode } from './leagues.ts';
 import { recapOf } from './recaps.ts';
@@ -751,7 +752,13 @@ export function createMockApi(now: () => number = Date.now): MockApi {
         return { name, logo_url };
       });
       const career_updated_at = career && new Date(now() - 2 * HOUR).toISOString();
-      const body = { ...rest, team: teamSummary(abbreviation), career, career_updated_at };
+      const body: PlayerPage = {
+        ...rest,
+        team: teamSummary(abbreviation),
+        all_time: allTimeOf(id),
+        career,
+        career_updated_at,
+      };
       return { status: 200, body };
     }
 
