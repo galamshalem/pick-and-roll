@@ -186,6 +186,9 @@ class GameDetails(Base):
     away_best: Mapped[dict[str, Any]] = mapped_column(JSON)
     events: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
     players: Mapped[dict[str, dict[str, str]]] = mapped_column(JSON)  # all who played, by id
+    # The ids of those who could have played, but the coach decided otherwise. Null in games that
+    # were read before we kept it. Older databases get the column in database.py.
+    benched: Mapped[list[str] | None] = mapped_column(JSON(none_as_null=True))
 
 
 class ExitReport(Base):

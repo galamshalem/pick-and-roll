@@ -218,6 +218,9 @@ and kept for 12 hours in the table `player_careers`.
 - **All-Star** selections are a fixed list by season in `app/all_stars.py`: **add a line each February.** They are added when
   the page is answered and not to the saved career, so a new line counts at once.
 - Players are matched by ESPN's id in both lists, never by name: some sons have the names of their fathers.
+- **Teams of a career** have the id of the team today (`TEAM_ID_OF_NAME` in `app/nba.py`, with former names such as
+  Seattle SuperSonics), worked out when the page is answered. An unknown name has none.
+- **Nicknames** are a list of our own in `app/nicknames.py`, by ESPN id.
 - `seasons_played` counts regular seasons with a game. ESPN's "10th Season" also counts years a player missed.
 - **Awards** from college are marked `college` and come last. An award of a league we don't know counts as not college,
   and is logged.
@@ -358,6 +361,19 @@ After this season, its results must be added to `data/history/` before the bot c
   Once a player has missed a game, ESPN keeps "Out" while the next one is still undecided, and says that only in
   `fantasyStatus` ("GTD"). We show `questionable` if the expected return is on or before the team's next game, and `out`
   otherwise. This is worked out for every answer, because the next game changes at each tip-off.
+- **Absences** (`app/absences.py`): for a player who is `out`, the regular-season games of his team that he has missed.
+  It is worked out for every answer from the details of the season's games, and asks ESPN nothing.
+  - ESPN's box score says `COACH'S DECISION` for a healthy player on the bench, but now and then also for an injured one. So
+    it only delays the beginning: games on the bench right after his last one, or from the start of the season, are not
+    missed. The first game in which he neither played nor sat there starts the absence, and then every game counts until
+    he plays.
+  - Traded while out: the old team's games before the move and the new team's after it, if we know when it was.
+    Otherwise only the games of the team now.
+  - A finished game whose details we don't have doesn't count during its first day, like one that is still on. An older one
+    that he may have played in makes `absence` null.
+  - Games that were read before the bench was kept are read again for that, one every 10 seconds and only when nothing
+    else is due. Everything else we know of them stays as it is. Until then a game on the bench counts as missed.
+  - The sample makes up who played, from the averages and the injury list.
 - **Images:** `logo_url` and `photo_url` are links to ESPN, built in `app/images.py` from the team's
   abbreviation and the player's id. The server never fetches or stores the images.
 - **Players** are matched by ESPN id. A player has one team, so a trade moves them.

@@ -182,6 +182,7 @@ def test_page(client, on_roster, load):  # noqa: F811
     assert page == {
         "id": LEBRON,
         "name": "Test Player",
+        "nicknames": ["King James", "The King"],
         "photo_url": "https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/1966.png"
         "&w=320&h=233",
         "jersey": "1",
@@ -197,6 +198,7 @@ def test_page(client, on_roster, load):  # noqa: F811
             "reason": "Left groin",
             "expected_return": "2026-12-26",
             "updated_at": "2026-12-24T01:36:00Z",
+            "absence": None,  # no game was played
         },
         "career_updated_at": NOW_TEXT,
     }
@@ -213,21 +215,25 @@ def test_page(client, on_roster, load):  # noqa: F811
         "teams": [
             {
                 "name": "Philadelphia 76ers",
+                "team_id": "20",
                 "logo_url": logo("phi"),
                 "periods": [{"from": 2026, "to": None}],
             },
             {
                 "name": "Los Angeles Lakers",
+                "team_id": "13",
                 "logo_url": logo("lal"),
                 "periods": [{"from": 2018, "to": 2026}],
             },
             {
                 "name": "Cleveland Cavaliers",
+                "team_id": "5",
                 "logo_url": logo("cle"),
                 "periods": [{"from": 2014, "to": 2018}, {"from": 2003, "to": 2010}],
             },
             {
                 "name": "Miami Heat",
+                "team_id": "14",
                 "logo_url": logo("mia"),
                 "periods": [{"from": 2010, "to": 2014}],
             },
@@ -279,6 +285,28 @@ def test_our_own_data_is_always_fresh(client, espn, on_roster, load):  # noqa: F
     assert page["availability"]["status"] == "available"
     assert page["career"]["seasons_played"] == 24  # survives a new roster
     assert espn.requests == []
+
+
+def test_teams_of_a_career_saved_before(client, db, espn, on_roster):
+    """They had a name and a logo then, and show the way to today's team at once."""
+    on_roster(DURANT)
+    visit(client, DURANT)
+    row = db.get(PlayerCareer, DURANT)
+    teams = [{k: v for k, v in team.items() if k != "team_id"} for team in row.career["teams"]]
+    teams.append({"name": "Rucker Park", "logo_url": None, "periods": []})
+    row.career = {**row.career, "teams": teams}
+    db.commit()
+    espn.take()
+    page = visit(client, DURANT)
+    found = {team["name"]: team["team_id"] for team in page["career"]["teams"]}
+    assert (found["Seattle SuperSonics"], found["Houston Rockets"]) == ("25", "10")
+    assert found["Rucker Park"] is None
+    assert espn.requests == []
+
+
+def test_a_player_without_a_nickname(client, on_roster):
+    on_roster(POPE)
+    assert visit(client, POPE)["nicknames"] == []
 
 
 # What we read from ESPN's answers

@@ -16,8 +16,10 @@ from app.database import Db, without_database
 from app.errors import ApiError, documented
 from app.espn.teams import INJURIES
 from app.models import ImportRun, Injury, RosterPlayer, Team
-from app.schemas import PlayerPage, PlayerSummary, TeamSummary
-from app.teams import availability, next_game_day
+from app.nba import TEAM_ID_OF_NAME
+from app.nicknames import NICKNAMES
+from app.schemas import Career, PlayerPage, PlayerSummary, TeamSummary
+from app.teams import availabilities
 
 router = APIRouter(prefix="/players", tags=["teams"], responses=documented(401))
 
@@ -54,19 +56,28 @@ async def get_player(
     return await run_in_threadpool(_page, db, player_id, saved, clock.now())
 
 
+def _answer(player_id: str, career: Career) -> Career:
+    """With what our own lists say today, so that a change also counts for a saved career."""
+    teams = [
+        team.model_copy(update={"team_id": TEAM_ID_OF_NAME.get(team.name)}) for team in career.teams
+    ]
+    return with_all_stars(player_id, career.model_copy(update={"teams": teams}))
+
+
 def _page(db: Session, player_id: str, saved: SavedCareer | None, now: datetime) -> PlayerPage:
     report_loaded = db.get(ImportRun, INJURIES) is not None
     player = _on_a_roster(db, player_id)
     return PlayerPage(
         id=player.id,
         name=player.name,
+        nicknames=list(NICKNAMES.get(player.id, ())),
         jersey=player.jersey,
         position=player.position,
         team=TeamSummary.model_validate(db.get_one(Team, player.team_id)),
-        availability=availability(
-            db.get(Injury, player.id), report_loaded, next_game_day(db, player.team_id, now)
-        ),
+        availability=availabilities(
+            db, player.team_id, {player.id: db.get(Injury, player.id)}, report_loaded, now
+        )[player.id],
         all_time=all_time_places(db, player.id),
-        career=with_all_stars(player.id, saved.career) if saved else None,
+        career=_answer(player.id, saved.career) if saved else None,
         career_updated_at=saved.fetched_at if saved else None,
     )

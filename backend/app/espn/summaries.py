@@ -36,6 +36,7 @@ class DetailsData:
     away_best: Json
     events: list[Json]
     players: dict[str, Json]  # who played: {"name", "side"} by id
+    benched: list[str]  # who could have played: their ids
     has_report: bool
 
     @property
@@ -52,6 +53,7 @@ class _Line:
     name: str
     side: str
     played: bool
+    benched: bool
     ejected: bool
     stats: dict[str, int]
 
@@ -68,6 +70,14 @@ def _numbers(keys: list[str], values: list[str]) -> dict[str, int]:
     return found
 
 
+def _is_coachs_decision(reason: Any) -> bool:
+    """Others who didn't play have an injury here, such as "LEFT THIGH"."""
+    return isinstance(reason, str) and reason.strip().upper() in (
+        "COACH'S DECISION",
+        "COACH\N{RIGHT SINGLE QUOTATION MARK}S DECISION",
+    )
+
+
 def _box_score(payload: Json, side_of_team: dict[str, str]) -> list[_Line]:
     lines = []
     for team in payload["boxscore"]["players"]:
@@ -82,6 +92,7 @@ def _box_score(payload: Json, side_of_team: dict[str, str]) -> list[_Line]:
                     name=str(row["athlete"]["displayName"]),
                     side=side,
                     played=played,
+                    benched=not played and _is_coachs_decision(row.get("reason")),
                     ejected=row.get("ejected") is True,
                     stats=_numbers(table["keys"], values) if played else {},
                 )
@@ -310,6 +321,7 @@ def _parse(payload: Json, espn_id: str) -> DetailsData:
         away_best=bests[1],
         events=events,
         players={line.id: {"name": line.name, "side": line.side} for line in lines if line.played},
+        benched=[line.id for line in lines if line.benched],
         has_report=has_report,
     )
 
@@ -338,6 +350,7 @@ def save_details(db: Session, game_id: str, data: DetailsData, now: datetime) ->
             away_best=data.away_best,
             events=events,
             players=data.players,
+            benched=data.benched,
         )
     )
     return 1
@@ -350,4 +363,22 @@ def import_details(
         db,
         lambda: client.summary(espn_id),
         lambda payload: save_details(db, game_id, parse_summary(payload, espn_id), now),
+    )
+
+
+def save_benched(db: Session, game_id: str, data: DetailsData) -> int:
+    lock_for_writing(db)
+    row = db.get(GameDetails, game_id)
+    if row is None or (row.home_score, row.away_score) != data.score:
+        raise NoDetails(f"The summary of game {game_id} doesn't fit the details we have")
+    row.benched = data.benched
+    return 1
+
+
+def import_benched(db: Session, client: EspnClient, game_id: str, espn_id: str) -> int:
+    """Only who was on the bench, for a game read before we kept that. The rest stays as it was."""
+    return run_import(
+        db,
+        lambda: client.summary(espn_id),
+        lambda payload: save_benched(db, game_id, parse_summary(payload, espn_id)),
     )

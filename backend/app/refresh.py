@@ -24,7 +24,7 @@ from app.clock import Clock, eastern_date
 from app.espn.client import EspnClient, EspnError, UnusableAnswer
 from app.espn.saving import TRANSACTIONS, roster_name
 from app.espn.scoreboard import import_games, import_month, month_name
-from app.espn.summaries import import_details
+from app.espn.summaries import import_benched, import_details
 from app.espn.teams import (
     AVERAGES,
     INJURIES,
@@ -419,7 +419,8 @@ class OneByOneRefresher(Refresher):
 class DetailsRefresher(OneByOneRefresher):
     """How each finished game of this season went, the newest first. A game is read when it is over,
     then until ESPN has written its report, and once more some hours later. An older game is read
-    once.
+    once. When nothing else is due, the games that were read before we kept who was on the bench are
+    read again for that.
     """
 
     name = "refresh-details"
@@ -435,6 +436,7 @@ class DetailsRefresher(OneByOneRefresher):
                 GameDetails.has_report,
                 (GameDetails.home_score == Game.home_score)
                 & (GameDetails.away_score == Game.away_score),
+                GameDetails.benched.is_(None),
             )
             .outerjoin(GameDetails, GameDetails.game_id == Game.id)
             .where(Game.status == "final", Game.season == season_of(eastern_date(now)))
@@ -444,16 +446,19 @@ class DetailsRefresher(OneByOneRefresher):
             games = db.execute(query).all()
         due = [
             (now - tipoff_at > DETAILS_DONE, read_at is not None, game_id, espn_id)
-            for game_id, espn_id, tipoff_at, read_at, has_report, fits in games
+            for game_id, espn_id, tipoff_at, read_at, has_report, fits, _ in games
             if self._is_due(now, tipoff_at, read_at, has_report, fits)
             and self._may_run(game_id, now)
         ]
         # Last night's games before the older ones, and those we know nothing of before the others.
         first = min(due, key=lambda game: game[:2], default=None)
-        if first is None:
-            return None
-        _, _, game_id, espn_id = first
-        return game_id, partial(import_details, game_id=game_id, espn_id=espn_id, now=now)
+        if first is not None:
+            _, _, game_id, espn_id = first
+            return game_id, partial(import_details, game_id=game_id, espn_id=espn_id, now=now)
+        for game_id, espn_id, *_, no_bench in games:
+            if no_bench and self._may_run(game_id, now):
+                return game_id, partial(import_benched, game_id=game_id, espn_id=espn_id)
+        return None
 
     @staticmethod
     def _is_due(

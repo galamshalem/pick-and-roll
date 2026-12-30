@@ -444,6 +444,12 @@ def test_not_while_another_program_has_it_open(path, capsys):
     assert files(made.parent) == [made.name, "test.lock"]
 
 
+def test_a_backup_from_before_the_bench_was_kept(path):
+    made = make_backup(path, NOW)
+    change(made, "ALTER TABLE game_details DROP COLUMN benched")
+    check(made)
+
+
 def a_damaged_file(file, made):
     shutil.copy(made, file)
     damage(file)

@@ -96,7 +96,12 @@ def make_engine(path: Path) -> Engine:
 
 
 # What the functions below add.
-ADDED_COLUMNS = {("users", "email"), ("games", "revealed"), ("injuries", "game_time_decision")}
+ADDED_COLUMNS = {
+    ("users", "email"),
+    ("games", "revealed"),
+    ("injuries", "game_time_decision"),
+    ("game_details", "benched"),
+}
 
 
 def _add_email(connection: Connection) -> None:
@@ -130,6 +135,13 @@ def _add_game_time_decision(connection: Connection) -> None:
         )
 
 
+def _add_benched(connection: Connection) -> None:
+    """DetailsRefresher reads the games again and fills it in."""
+    columns = {row[1] for row in connection.exec_driver_sql("PRAGMA table_info(game_details)")}
+    if "benched" not in columns:
+        connection.exec_driver_sql("ALTER TABLE game_details ADD COLUMN benched JSON")
+
+
 def create_tables(engine: Engine, now: datetime | None = None) -> None:
     """Add the tables and columns an older database doesn't have yet, and the 30 teams."""
     from app.models import Team  # also registers the tables
@@ -145,6 +157,7 @@ def create_tables(engine: Engine, now: datetime | None = None) -> None:
         _add_email(connection)
         _add_revealed(connection, now or datetime.now(UTC))
         _add_game_time_decision(connection)
+        _add_benched(connection)
         connection.execute(insert(Team).on_conflict_do_nothing(), rows)
 
 

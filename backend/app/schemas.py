@@ -181,6 +181,12 @@ class PlayerAverages(BaseModel):
     free_throw_pct: float | None
 
 
+class Absence(BaseModel):
+    games_missed: Annotated[int, Field(ge=0)]
+    since: date | None
+    last_played: date | None
+
+
 class Availability(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -188,6 +194,7 @@ class Availability(BaseModel):
     reason: str | None = None
     expected_return: date | None = None
     updated_at: datetime | None = None
+    absence: Absence | None = None
 
 
 class PlayerRead(BaseModel):
@@ -336,6 +343,7 @@ class CareerPeriod(BaseModel):
 
 class CareerTeam(BaseModel):
     name: str
+    team_id: str | None = None  # filled in for every answer (players.py), also in older careers
     logo_url: str | None
     periods: list[CareerPeriod]
 
@@ -400,6 +408,7 @@ class AllTimePlace(BaseModel):
 class PlayerPage(BaseModel):
     id: str
     name: str
+    nicknames: list[str]
     jersey: str | None
     position: str | None
     team: TeamSummary

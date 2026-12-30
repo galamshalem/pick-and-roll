@@ -39,6 +39,19 @@ TEAMS = (
     ("26", "UTAH", "Utah Jazz"),
     ("27", "WSH", "Washington Wizards"),
 )
+# Names that a player's former team can have -> its id today.
+FORMER_NAMES = {
+    "Charlotte Bobcats": "30",
+    "Los Angeles Clippers": "12",
+    "New Jersey Nets": "17",
+    "New Orleans Hornets": "3",
+    "New Orleans/Oklahoma City Hornets": "3",
+    "NO/Oklahoma City Hornets": "3",
+    "Seattle SuperSonics": "25",
+    "Vancouver Grizzlies": "29",
+    "Washington Bullets": "27",
+}
+TEAM_ID_OF_NAME = FORMER_NAMES | {name: team_id for team_id, _, name in TEAMS}
 # All-Star and foreign exhibition teams have other ids.
 TEAM_IDS = frozenset(team_id for team_id, _, _ in TEAMS)
 

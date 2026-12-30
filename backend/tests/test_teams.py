@@ -25,7 +25,13 @@ from tests.conftest import NOW, read_teams
 from tests.test_games import logo
 
 KNICKS, SPURS = "18", "24"
-UNKNOWN = {"status": "unknown", "reason": None, "expected_return": None, "updated_at": None}
+UNKNOWN = {
+    "status": "unknown",
+    "reason": None,
+    "expected_return": None,
+    "updated_at": None,
+    "absence": None,
+}
 AVAILABLE = {**UNKNOWN, "status": "available"}
 
 
@@ -440,6 +446,7 @@ def test_player(client, load):
                 "reason": "Left groin",
                 "expected_return": "2026-12-26",
                 "updated_at": "2026-12-24T01:36:00Z",
+                "absence": None,
             },
         }
     ]
@@ -868,6 +875,7 @@ def test_real_answers(client, load, db):
         "reason": "Left Achilles",
         "expected_return": "2027-01-10",
         "updated_at": "2026-12-19T21:43:00Z",
+        "absence": None,
     }
     assert players(client)["3934672"]["availability"] == AVAILABLE
     assert len(list(db.scalars(select(Injury)))) == 108

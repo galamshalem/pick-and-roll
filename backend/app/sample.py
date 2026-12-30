@@ -24,7 +24,8 @@ from the real games on their real dates (scripts/make_sample_forecasts.py), so a
 it played yesterday in the sample when it really had a day off.
 
 data/sample/details.json holds how the finished sample games went: our own short results, worked out
-from ESPN's summaries by scripts/make_sample_details.py.
+from ESPN's summaries by scripts/make_sample_details.py. They don't say who played, so the sample
+makes that up from the averages and the injury list, only to show how many games someone has missed.
 """
 
 import argparse
@@ -66,7 +67,15 @@ from app.espn.teams import (
     save_injuries,
     save_roster,
 )
-from app.models import Forecast, Game, GameDetails, Meta
+from app.models import (
+    Forecast,
+    Game,
+    GameDetails,
+    Injury,
+    Meta,
+    RosterPlayer,
+    SeasonAverages,
+)
 from app.reveal import is_revealed
 
 logger = logging.getLogger(__name__)
@@ -137,7 +146,31 @@ def _load_forecasts(db: Session) -> None:
             db.add(Forecast(game_id=game_id, created_at=tipoff_at - timedelta(hours=1), **forecast))
 
 
+def _made_up_players(db: Session) -> dict[str, dict[str, dict[str, str]]]:
+    """Who played in each finished game, by the game's id: everyone who has played this season, but
+    those who are out only in their team's first game here."""
+    rows = db.execute(
+        select(RosterPlayer, Injury)
+        .join(SeasonAverages, SeasonAverages.player_id == RosterPlayer.id)
+        .outerjoin(Injury, Injury.player_id == RosterPlayer.id)
+        .order_by(RosterPlayer.id)
+    ).all()
+    found: dict[str, dict[str, dict[str, str]]] = {}
+    begun: set[str] = set()
+    for game in db.scalars(select(Game).where(Game.status == "final").order_by(Game.tipoff_at)):
+        teams = {game.home_team_id: "home", game.away_team_id: "away"}
+        found[game.id] = {
+            player.id: {"name": player.name, "side": teams[player.team_id]}
+            for player, injury in rows
+            if player.team_id in teams
+            and (injury is None or injury.status != "out" or player.team_id not in begun)
+        }
+        begun |= teams.keys()
+    return found
+
+
 def _load_details(db: Session, now: datetime) -> None:
+    players = _made_up_players(db)
     for game_id, details in json.loads(DETAILS_PATH.read_text()).items():
         periods = details["periods"]
         db.merge(
@@ -147,7 +180,8 @@ def _load_details(db: Session, now: datetime) -> None:
                 has_report=True,
                 home_score=sum(period["home"] for period in periods),
                 away_score=sum(period["away"] for period in periods),
-                players={},  # only for matching the injury list, which the sample doesn't read
+                players=players.get(game_id, {}),
+                benched=[],
                 **details,
             )
         )
@@ -164,8 +198,8 @@ def load_sample(db: Session, clock: Clock) -> int:
         game.revealed = False
         game.revealed = is_revealed(game, clock.now())
     _load_forecasts(db)
-    _load_details(db, clock.now())
     _load_teams(db, clock.now())
+    _load_details(db, clock.now())
     _load_careers(db, clock.now())
     db.commit()
     logger.info("Loaded %s sample games, their forecasts and the team pages", saved)

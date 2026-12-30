@@ -1,11 +1,13 @@
 """The team list and team pages."""
 
+from collections.abc import Mapping
 from datetime import date, datetime
 
 from fastapi import APIRouter
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.absences import absences
 from app.auth import ClockDep, CurrentUser
 from app.clock import eastern_date
 from app.database import Db
@@ -41,7 +43,7 @@ def next_game_day(db: Session, team_id: str, now: datetime) -> date:
     return db.scalar(query.limit(1)) or eastern_date(now)
 
 
-def availability(injury: Injury | None, report_loaded: bool, next_game: date) -> Availability:
+def _availability(injury: Injury | None, report_loaded: bool, next_game: date) -> Availability:
     if injury is not None:
         found = Availability.model_validate(injury)
         # ESPN keeps "Out" from the last game, while the next one is still undecided. Worked out
@@ -57,14 +59,35 @@ def availability(injury: Injury | None, report_loaded: bool, next_game: date) ->
     return Availability(status="available" if report_loaded else "unknown")
 
 
-def _players(db: Session, team_id: str, report_loaded: bool, next_game: date) -> list[PlayerRead]:
+def availabilities(
+    db: Session,
+    team_id: str,
+    injuries: Mapping[str, Injury | None],
+    report_loaded: bool,
+    now: datetime,
+) -> dict[str, Availability]:
+    """For players of one team, by id."""
+    next_game = next_game_day(db, team_id, now)
+    found = {
+        player_id: _availability(injury, report_loaded, next_game)
+        for player_id, injury in injuries.items()
+    }
+    out = [player_id for player_id, its in found.items() if its.status == "out"]
+    for player_id, absence in absences(db, team_id, out, now).items():
+        found[player_id] = found[player_id].model_copy(update={"absence": absence})
+    return found
+
+
+def _players(db: Session, team_id: str, report_loaded: bool, now: datetime) -> list[PlayerRead]:
     rows = db.execute(
         select(RosterPlayer, SeasonAverages, Injury)
         .outerjoin(SeasonAverages, SeasonAverages.player_id == RosterPlayer.id)
         .outerjoin(Injury, Injury.player_id == RosterPlayer.id)
         .where(RosterPlayer.team_id == team_id)
         .order_by(SeasonAverages.points.desc().nulls_last(), RosterPlayer.name, RosterPlayer.id)
-    )
+    ).all()
+    injuries = {player.id: injury for player, _, injury in rows}
+    found = availabilities(db, team_id, injuries, report_loaded, now)
     return [
         PlayerRead(
             id=player.id,
@@ -72,9 +95,9 @@ def _players(db: Session, team_id: str, report_loaded: bool, next_game: date) ->
             jersey=player.jersey,
             position=player.position,
             averages=None if averages is None else PlayerAverages.model_validate(averages),
-            availability=availability(injury, report_loaded, next_game),
+            availability=found[player.id],
         )
-        for player, averages, injury in rows
+        for player, averages, _ in rows
     ]
 
 
@@ -123,7 +146,7 @@ def get_team(team_id: str, _user: CurrentUser, db: Db, clock: ClockDep) -> TeamP
             db,
             team.id,
             report_loaded=injuries_updated_at is not None,
-            next_game=next_game_day(db, team.id, clock.now()),
+            now=clock.now(),
         ),
     )
 
