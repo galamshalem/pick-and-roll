@@ -470,3 +470,10 @@ After the owner's look: **frontend-dev** moved the availability under the player
 - **backend-dev:** missed games from what the app already keeps, former team names, and reading old games again for the bench. It was not allowed to read the owner's database, so the trial used a fresh one.
 - **frontend-dev:** every team as a link with one way back, nicknames, and the line about missed games. It noticed that "all games" could be untrue.
 - **reviewer:** 3,000 made-up seasons with its own calculation, no difference; and found that "out since" could be untrue for a healthy player outside the squad.
+
+## Turn 5, step 5.4: pages that stay (2026-12-30)
+
+- **main agent:** compared ESPN's word for 22 players (abroad, released, retired) before trusting "Inactive" as retired; the contract; and the end year the reviewer asked for.
+- **backend-dev:** a table of players without a team, filled when a roster loses somebody and once an hour for those already gone, and a weekly look at ESPN's word.
+- **frontend-dev:** one sign for both cases, on the page and in the search.
+- **reviewer:** 1,500 made-up roster readings with and without the new code (the trades stayed the same), and the end year in the future.

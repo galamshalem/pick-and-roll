@@ -953,3 +953,9 @@ Tried on a fresh database filled from ESPN, and compared with ESPN's game logs o
 | What is on it? | Everything but a team and an availability: nicknames, all-time places, titles and awards, teams, stats |
 | How often is it checked? | When somebody opens the page (with the career, so without another request), and once a week. A player who signs again is on a roster within the hour, and the sign goes away |
 | And between two teams, in a trade? | For up to an hour he can be on no roster, and the page says "Not on a team". Before, there was no page |
+
+Tried on a fresh database with ESPN's real answers: DeMar DeRozan (released on 28 December), Russell Westbrook and Chris Paul are "Not on a team", and Kyle Lowry is "Retired".
+
+| We learned | Change |
+|---|---|
+| A player released during a season got an end year in the future: "Denver Nuggets 2026-2027" in December 2026 | His last team ends in the year in which that season began, as ESPN writes it for players who were traded |
