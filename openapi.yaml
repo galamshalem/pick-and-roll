@@ -1117,7 +1117,7 @@ components:
           type: string
           enum: [overtime, comeback, late_winner, injury, ejection, flagrant_foul]
           description: >-
-            `comeback`: the winner was behind by 15 or more. `late_winner`: the points that put the winner ahead for good came in the last 5 seconds of the
+            `comeback`: the winner was behind by 15 or more. `late_winner`: the points that put the winner ahead for good came in the last 10 seconds of the
             last period. `injury`: the player was hurt and left the game; found in our source's report, so a small one can be missing
         side:
           description: The team it is about; for an overtime null

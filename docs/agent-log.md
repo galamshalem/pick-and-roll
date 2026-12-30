@@ -446,3 +446,11 @@ Both worked at the same time from the contract.
 - **backend-dev:** rosters every hour, and finding trades in them, with the real trade as a test. It broke 7 rules on purpose; its tests missed 3, so it added 5 more.
 - **frontend-dev:** the window. It waits while somebody types or has another window open.
 - **reviewer:** 84 made-up leagues with failing and late rosters: no trade that wasn't one. Four problems in how news is closed and comes back, all fixed by both agents.
+
+## Turn 5, step 5.1: the recap page (2026-12-30)
+
+- **main agent:** looked at 66 finished games to learn what ESPN knows, wrote the contract, and tried both sides together on a copy of the real data.
+- **backend-dev:** reads each finished game in the background, works out the best players and events, and finds injuries in two texts of ESPN without keeping them.
+- **frontend-dev:** the page, with the day buttons shared with Vote, and a fifth item in the menu that still fits on a small phone.
+- **reviewer:** its own calculation of all 66 games gave the same numbers. It broke the injury rules with made-up sentences, and found a tab that stayed on the old day. Both agents
+  fixed their part, each with tests that failed before.

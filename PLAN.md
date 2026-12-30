@@ -79,6 +79,7 @@ main agent updates the file and tells both.
   - Injuries, whole league in one request: `.../nba/injuries`
   - Player averages, whole league in one request: `https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete?limit=1000&season=2027&seasontype=2&isqualified=false`.
     Without `isqualified=false`, players with few games are missing. `season` is the year the season ends.
+  - How a finished game went (periods, box score, plays, report): `.../nba/summary?event={id}`, one game per request.
   - Refresh injuries every 15 minutes, every 5 in the hour before a tip-off, and rosters and averages a few times a day.
   - A roster's own `status` says "Active" even for injured players. Use the injury list instead.
   - Build the reason from the short fields (side, body part). Don't copy ESPN's written news comments.
@@ -122,7 +123,7 @@ over at least 2 weeks. The class dates still have to be added here. Each turn is
 **Chosen by the owner on 30 December, for 7 January or later, after the app is online:**
 
 - **Last night's recap:** moved to 30 December, and now a page instead of a window: points in each quarter, the best player of each team, unusual events, and
-  my own result, with all earlier days. See step 5.1 in `docs/spiral.md`.
+  my own result, with all earlier days. Done; see step 5.1 in `docs/spiral.md`.
 - **You against a friend:** press a name in a league to compare our records on the games we both picked, and see where we disagreed. It never shows a friend's pick before
   the game has reached its tip-off.
 

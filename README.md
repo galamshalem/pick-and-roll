@@ -17,11 +17,15 @@ picking the better record. Friends can share a league with a code and compare po
 | **Calendar:** the games of any date | **My points:** which games they came from |
 | ![The calendar window on the Vote page](docs/pictures/calendar.png) | ![The page with my points for each game](docs/pictures/points.png) |
 
+**Recap:** how last night's games went, with the points of each quarter, the best players and unusual events. Earlier days are one press away.
+
+![The Recap page with the points of each quarter and the best players](docs/pictures/recap.png)
+
 On a phone:
 
 <img src="docs/pictures/phone.png" alt="The Vote page on a phone" width="280">
 
-The players in the pictures are made up, and the games are the sample games.
+The people who play in the pictures are made up, and the games are the sample games.
 
 ## Run it
 

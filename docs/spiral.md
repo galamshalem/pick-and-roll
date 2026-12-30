@@ -882,6 +882,16 @@ Questions before building, answered with 66 finished games of 21 to 29 December 
 |---|---|
 | Are the quarters always there? | Yes, with overtime as a fifth period |
 | Who is "the best player"? | ESPN only names leaders for each statistic. We use Game Score, a known formula that also counts missed shots, steals and fouls, so 28 points on 7 of 22 shots don't always win |
-| What is unusual? | Overtime (1 of the 66 games), an ejection (2), a flagrant foul (about 1 in 5), and a player who left hurt. We add a comeback from 15 or more behind, and a winning shot in the last 5 seconds |
+| What is unusual? | Overtime (1 of the 66 games), an ejection (2), a flagrant foul (about 1 in 5), and a player who left hurt. We add a comeback from 15 or more behind, and a winning shot in the last 10 seconds |
 | How do we know of an injury? | The list of plays has none. ESPN's report of the game and its injury list say that somebody left. We read only the player and the body part from them, and never copy their text. A small injury can be missed, so the page must not say "nobody was hurt" |
 | When is it asked? | In the background, once a game is final and again some hours later, because the report comes after the game. Never while a visitor waits |
+
+Tried on a copy of the owner's data with ESPN's real answers: the owner's line for 29 December ("8 of 9 right, +92 points") and every number of that night fit.
+
+| We learned | Change |
+|---|---|
+| The winning shot of the Pacers on 29 December came with 7.7 seconds left, and our first rule only counted the last 5 | 10 seconds |
+| The reviewer calculated all 66 games again on its own | No difference in quarters, best players, comebacks, overtime, ejections and flagrant fouls |
+| Made-up sentences could make the page say that a healthy player was hurt, for example "he scored 24 after the center left the game with a sprained ankle" | The rule was turned around: a sentence must fit one narrow pattern, where it first had to avoid a list of exceptions. The 9 real injuries are still found |
+| So more injuries are missed: Cooper Flagg's arm on 29 December, told over two sentences | Accepted. A wrong name is worse than a missing one |
+| A tab left open overnight stayed on the old day | It asks again every 10 minutes |
