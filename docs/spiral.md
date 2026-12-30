@@ -868,3 +868,20 @@ Tried on a copy of the owner's data from before the trade, with ESPN's real rost
 | If ESPN sent old rosters for one reading, a closed trade came back as a new one | The trade is remembered for two days |
 | In summer many players are released and signed within a day, which looks like a trade | From July to September ESPN's list must confirm it |
 | Two trades with a common team within two hours are shown as one | Accepted |
+
+## Turn 5: reasons to come back (from 2026-12-30)
+
+**Goal:** something new to see every morning, also for somebody who didn't pick.
+
+**5.1 The recap page (2026-12-30).** The owner asked for a page about last night's games: the points of each team in every quarter, unusual events such as injuries, the best
+player of each team with his points, rebounds and assists, and the same for earlier days.
+
+Questions before building, answered with 66 finished games of 21 to 29 December from ESPN:
+
+| Question | Answer |
+|---|---|
+| Are the quarters always there? | Yes, with overtime as a fifth period |
+| Who is "the best player"? | ESPN only names leaders for each statistic. We use Game Score, a known formula that also counts missed shots, steals and fouls, so 28 points on 7 of 22 shots don't always win |
+| What is unusual? | Overtime (1 of the 66 games), an ejection (2), a flagrant foul (about 1 in 5), and a player who left hurt. We add a comeback from 15 or more behind, and a winning shot in the last 5 seconds |
+| How do we know of an injury? | The list of plays has none. ESPN's report of the game and its injury list say that somebody left. We read only the player and the body part from them, and never copy their text. A small injury can be missed, so the page must not say "nobody was hurt" |
+| When is it asked? | In the background, once a game is final and again some hours later, because the report comes after the game. Never while a visitor waits |

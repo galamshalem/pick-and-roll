@@ -175,6 +175,27 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /recap:
+    get:
+      tags: [games]
+      operationId: getRecap
+      summary: How the games of one day went
+      description: >-
+        All games of the day, ordered by tip-off then id. The same Game as everywhere, so my result and points are in it, and the bot's forecast stays
+        hidden under the same rule. Never asks our data source while a visitor waits.
+      parameters:
+        - name: date
+          in: query
+          description: US Eastern date. Defaults to the newest day with a finished game ("last night"), or today if no game has finished yet
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: The day; an empty list if there are no games or we know nothing about the date
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recap" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /teams:
     get:
       tags: [teams]
@@ -1028,6 +1049,91 @@ components:
           oneOf:
             - $ref: "#/components/schemas/BotForecast"
             - type: "null"
+    Recap:
+      type: object
+      required: [date, previous_date, next_date, has_schedule, games]
+      properties:
+        date: { type: string, format: date }
+        previous_date: { type: [string, "null"], format: date, description: "The nearest earlier day with a finished game, so days without games are skipped" }
+        next_date: { type: [string, "null"], format: date, description: The nearest later day with a finished game }
+        has_schedule: { type: boolean, description: As in listGames }
+        games:
+          type: array
+          items: { $ref: "#/components/schemas/GameRecap" }
+    GameRecap:
+      type: object
+      required: [game, details]
+      properties:
+        game: { $ref: "#/components/schemas/Game" }
+        details:
+          description: Null until the game is final and its details were read, usually some minutes later. For old games this can take hours after the first start
+          oneOf:
+            - $ref: "#/components/schemas/GameDetails"
+            - type: "null"
+    GameDetails:
+      type: object
+      required: [periods, home_best, away_best, events]
+      properties:
+        periods:
+          type: array
+          minItems: 4
+          description: The four quarters, then each overtime. They add up to the final score
+          items:
+            type: object
+            required: [home, away]
+            properties:
+              home: { type: integer, minimum: 0 }
+              away: { type: integer, minimum: 0 }
+        home_best: { $ref: "#/components/schemas/BestPlayer" }
+        away_best: { $ref: "#/components/schemas/BestPlayer" }
+        events:
+          type: array
+          description: >-
+            What was unusual; often empty. Ordered as overtime, comeback, late winner, then injuries, ejections and flagrant fouls, each by the time in the game
+          items: { $ref: "#/components/schemas/GameEvent" }
+    BestPlayer:
+      type: object
+      description: The player of this team with the highest Game Score (John Hollinger's formula), then the most points
+      required: [player, points, rebounds, assists]
+      properties:
+        player: { $ref: "#/components/schemas/GamePlayer" }
+        points: { type: integer, minimum: 0 }
+        rebounds: { type: integer, minimum: 0 }
+        assists: { type: integer, minimum: 0 }
+    GamePlayer:
+      type: object
+      required: [id, name, photo_url, has_page]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        photo_url: { type: string, format: uri, description: As in Player }
+        has_page: { type: boolean, description: Whether getPlayer knows him. False when he is on no roster now }
+    GameEvent:
+      type: object
+      required: [kind, side, player, period, clock, body_part, points, overtimes]
+      description: Fields that don't belong to the kind are null
+      properties:
+        kind:
+          type: string
+          enum: [overtime, comeback, late_winner, injury, ejection, flagrant_foul]
+          description: >-
+            `comeback`: the winner was behind by 15 or more. `late_winner`: the points that put the winner ahead for good came in the last 5 seconds of the
+            last period. `injury`: the player was hurt and left the game; found in our source's report, so a small one can be missing
+        side:
+          description: The team it is about; for an overtime null
+          oneOf:
+            - $ref: "#/components/schemas/Side"
+            - type: "null"
+        player:
+          description: For late_winner, injury, ejection and flagrant_foul. Null for a coach who was ejected
+          oneOf:
+            - $ref: "#/components/schemas/GamePlayer"
+            - type: "null"
+        period: { type: [integer, "null"], minimum: 1, description: "5 is the first overtime. For late_winner, ejection and flagrant_foul" }
+        clock: { type: [string, "null"], examples: ["2:35", "5.8"], description: Time left in the period. With `period` }
+        body_part: { type: [string, "null"], examples: [left ankle, illness], description: For an injury, in lower case, if known }
+        points: { type: [integer, "null"], minimum: 1, description: For a comeback, the most points the winner was behind }
+        overtimes: { type: [integer, "null"], minimum: 1, description: For overtime, how many }
     Pick:
       type: object
       required: [side, locked_at, result, points, streak, points_after]
