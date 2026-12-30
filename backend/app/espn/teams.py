@@ -19,6 +19,7 @@ from app.database import lock_for_writing
 from app.espn.client import EspnClient, EspnError
 from app.espn.exits import Exit, exit_in_comment
 from app.espn.saving import mark_done, roster_name, run_import
+from app.former_players import keep_former
 from app.models import ExitReport, Game, Injury, RosterPlayer, SeasonAverages
 from app.moves import Player, record_moves, settle
 from app.nba import season_of
@@ -67,10 +68,12 @@ def parse_roster(payload: dict[str, Any], team_id: str) -> list[PlayerData]:
 
 
 def save_roster(db: Session, team_id: str, players: list[PlayerData], now: datetime) -> int:
-    """Replace a team's roster. Players who came from another team leave that one."""
+    """Replace a team's roster. Players who came from another team leave that one, and
+    those who are on none now keep a page (former_players.py)."""
     lock_for_writing(db)
     ids = [player.id for player in players]
     record_moves(db, team_id, [Player(p.id, p.name, p.position) for p in players], now)
+    keep_former(db, team_id, ids, now)
     db.execute(
         delete(RosterPlayer).where((RosterPlayer.team_id == team_id) | RosterPlayer.id.in_(ids))
     )

@@ -12,8 +12,9 @@ from app.auth import ClockDep, CurrentUser
 from app.clock import eastern_date
 from app.database import Db
 from app.errors import documented
+from app.former_players import with_page
 from app.games import IsoDate, has_schedule, picks_of, present
-from app.models import ExitReport, Game, GameDetails, RosterPlayer
+from app.models import ExitReport, Game, GameDetails
 from app.schemas import (
     BestPlayer,
     GameDetailsRead,
@@ -143,10 +144,10 @@ def _details(db: Session, games: list[Game]) -> dict[str, GameDetailsRead]:
     events = {game.id: _with_exits(row, exits.get(game.id, {})) for game, row in known.items()}
     people = {best["id"] for row in known.values() for best in (row.home_best, row.away_best)}
     people |= {event["player"]["id"] for its in events.values() for event in its if event["player"]}
-    on_rosters = set(db.scalars(select(RosterPlayer.id).where(RosterPlayer.id.in_(people))))
+    have_page = with_page(db, people)
 
     def person(player: dict[str, str]) -> GamePlayer:
-        return GamePlayer(id=player["id"], name=player["name"], has_page=player["id"] in on_rosters)
+        return GamePlayer(id=player["id"], name=player["name"], has_page=player["id"] in have_page)
 
     return {game.id: _read(row, events[game.id], person) for game, row in known.items()}
 

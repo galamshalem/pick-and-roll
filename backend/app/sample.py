@@ -17,7 +17,7 @@ The files in data/sample/teams/ hold every roster, the season averages and the i
 Dec 24, 2026. Injury dates move as many days as the games of Christmas Day, which become today's.
 
 The files in data/sample/players/ hold the careers of a few players. Every other player page has
-none, because the sample never contacts ESPN.
+none, because the sample never contacts ESPN. Three players there are on no roster (FORMER).
 
 data/sample/forecasts.json holds the bot's forecasts for all the sample games. They were calculated
 from the real games on their real dates (scripts/make_sample_forecasts.py), so a team can look as if
@@ -69,6 +69,7 @@ from app.espn.teams import (
 )
 from app.models import (
     Forecast,
+    FormerPlayer,
     Game,
     GameDetails,
     Injury,
@@ -86,6 +87,14 @@ PLAYERS_DIR = DATA_DIR / "sample" / "players"
 FORECASTS_PATH = DATA_DIR / "sample" / "forecasts.json"
 DETAILS_PATH = DATA_DIR / "sample" / "details.json"
 DAY_ZERO = date(2026, 12, 25)  # the real date of the games in day+0.json
+
+
+# Without a team on Dec 30, 2026: id, name, jersey, position, status.
+FORMER = (
+    ("3468", "Russell Westbrook", "18", "G", "no_team"),
+    ("2779", "Chris Paul", "3", "G", "no_team"),
+    ("3012", "Kyle Lowry", "7", "G", "retired"),
+)
 
 
 class SampleError(Exception):
@@ -128,6 +137,18 @@ def _load_teams(db: Session, now: datetime) -> None:
             expected_return += shift
         injuries.append(replace(injury, updated_at=updated_at, expected_return=expected_return))
     save_injuries(db, injuries, now)
+    for id_, name, jersey, position, status in FORMER:
+        db.merge(
+            FormerPlayer(
+                id=id_,
+                name=name,
+                jersey=jersey,
+                position=position,
+                status=status,
+                left_at=None,
+                checked_at=now,
+            )
+        )
 
 
 def _load_careers(db: Session, now: datetime) -> None:

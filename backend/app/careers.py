@@ -22,6 +22,7 @@ from app.espn import EspnClient
 from app.espn.client import UnusableAnswer
 from app.espn.players import fetch_career, parse_leader_totals
 from app.espn.saving import holds_sample_data
+from app.former_players import save_status
 from app.models import PlayerCareer, PlayerTotals
 from app.schemas import Career
 from app.threads import start_thread
@@ -61,6 +62,13 @@ def _save_all_time(db: Session, player_id: str, regular: dict[str, Any], now: da
             logger.warning("Kept the older totals: %s", error)
 
 
+def _save_status(db: Session, player_id: str, player: dict[str, Any], now: datetime) -> None:
+    try:
+        save_status(db, player_id, player, now)
+    except UnusableAnswer as error:
+        logger.warning("Kept the older status: %s", error)
+
+
 def _saved(db: Session, player_id: str) -> SavedCareer | None:
     row = db.get(PlayerCareer, player_id)
     if row is None:
@@ -98,7 +106,7 @@ class Careers:
             fetch.cancel()
 
     def get(self, player_id: str) -> SavedCareer | None:
-        """Only for players on a roster. Call it without an open transaction: it may wait."""
+        """Only for players who have a page. Call it without an open transaction: it may wait."""
         with self._session_factory() as db:
             saved = _saved(db, player_id)
             is_sample = holds_sample_data(db)
@@ -151,13 +159,14 @@ class Careers:
                 if self._is_fresh(saved):  # another visit fetched it just before
                     return saved
                 # No session is open meanwhile.
-                career, regular = fetch_career(self._client, player_id)
+                fetched = fetch_career(self._client, player_id)
             if self._stopped:
                 return None
             now = self._clock.now()
             with self._session_factory() as db:
-                save_career(db, player_id, career, now)
-                _save_all_time(db, player_id, regular, now)
+                save_career(db, player_id, fetched.career, now)
+                _save_all_time(db, player_id, fetched.regular, now)
+                _save_status(db, player_id, fetched.player, now)
                 db.commit()
         except Exception as error:  # whatever it was, the page still works without a career
             logger.warning("Fetching the career of player %s failed: %s", player_id, error)
@@ -167,7 +176,7 @@ class Careers:
         else:
             with self._lock:
                 self._failed_at.pop(player_id, None)
-            return SavedCareer(career, now)
+            return SavedCareer(fetched.career, now)
         finally:
             with self._lock:
                 self._fetches.pop(player_id, None)

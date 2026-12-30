@@ -218,7 +218,8 @@ class PlayerSummary(BaseModel):
     name: str
     jersey: str | None
     position: str | None
-    team_id: str
+    roster_status: Literal["on_team", "no_team", "retired"]
+    team_id: str | None
 
     @computed_field
     @property
@@ -411,8 +412,9 @@ class PlayerPage(BaseModel):
     nicknames: list[str]
     jersey: str | None
     position: str | None
-    team: TeamSummary
-    availability: Availability
+    roster_status: Literal["on_team", "no_team", "retired"]
+    team: TeamSummary | None  # null, like the next one, unless he is on a team
+    availability: Availability | None
     all_time: list[AllTimePlace]
     career: Career | None
     career_updated_at: datetime | None

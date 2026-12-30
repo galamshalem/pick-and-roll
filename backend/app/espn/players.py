@@ -9,6 +9,7 @@ import math
 import re
 from collections.abc import Callable, Iterable
 from concurrent.futures import wait
+from dataclasses import dataclass
 from typing import Any, TypedDict
 
 from app import images
@@ -65,9 +66,16 @@ AWARDS = (
 AWARD_RANKS = {name: rank for rank, name in enumerate(AWARDS)}
 
 
-def fetch_career(client: EspnClient, player_id: str) -> tuple[Career, dict[str, Any]]:
-    """From four answers, asked at the same time, or an EspnError. Also the answer with the regular
-    seasons, for what isn't in a career."""
+@dataclass(frozen=True)
+class FetchedCareer:
+    career: Career
+    # Two of ESPN's answers, for what isn't in a career.
+    player: dict[str, Any]
+    regular: dict[str, Any]
+
+
+def fetch_career(client: EspnClient, player_id: str) -> FetchedCareer:
+    """From four answers, asked at the same time, or an EspnError."""
     answers = [
         start_thread("player", client.player, player_id),
         start_thread("player", client.player_bio, player_id),
@@ -76,7 +84,8 @@ def fetch_career(client: EspnClient, player_id: str) -> tuple[Career, dict[str, 
     ]
     wait(answers)  # also after a failure, so the requests of one player never pile up
     player, bio, regular, playoffs = (answer.result() for answer in answers)
-    return parse_career(player_id, player, bio, regular, playoffs), regular
+    career = parse_career(player_id, player, bio, regular, playoffs)
+    return FetchedCareer(career, player, regular)
 
 
 def parse_career(

@@ -225,6 +225,21 @@ class RosterPlayer(Base):
     position: Mapped[str | None]
 
 
+class FormerPlayer(Base):
+    """A player on no roster, who keeps a page (former_players.py)."""
+
+    __tablename__ = "former_players"
+    __table_args__ = (CheckConstraint("status IN ('no_team', 'retired')", name="status"),)
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    jersey: Mapped[str | None]
+    position: Mapped[str | None]
+    status: Mapped[str]
+    left_at: Mapped[datetime | None] = mapped_column(UtcDateTime)  # null: before we looked
+    checked_at: Mapped[datetime | None] = mapped_column(UtcDateTime)  # when ESPN said the status
+
+
 class Trade(Base):
     """Moves that belong together. What was in it is in its moves."""
 

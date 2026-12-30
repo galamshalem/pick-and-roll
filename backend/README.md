@@ -172,6 +172,7 @@ The running app keeps everything up to date:
 | Season averages | every 6 hours |
 | How each finished game went | when it is over, then every 30 minutes until ESPN's report is there, and once more after 8 hours. Older games once, one every 10 seconds |
 | Career totals for the all-time lists | once a day after 12:00 UTC, about 30 players, one every 10 seconds |
+| Whether a player without a team has retired | once a week, one every 10 seconds, after the career totals |
 
 Months are imported one at a time, 2 seconds apart. Restarting doesn't ask for months or team data
 again before they are due. After a failure the app waits 1 minute,
@@ -193,13 +194,21 @@ its picks and opens again. On December 29, 2026 all 489 games from February to A
 
 ## Player pages
 
-`GET /api/players` lists every player on a current roster, by name, for the search on the Teams page. It only reads our
+`GET /api/players` lists every player who has a page, by name, for the search on the Teams page. It only reads our
 own database.
 
-`GET /api/players/{id}` answers for players on a current roster. Team, number, position and availability come from our
+`GET /api/players/{id}` answers for the same players: those on a current roster, and some on none. Team, number, position and availability come from our
 own data. The career (`app/careers.py`) is fetched from ESPN on the first visit, with four requests at the same time,
 and kept for 12 hours in the table `player_careers`.
 
+- **Players on no roster** keep their page (`app/former_players.py`, table `former_players`), marked `no_team` or `retired`,
+  without a team and an availability. These are all who leave a roster from now on, all who played this season, and the
+  players of our all-time and All-Star lists. Nobody is looked for until all 30 rosters were read within a day, so a new
+  database doesn't show the whole league without a team. As soon as a roster has the player again, that counts.
+  - `retired` only if ESPN says "Inactive". It says "Free Agent" also for players in other leagues. The word comes with every
+    career, and otherwise once a week, first 2 hours after the player left.
+  - Their last team gets an end year in the answer: the year in which the last season they played ended, or
+    began if it is still going on. That is how ESPN writes it, but sometimes later. The saved career stays as it was, so this is undone when the player signs.
 - If one of the four fails, nothing is saved: the page shows the older copy with its own time, or `career: null`. That
   player isn't asked for again for a minute.
 - One fetch per player at a time, two players at once and at most 8 running or in line. A visitor waits up to
@@ -298,7 +307,7 @@ the database file.
   team can look as if it played yesterday when it really had a day off.
 - `data/sample/details.json`: how the 28 finished games went, made by `scripts/make_sample_details.py`. Only our own result, without ESPN's text.
 - `data/sample/teams/`: rosters, season averages and the injury list, without ESPN's comments.
-- `data/sample/players/`: the careers of 9 players, such as LeBron James (1966). The sample shows them and never
+- `data/sample/players/`: the careers of 11 players, two of them without a team, such as LeBron James (1966). The sample shows them and never
   contacts ESPN, so every other player page has `career: null`.
 - `data/sample/cases/`: special cases for the tests, such as postponed and neutral-site games.
 - `scripts/make_sample.py`, `make_team_sample.py` and `make_player_sample.py`: made these from saved ESPN answers,

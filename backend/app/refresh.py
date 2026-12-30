@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from datetime import time as time_of_day
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
@@ -33,6 +34,7 @@ from app.espn.teams import (
     import_roster,
 )
 from app.espn.transactions import import_transactions
+from app.former_players import add_missing, import_status, to_check
 from app.models import Game, GameDetails, ImportRun, PlayerTotals, RosterPlayer
 from app.nba import TEAMS, later_months, season_months, season_of
 
@@ -62,6 +64,7 @@ DETAILS_DONE = timedelta(hours=27)
 RETRY_ONE_MOST = timedelta(days=1)  # for one game or player
 # UTC, early morning in New York: the night's games are over, and ESPN's totals have them.
 TOTALS_FROM = time_of_day(12, tzinfo=UTC)
+FORMER_EVERY = timedelta(hours=1)  # who left a roster is known at once; this is for the others
 RETRY_LATER_MONTH_MOST = timedelta(days=1)  # nobody waits for these
 BACKUP_EVERY = timedelta(days=1)
 RETRY_FIRST = timedelta(minutes=1)
@@ -481,10 +484,32 @@ class DetailsRefresher(OneByOneRefresher):
 
 
 class TotalsRefresher(OneByOneRefresher):
-    """The career totals of the players in the all-time lists who are on a roster, once a day."""
+    """The career totals of the players in the all-time lists who are on a roster, once a day. When
+    they are done, whether the players on no roster have retired, once a week."""
 
     name = "refresh-totals"
-    what = "the career totals of player"
+    what = "player"
+
+    def __init__(self, *args: Any, **options: Any) -> None:
+        super().__init__(*args, **options)
+        self._looked_at: datetime | None = None
+
+    def refresh(self) -> float:
+        now = self._clock.now()
+        last = self._looked_at
+        if last is None or not timedelta() <= now - last < FORMER_EVERY:
+            self._look_for_former(now)
+        return super().refresh()
+
+    def _look_for_former(self, now: datetime) -> None:
+        """It asks ESPN nothing."""
+        try:
+            with self._session_factory() as db:
+                if add_missing(db, now):
+                    self._looked_at = now
+                db.commit()
+        except Exception:
+            logger.exception("Could not look for players without a team")
 
     def _next(self, now: datetime) -> tuple[str, _Import] | None:
         latest = datetime.combine(now.date(), TOTALS_FROM)
@@ -498,11 +523,16 @@ class TotalsRefresher(OneByOneRefresher):
         )
         with self._session_factory() as db:
             players = db.execute(query).all()
+            former = to_check(db, now)
         for player_id, read_at in players:
             # A time in the future means the computer's clock was wrong.
             is_due = read_at is None or not latest <= read_at <= now
             if is_due and self._may_run(player_id, now):
                 return player_id, partial(import_totals, player_id=player_id, now=now)
+        for player_id in former:
+            if self._may_run(f"{player_id} (status)", now):
+                job = partial(import_status, player_id=player_id, now=now)
+                return f"{player_id} (status)", job
         return None
 
 

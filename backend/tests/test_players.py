@@ -136,6 +136,7 @@ def test_all_players_by_name(client, espn, load):  # noqa: F811
         "&w=96&h=70",
         "jersey": None,
         "position": None,
+        "roster_status": "on_team",
         "team_id": "14",
     }
     assert (found[0]["jersey"], found[2]["position"]) == ("00", "C")
@@ -187,6 +188,7 @@ def test_page(client, on_roster, load):  # noqa: F811
         "&w=320&h=233",
         "jersey": "1",
         "position": "G",
+        "roster_status": "on_team",
         "team": {
             "id": "20",
             "abbreviation": "PHI",
@@ -694,10 +696,10 @@ def test_sample_never_asks(client, db, espn, clock):
     assert espn.requests == []
 
 
-def test_every_sample_career_is_on_a_roster(client, db, clock):
+def test_every_sample_career_has_a_page(client, db, clock):
     load_sample(db, clock)
     player_ids = [path.stem for path in PLAYERS_DIR.glob("*.json")]
-    assert len(player_ids) == 9
+    assert len(player_ids) == 11
     for player_id in player_ids:
         assert visit(client, player_id)["career"]["height_inches"]
 
