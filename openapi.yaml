@@ -858,10 +858,14 @@ components:
         team_id: { type: string, description: The id of a team in listTeams }
     PlayerPage:
       type: object
-      required: [id, name, photo_url, jersey, position, team, availability, all_time, career, career_updated_at]
+      required: [id, name, nicknames, photo_url, jersey, position, team, availability, all_time, career, career_updated_at]
       properties:
         id: { type: string }
         name: { type: string }
+        nicknames:
+          type: array
+          description: The best known first, from a list of our own. Empty for a player without a well-known one
+          items: { type: string, examples: [Turbo] }
         photo_url: { type: string, format: uri, description: As in Player, but larger }
         jersey: { type: [string, "null"] }
         position: { type: [string, "null"], examples: [G] }
@@ -928,9 +932,10 @@ components:
         team: { type: [string, "null"], description: "The drafting team's abbreviation then", examples: [CLE] }
     CareerTeam:
       type: object
-      required: [name, logo_url, periods]
+      required: [name, team_id, logo_url, periods]
       properties:
         name: { type: string, description: "The name then, for example Seattle SuperSonics" }
+        team_id: { type: [string, "null"], description: "The team today, for its page: Oklahoma City for Seattle. Null if we don't know it" }
         logo_url: { type: [string, "null"], format: uri, description: Null for a team that is not in the league today }
         periods:
           type: array
@@ -1012,7 +1017,7 @@ components:
         free_throw_pct: { type: [number, "null"], minimum: 0, maximum: 100, description: Null if no attempts }
     Availability:
       type: object
-      required: [status, reason, expected_return, updated_at]
+      required: [status, reason, expected_return, updated_at, absence]
       properties:
         status:
           type: string
@@ -1026,6 +1031,24 @@ components:
           type: [string, "null"]
           format: date-time
           description: When the source last changed this player's status; null if not listed
+        absence:
+          description: How long he has been out. Null unless the status is out, and while we don't know the games he played
+          oneOf:
+            - $ref: "#/components/schemas/Absence"
+            - type: "null"
+
+    Absence:
+      type: object
+      required: [games_missed, since, last_played]
+      properties:
+        games_missed:
+          type: integer
+          minimum: 0
+          description: >-
+            Regular-season games of his team, this season, since he was last able to play. A game on the bench by the coach's decision is not a missed one.
+            0 if his team has not played since
+        since: { type: [string, "null"], format: date, description: The day of the first game he missed (US Eastern). Null if games_missed is 0 }
+        last_played: { type: [string, "null"], format: date, description: The day of the last game he played this season (US Eastern). Null if he has not played this season }
     Game:
       type: object
       required: [id, date, tipoff_at, status, picks_open, revealed, neutral_site, home, away, home_score, away_score, winner, pick, bot]

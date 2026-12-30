@@ -923,3 +923,15 @@ three-pointers.
 |---|---|
 | No separate column for availability; it belongs under the player | On a wide screen the status stands under the name, as on a phone, and the numbers share the freed width |
 | The spacing of the recap is uneven | Cards in a row are equally high, quarters stand at the same place in every card, and one set of spaces is used inside them |
+
+**5.3 More on a player's page (2026-12-30).** The owner asked for a way from every team in a player's career to that team's page today, for nicknames ("Turbo" for Deni Avdija), and for every
+player who is out: how many games he has missed, and since when. The owner also asked what happens when a player retires.
+
+| Question | Answer |
+|---|---|
+| Where does a team that moved or changed its name lead to? | To the team it is today: Seattle SuperSonics opens Oklahoma City Thunder, and the link says so |
+| Where do nicknames come from? | ESPN has none. A fixed list by ESPN's id from Wikipedia, chosen by hand: only names in real use, no jokes at a player's expense, no plain initials. Most players have none |
+| Where do missed games come from? | From what we keep of every finished game since step 5.1: who played. Nothing new is asked of ESPN each day |
+| What is a missed game? | A regular-season game of his team since he was last able to play. A healthy player whom the coach left on the bench has not missed it: ESPN marks those, so we keep them too, and read the season's games once more, slowly |
+| And a player who has not played this season? | He has missed all games of his team this season |
+| What happens now when a player retires? | He disappears within about an hour, with his page. Nobody loses points, and his all-time total stays in the lists. Whether to keep such pages is for the owner to decide |
