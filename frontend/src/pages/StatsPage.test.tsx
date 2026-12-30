@@ -56,6 +56,7 @@ it('opens from My picks, which stays marked, with one arrow back', async () => {
   expect(menu.getAllByRole('link').map((link) => link.getAttribute('aria-current'))).toEqual([
     null,
     null,
+    null,
     'true',
     null,
   ]);

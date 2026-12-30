@@ -12,7 +12,7 @@ export interface Place {
 }
 
 export interface WayBackState {
-  /** On a game page: the list it was opened from, when that isn't its day. */
+  /** On a game or player page: the list it was opened from, when that isn't its day or team. */
   fromList?: Place;
   /** A game, or My stats. */
   fromGame?: Place;
@@ -51,6 +51,10 @@ export function dayPath(date: string, today: string | null): string {
 /** The games of one team, on Vote. */
 export function schedulePath(teamId: string): string {
   return `/?team=${encodeURIComponent(teamId)}`;
+}
+
+export function recapPath(date: string): string {
+  return `/recap?date=${date}`;
 }
 
 export function gamePath({ id }: Game): string {
@@ -124,4 +128,16 @@ export function useLinkToGame(game: Game, list?: string) {
     ? { fromList: { path: `${pathname}${search}#${id}`, label: list } }
     : undefined;
   return { id, to: gamePath(game), state, onClick: markPlace(id) };
+}
+
+/**
+ * Props for the links on the recap of a day, which are also the places to come back to. The way back has the
+ * date: without one the page may be another day by then.
+ */
+export function useLinkFromRecap(date: string) {
+  const markPlace = useMarkPlace();
+  return (id: string, to: string) => {
+    const state: WayBackState = { fromList: { path: `${recapPath(date)}#${id}`, label: 'Recap' } };
+    return { id, to, state, onClick: markPlace(id) };
+  };
 }

@@ -155,6 +155,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the games of one day went
+         * @description All games of the day, ordered by tip-off then id. The same Game as everywhere, so my result and points are in it, and the bot's forecast stays hidden under the same rule. Never asks our data source while a visitor waits.
+         */
+        get: operations["getRecap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teams": {
         parameters: {
             query?: never;
@@ -801,6 +821,87 @@ export interface components {
             /** @description Null until I lock a pick or the game starts, and while there is no forecast (it is made on game day) */
             bot: components["schemas"]["BotForecast"] | null;
         };
+        Recap: {
+            /** Format: date */
+            date: string;
+            /**
+             * Format: date
+             * @description The nearest earlier day with a finished game, so days without games are skipped
+             */
+            previous_date: string | null;
+            /**
+             * Format: date
+             * @description The nearest later day with a finished game
+             */
+            next_date: string | null;
+            /** @description As in listGames */
+            has_schedule: boolean;
+            games: components["schemas"]["GameRecap"][];
+        };
+        GameRecap: {
+            game: components["schemas"]["Game"];
+            /** @description Null until the game is final and its details were read, usually some minutes later. For old games this can take hours after the first start */
+            details: components["schemas"]["GameDetails"] | null;
+        };
+        GameDetails: {
+            /** @description The four quarters, then each overtime. They add up to the final score */
+            periods: {
+                home: number;
+                away: number;
+            }[];
+            home_best: components["schemas"]["BestPlayer"];
+            away_best: components["schemas"]["BestPlayer"];
+            /** @description What was unusual; often empty. Ordered as overtime, comeback, late winner, then injuries, ejections and flagrant fouls, each by the time in the game */
+            events: components["schemas"]["GameEvent"][];
+        };
+        /** @description The player of this team with the highest Game Score (John Hollinger's formula), then the most points */
+        BestPlayer: {
+            player: components["schemas"]["GamePlayer"];
+            points: number;
+            rebounds: number;
+            assists: number;
+        };
+        GamePlayer: {
+            id: string;
+            name: string;
+            /**
+             * Format: uri
+             * @description As in Player
+             */
+            photo_url: string;
+            /** @description Whether getPlayer knows him. False when he is on no roster now */
+            has_page: boolean;
+        };
+        /** @description Fields that don't belong to the kind are null */
+        GameEvent: {
+            /**
+             * @description `comeback`: the winner was behind by 15 or more. `late_winner`: the points that put the winner ahead for good came in the last 10 seconds of the last period. `injury`: the player was hurt and left the game; found in our source's report, so a small one can be missing
+             * @enum {string}
+             */
+            kind: "overtime" | "comeback" | "late_winner" | "injury" | "ejection" | "flagrant_foul";
+            /** @description The team it is about; for an overtime null */
+            side: components["schemas"]["Side"] | null;
+            /** @description For late_winner, injury, ejection and flagrant_foul. Null for a coach who was ejected */
+            player: components["schemas"]["GamePlayer"] | null;
+            /** @description 5 is the first overtime. For late_winner, ejection and flagrant_foul */
+            period: number | null;
+            /**
+             * @description Time left in the period. With `period`
+             * @example 2:35
+             * @example 5.8
+             */
+            clock: string | null;
+            /**
+             * @description For an injury
+             * @example left ankle
+             * @example illness
+             */
+            body_part: string | null;
+            /** @description For a comeback */
+            points: number | null;
+            /** @description For overtime */
+            overtimes: number | null;
+        };
         Pick: {
             side: components["schemas"]["Side"];
             /** Format: date-time */
@@ -1237,6 +1338,31 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getRecap: {
+        parameters: {
+            query?: {
+                /** @description US Eastern date. Defaults to the newest day with a finished game ("last night"), or today if no game has finished yet */
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The day; an empty list if there are no games or we know nothing about the date */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recap"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
             422: components["responses"]["Invalid"];
         };
     };

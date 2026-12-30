@@ -31,14 +31,15 @@ export function PlayerPage() {
   );
   const isUnknownPlayer = error instanceof ApiError && error.status === 404;
 
-  const { fromGame, fromTeam } = readWayBack(useLocation().state);
+  const { fromGame, fromTeam, fromList } = readWayBack(useLocation().state);
   // The team page keeps its own way back to the game.
   const first = fromTeam
     ? { ...fromTeam, state: { fromGame } }
-    : player && {
+    : (fromList ??
+      (player && {
         path: `${teamPath(player)}#${playerAnchor(player.id)}`,
         label: player.team.name,
-      };
+      }));
 
   return (
     <>
@@ -57,7 +58,11 @@ export function PlayerPage() {
                     .filter(Boolean)
                     .join(' ')}
                 </p>
-                <Link className="quiet-link" to={teamPath(player)} state={{ fromGame }}>
+                <Link
+                  className="quiet-link"
+                  to={teamPath(player)}
+                  state={{ fromGame: fromGame ?? fromList }}
+                >
                   {player.team.name}
                 </Link>
               </div>

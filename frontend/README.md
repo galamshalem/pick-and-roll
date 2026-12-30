@@ -186,7 +186,10 @@ The same way, `/api/mock/trades/some` brings the Trade news window with two trad
   The search is beside the title where both fit, else under the day buttons (`TonightPage.tsx`); its matches lie over the page
 - `src/components/TradeNews.tsx` is the window that opens by itself on any page. `src/lib/useTradeNews.ts` asks every 5 minutes, waits
   until nobody is typing, sending or in another window, and tells the server only when the X was pressed
-- `src/components/DayNav.tsx` is the line under the title of a day: one day back, Today, one day on, and `Calendar.tsx`.
+- `src/pages/RecapPage.tsx` is Recap: how the games of a day went (`src/components/RecapGame.tsx`). The server chooses the day and the
+  neighbours of the arrows. `src/lib/recap.ts` has the sentences, and `src/lib/useRecap.ts` keeps the last day while the next one loads,
+  and looks for a newer day every 10 minutes
+- `src/components/DayLinks.tsx` is the line under the title of a day: one day back, Today or Latest, one day on, and `Calendar.tsx`. `DayNav.tsx` is the one on Vote.
   All dates are plain text from `src/lib/dates.ts`, years 1 to 9999, and weeks start on Sunday
 - `src/pages/LeaguesPage.tsx` and `LeaguePage.tsx` are the leagues. The server ranks the table. `src/components/LeagueTitle.tsx` has
   what only the manager sees: "Manage the league" (`ManageDialog.tsx`: rename, picture, delete) and the + or pencil on the picture (`PictureDialog.tsx`).

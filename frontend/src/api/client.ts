@@ -12,6 +12,7 @@ import type {
   PicksPage,
   PlayerPage,
   PlayerSummary,
+  Recap,
   Registration,
   Side,
   Standings,
@@ -151,6 +152,11 @@ export function listTeams(signal?: AbortSignal): Promise<TeamStanding[] | TeamSu
 
 export function getTeam(teamId: string, signal?: AbortSignal): Promise<TeamPage> {
   return request(`/teams/${encodeURIComponent(teamId)}`, { signal });
+}
+
+/** How the games of a day went. Null is the newest day with a finished game. */
+export function getRecap(date: string | null, signal?: AbortSignal): Promise<Recap> {
+  return request(date === null ? '/recap' : `/recap?date=${encodeURIComponent(date)}`, { signal });
 }
 
 /** Every game of the newest season, by tip-off. */

@@ -63,6 +63,7 @@ export function Layout() {
             <NavLink to="/" end>
               Vote
             </NavLink>
+            <NavLink to="/recap">Recap</NavLink>
             <NavLink to="/teams">Teams</NavLink>
             {/* My stats and My points open from My picks and have no item of their own. */}
             <Link

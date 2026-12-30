@@ -13,6 +13,7 @@ import { MyPicksPage } from './pages/MyPicksPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlayerPage } from './pages/PlayerPage';
 import { PointsPage } from './pages/PointsPage';
+import { RecapPage } from './pages/RecapPage';
 import { StatsPage } from './pages/StatsPage';
 import { TeamPage } from './pages/TeamPage';
 import { TeamsPage } from './pages/TeamsPage';
@@ -32,6 +33,7 @@ export function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<TonightPage />} />
             <Route path="/games/:gameId" element={<GamePage />} />
+            <Route path="/recap" element={<RecapPage />} />
             <Route path="/teams" element={<TeamsPage />} />
             <Route path="/teams/:teamId" element={<TeamPage />} />
             <Route path="/players/:playerId" element={<PlayerPage />} />

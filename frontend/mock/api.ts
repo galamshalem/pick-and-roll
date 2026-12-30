@@ -9,6 +9,7 @@ import type {
   PickRecord,
   PicksPage,
   Points,
+  Recap,
   Registration,
   Side,
   StandingRow,
@@ -23,6 +24,7 @@ import { BOT_REPORTS, isBotCase, type BotCase } from './botReports.ts';
 import { careerOf } from './careers.ts';
 import { MOST_LEAGUES, MOST_PEOPLE } from '../src/lib/leagueLimits.ts';
 import { DEMO_LEAGUES, friendPick, FRIENDS, FULL_CODE, inviteCode } from './leagues.ts';
+import { recapOf } from './recaps.ts';
 import { rosterOf } from './rosters.ts';
 import { tradesOf } from './trades.ts';
 
@@ -615,6 +617,26 @@ export function createMockApi(now: () => number = Date.now): MockApi {
       const day = games.filter((game) => game.date === date).map((game) => view(game, account));
       const has_schedule = date >= games[0]!.date && date <= games.at(-1)!.date;
       return { status: 200, body: { date, games: day, has_schedule } };
+    }
+
+    if (route === 'GET /recap') {
+      const finished = [
+        ...new Set(games.filter((one) => statusAt(one, now()) === 'final').map(({ date }) => date)),
+      ].sort();
+      const date = searchParams.get('date') ?? finished.at(-1) ?? easternDate(now());
+      if (!isDate(date)) {
+        return { status: 422, body: { detail: [issue('date', 'Input should be a valid date')] } };
+      }
+      const body: Recap = {
+        date,
+        previous_date: finished.findLast((one) => one < date) ?? null,
+        next_date: finished.find((one) => one > date) ?? null,
+        has_schedule: date >= games[0]!.date && date <= games.at(-1)!.date,
+        games: games
+          .filter((game) => game.date === date)
+          .map((game) => recapOf(view(game, account), now())),
+      };
+      return { status: 200, body };
     }
 
     if (route === 'GET /me/picks') {
