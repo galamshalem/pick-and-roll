@@ -463,3 +463,10 @@ Both worked at the same time from the contract.
 - **reviewer:** compared the lists with the source and with real rosters, swapped the totals of players, and used 11 pages at 11 sizes. One small problem, fixed.
 
 After the owner's look: **frontend-dev** moved the availability under the player and evened out the recap, with browser tests that measure the gaps. **main agent** ran those tests against the old design (6 failed, as they should) and evened out the list "Other games", which was still uneven on a phone.
+
+## Turn 5, step 5.3: teams, nicknames and missed games (2026-12-30)
+
+- **main agent:** the contract, a list of 82 nicknames chosen by hand from Wikipedia, and the comparison of missed games with ESPN's game logs. It found that ESPN calls injured players "coach's decision" too, and fixed a game counted on the evening of a trade. In the end 14 of 14 players agreed.
+- **backend-dev:** missed games from what the app already keeps, former team names, and reading old games again for the bench. It was not allowed to read the owner's database, so the trial used a fresh one.
+- **frontend-dev:** every team as a link with one way back, nicknames, and the line about missed games. It noticed that "all games" could be untrue.
+- **reviewer:** 3,000 made-up seasons with its own calculation, no difference; and found that "out since" could be untrue for a healthy player outside the squad.

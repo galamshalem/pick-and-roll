@@ -932,6 +932,14 @@ player who is out: how many games he has missed, and since when. The owner also 
 | Where does a team that moved or changed its name lead to? | To the team it is today: Seattle SuperSonics opens Oklahoma City Thunder, and the link says so |
 | Where do nicknames come from? | ESPN has none. A fixed list by ESPN's id from Wikipedia, chosen by hand: only names in real use, no jokes at a player's expense, no plain initials. Most players have none |
 | Where do missed games come from? | From what we keep of every finished game since step 5.1: who played. Nothing new is asked of ESPN each day |
-| What is a missed game? | A regular-season game of his team since he was last able to play. A healthy player whom the coach left on the bench has not missed it: ESPN marks those, so we keep them too, and read the season's games once more, slowly |
+| What is a missed game? | A regular-season game of his team after his last one. Games on the bench by the coach's decision directly after it don't count: he was healthy. ESPN marks those, so we keep them too, and read the season's games once more, slowly |
 | And a player who has not played this season? | He has missed all games of his team this season |
 | What happens now when a player retires? | He disappears within about an hour, with his page. Nobody loses points, and his all-time total stays in the lists. Whether to keep such pages is for the owner to decide |
+
+Tried on a fresh database filled from ESPN, and compared with ESPN's game logs of 14 players who were out.
+
+| We learned | Change |
+|---|---|
+| ESPN writes "coach's decision" for injured players too. De'Anthony Melton had missed 8 games with his knee, and we said 0 | The bench only delays the beginning. After the first game he misses for another reason, only playing ends it |
+| A healthy player outside the squad is not listed at all, like an injured one. If he is hurt today, "out since Nov 27" would be wrong | The page says "Missed 16 games since Nov 27", which is true in both cases |
+| "Missed all games this season" was wrong for a player who first sat on the bench | "Missed 5 games, hasn't played this season" |
