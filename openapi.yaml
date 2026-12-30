@@ -1045,7 +1045,7 @@ components:
           type: integer
           minimum: 0
           description: >-
-            Regular-season games of his team, this season, since he was last able to play. A game on the bench by the coach's decision is not a missed one.
+            Regular-season games of his team, this season, since his last one. Games on the bench by the coach's decision directly after it don't count.
             0 if his team has not played since
         since: { type: [string, "null"], format: date, description: The day of the first game he missed (US Eastern). Null if games_missed is 0 }
         last_played: { type: [string, "null"], format: date, description: The day of the last game he played this season (US Eastern). Null if he has not played this season }

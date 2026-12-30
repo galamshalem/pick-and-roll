@@ -8,20 +8,21 @@ import { AvailabilityLabel } from '../components/AvailabilityLabel';
 import { CareerStats } from '../components/CareerStats';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
-import { CareerTeamLogo, PlayerPhoto } from '../components/RoundImage';
+import { CareerTeams } from '../components/CareerTeams';
+import { Nicknames } from '../components/Nicknames';
+import { PlayerPhoto } from '../components/RoundImage';
 import { WayBack } from '../components/WayBack';
-import {
-  formatDraft,
-  formatHeight,
-  formatPeriods,
-  formatWeight,
-  joinSeasons,
-  times,
-} from '../lib/career';
+import { formatDraft, formatHeight, formatWeight, joinSeasons, times } from '../lib/career';
 import { formatDateTime } from '../lib/dates';
 import { useLoad } from '../lib/useLoad';
 import { useVisibleRefresh } from '../lib/useVisibleRefresh';
-import { playerAnchor, readWayBack } from '../lib/wayBack';
+import {
+  playerAnchor,
+  readWayBack,
+  teamPath,
+  useLinkFromPlayer,
+  useReturnToPlace,
+} from '../lib/wayBack';
 
 const REFRESH_MS = 5 * 60_000;
 
@@ -39,13 +40,15 @@ export function PlayerPage() {
   );
   const isUnknownPlayer = error instanceof ApiError && error.status === 404;
 
-  const { fromGame, fromTeam, fromList } = readWayBack(useLocation().state);
-  // The team page keeps its own way back to the game.
+  // Coming back from one of his teams: return to that link.
+  useReturnToPlace(hasLoaded);
+  const { fromGame, fromTeam, fromList, fromPlayer } = readWayBack(useLocation().state);
+  // The team page keeps its own way back to the game or another player.
   const first = fromTeam
-    ? { ...fromTeam, state: { fromGame } }
+    ? { ...fromTeam, state: { fromGame, fromPlayer } }
     : (fromList ??
       (player && {
-        path: `${teamPath(player)}#${playerAnchor(player.id)}`,
+        path: `${teamPath(player.team.id)}#${playerAnchor(player.id)}`,
         label: player.team.name,
       }));
 
@@ -58,7 +61,10 @@ export function PlayerPage() {
           <WayBack first={first} firstOnly />
           {player && (
             <div className="player-title">
-              <h1>{player.name}</h1>
+              <div className="player-names">
+                <h1>{player.name}</h1>
+                <Nicknames names={player.nicknames} />
+              </div>
               <AllTimePlaces places={player.all_time} />
               <PlayerPhoto player={player} lazy={false} />
               <div className="player-now">
@@ -67,13 +73,7 @@ export function PlayerPage() {
                     .filter(Boolean)
                     .join(' ')}
                 </p>
-                <Link
-                  className="quiet-link"
-                  to={teamPath(player)}
-                  state={{ fromGame: fromGame ?? fromList }}
-                >
-                  {player.team.name}
-                </Link>
+                <TeamLink player={player} />
               </div>
               <p className="player-status">
                 <AvailabilityLabel availability={player.availability} />
@@ -108,15 +108,17 @@ export function PlayerPage() {
   );
 }
 
-const teamPath = ({ team }: PlayerPageData) => `/teams/${encodeURIComponent(team.id)}`;
+function TeamLink({ player }: { player: PlayerPageData }) {
+  const link = useLinkFromPlayer(player);
+  return (
+    <Link className="quiet-link" {...link('team-today', player.team.id)}>
+      {player.team.name}
+    </Link>
+  );
+}
 
-function CareerPart({
-  player: { career, career_updated_at },
-  refresh,
-}: {
-  player: PlayerPageData;
-  refresh: () => Promise<void>;
-}) {
+function CareerPart({ player, refresh }: { player: PlayerPageData; refresh: () => Promise<void> }) {
+  const { career, career_updated_at } = player;
   const [isTrying, setIsTrying] = useState(false);
   const partRef = useRef<HTMLDivElement>(null);
 
@@ -135,7 +137,7 @@ function CareerPart({
         <>
           <Facts career={career} />
           <Honours career={career} />
-          <Teams teams={career.teams} />
+          <CareerTeams player={player} teams={career.teams} />
           <CareerStats career={career} />
           {career_updated_at && (
             <div className="painted">
@@ -240,33 +242,5 @@ function AwardList({ awards }: { awards: Career['awards'] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function Teams({ teams }: { teams: Career['teams'] }) {
-  return (
-    <section className="board" aria-labelledby="career-teams">
-      <h2 id="career-teams">Teams</h2>
-      {teams.length === 0 ? (
-        <p className="quiet">No NBA games for a team yet.</p>
-      ) : (
-        <ul className="career-teams">
-          {teams.map((team) => (
-            <li key={team.name}>
-              <CareerTeamLogo team={team} />
-              <span>
-                <b>{team.name}</b>
-                {team.periods.length > 0 && (
-                  <>
-                    {' '}
-                    <span className="years">{formatPeriods(team.periods)}</span>
-                  </>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }

@@ -118,16 +118,19 @@ All 30 teams have a page. The players are invented, with drawn portraits. The lo
 | Utah Jazz              | `/teams/26`  | A logo that doesn't load, so UTAH stands in the circle                                                                                                                                                                               |
 | Any other id           | `/teams/999` | An unknown team                                                                                                                                                                                                                      |
 
+For players who are out: missed games on the Warriors, not one game played this season (Pavel Zima), one game on the Celtics (`/teams/2`), none yet on the Lakers (`/teams/13`), no game played but none missed on the Heat (`/teams/14`), and nothing
+known (Sam Idowu).
+
 A press on a player opens `/players/` and his id. The careers are made up too, in `mock/careers.ts`, and add up from
 their seasons. The first visit to each takes a few seconds, as with the real source. These Warriors show the special cases:
 
-| Player             | Address          | Shows                                                                                                                             |
-| ------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Marcus Vale        | `/players/GS-1`  | Four all-time places, titles and awards, All-Star 18 seasons in a row, two periods at one team, a team of the past without a logo |
-| Jalen Okafor-Reyes | `/players/GS-4`  | A trade in the middle of a season, a college award, and an all-time place shared with `/players/GS-2`                             |
-| R.J. D'Arville     | `/players/GS-8`  | Facts that the source doesn't know                                                                                                |
-| Pavel Zima         | `/players/GS-10` | A career that can't be fetched, but an all-time leader                                                                            |
-| Desmond Bright     | `/players/GS-11` | A rookie without a game                                                                                                           |
+| Player             | Address          | Shows                                                                                                                                            |
+| ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Marcus Vale        | `/players/GS-1`  | Four all-time places, titles and awards, All-Star 18 seasons in a row, two nicknames, two periods at one team, a team of the past without a logo |
+| Jalen Okafor-Reyes | `/players/GS-4`  | A trade in the middle of a season, a college award, and an all-time place shared with `/players/GS-2`                                            |
+| R.J. D'Arville     | `/players/GS-8`  | Facts that the source doesn't know                                                                                                               |
+| Pavel Zima         | `/players/GS-10` | A career that can't be fetched, but an all-time leader                                                                                           |
+| Desmond Bright     | `/players/GS-11` | A rookie without a game                                                                                                                          |
 
 `demo` is in two leagues (`/leagues`), with friends whose picks are made up in `mock/leagues.ts`:
 
@@ -169,6 +172,7 @@ The same way, `/api/mock/trades/some` brings the Trade news window with two trad
 - `src/pages/TeamsPage.tsx` shows the places and the order of `GET /teams` as they come, and loads them again when
   the tab is shown again. For an older backend without `conference` it falls back to one plain list
 - `src/pages/PlayerPage.tsx` shows a player's career, and `src/components/CareerStats.tsx` the numbers.
+  `src/components/CareerTeams.tsx` leads from every team to its page today, and the team page back to the player.
   `src/components/AllTimePlaces.tsx` is his place in the top ten of all time, beside the name.
   `src/lib/career.ts` turns heights, drafts, places and seasons into words. Titles and numbers are never worked out here
 - `src/lib/playerSearch.ts` finds players by name, whatever the accents and punctuation. The Teams page searches the

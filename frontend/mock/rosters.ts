@@ -1,5 +1,5 @@
 // Made-up players: real people must not get invented injuries.
-import type { Availability, Player, PlayerAverages, TeamPage } from '../src/api/types';
+import type { Absence, Availability, Player, PlayerAverages, TeamPage } from '../src/api/types';
 
 type Roster = Pick<TeamPage, 'players' | 'stats_updated_at' | 'injuries_updated_at'>;
 
@@ -54,6 +54,7 @@ const AVAILABLE: Availability = {
   reason: null,
   expected_return: null,
   updated_at: null,
+  absence: null,
 };
 const UNKNOWN: Availability = { ...AVAILABLE, status: 'unknown' };
 
@@ -62,10 +63,17 @@ function listed(
   status: Availability['status'],
   reason: string | null,
   returnsInDays: number | null,
+  /** Games missed, and how many days ago the first of them and his last game were. */
+  missed?: [games: number, since: number | null, lastPlayed: number | null],
 ): Availability {
   const day = (days: number) => new Date(now + days * 24 * HOUR).toISOString();
+  const daysAgo = (days: number | null) => (days === null ? null : day(-days).slice(0, 10));
+  const absence: Absence | null = missed
+    ? { games_missed: missed[0], since: daysAgo(missed[1]), last_played: daysAgo(missed[2]) }
+    : null;
   return {
     status,
+    absence,
     reason,
     expected_return: returnsInDays === null ? null : day(returnsInDays).slice(0, 10),
     updated_at: day(-1),
@@ -73,6 +81,11 @@ function listed(
 }
 
 function ordinary(abbreviation: string, now: number): Player[] {
+  const OUT = [
+    listed(now, 'out', 'Left knee', 18, [1, 2, 4]),
+    listed(now, 'out', 'Left knee', 18, [0, null, 1]),
+    listed(now, 'out', 'Left knee', 18, [0, null, null]),
+  ];
   const seed = [...abbreviation].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
   return FIRST.map((first, index) => ({
     id: `${abbreviation}-${index}`,
@@ -85,7 +98,7 @@ function ordinary(abbreviation: string, now: number): Player[] {
       index === 1 && seed % 2 === 0
         ? listed(now, 'questionable', 'Right ankle', 1)
         : index === 6
-          ? listed(now, 'out', 'Left knee', 18)
+          ? OUT[seed % 3]!
           : AVAILABLE,
   }));
 }
@@ -141,7 +154,7 @@ function varied(now: number): Player[] {
       '41',
       'C',
       averages(17.9, 13),
-      listed(now, 'out', 'Right knee surgery', 75),
+      listed(now, 'out', 'Right knee surgery', 75, [15, 30, 32]),
     ),
     player('4', 'Jalen Okafor-Reyes', '7', 'G', averages(12.2, 9)),
     player('5', 'Dominik Vučerić', null, 'F', averages(9.8, 16)),
@@ -164,7 +177,7 @@ function varied(now: number): Player[] {
       three_point_pct: null,
       free_throw_pct: null,
     }),
-    player('10', 'Pavel Zima', '31', 'F', null, listed(now, 'out', 'Illness', 3)),
+    player('10', 'Pavel Zima', '31', 'F', null, listed(now, 'out', 'Illness', 3, [30, 65, null])),
     player('11', 'Desmond Bright', '18', 'G', null),
   ];
 }

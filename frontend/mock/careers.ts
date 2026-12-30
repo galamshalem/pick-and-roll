@@ -9,12 +9,15 @@ import type {
   SeasonLine,
 } from '../src/api/types';
 
-type FindTeam = (abbreviation: string) => { name: string; logo_url: string };
+type FindTeam = (abbreviation: string) => { id: string; name: string; logo_url: string };
 /** [the year the season began, team, games, points per game] */
 type Line = [year: number, team: string, games: number, points: number];
 
 const THIS_YEAR = 2026;
-const PAST_TEAMS: Record<string, string> = { SEA: 'Seattle SuperSonics' };
+/** The name then, and the team it is today. */
+const PAST_TEAMS: Record<string, [name: string, today: string]> = {
+  SEA: ['Seattle SuperSonics', 'OKC'],
+};
 
 const seasonName = (year: number) => `${year}-${String((year + 1) % 100).padStart(2, '0')}`;
 const tenth = (value: number) => Math.round(value * 10) / 10;
@@ -68,6 +71,14 @@ const ALL_TIME: Record<string, AllTimePlace[]> = {
   // His career can't be fetched, but this is known.
   'GS-10': [{ stat: 'three_pointers', rank: 1, total: 4339 }],
 };
+
+/** Invented too. Most players have none. */
+const NICKNAMES: Record<string, string[]> = {
+  'GS-1': ['The Conductor', 'Showtime Vale'],
+  'GS-4': ['Turbo'],
+};
+
+export const nicknamesOf = (id: string): string[] => NICKNAMES[id] ?? [];
 
 export const allTimeOf = (id: string): AllTimePlace[] => ALL_TIME[id] ?? [];
 
@@ -264,8 +275,14 @@ function teamsOf(
         to: stays.length === 0 && team === current ? null : year + 1,
       });
   }
-  return [...new Set(stays.map(({ team }) => team))].map((team) => ({
-    ...(team in PAST_TEAMS ? { name: PAST_TEAMS[team]!, logo_url: null } : findTeam(team)),
-    periods: stays.filter((stay) => stay.team === team).map(({ from, to }) => ({ from, to })),
-  }));
+  return [...new Set(stays.map(({ team }) => team))].map((team) => {
+    const past = PAST_TEAMS[team];
+    const today = findTeam(past?.[1] ?? team);
+    return {
+      name: past?.[0] ?? today.name,
+      team_id: today.id,
+      logo_url: past ? null : today.logo_url,
+      periods: stays.filter((stay) => stay.team === team).map(({ from, to }) => ({ from, to })),
+    };
+  });
 }

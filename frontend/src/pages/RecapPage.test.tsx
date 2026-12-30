@@ -229,6 +229,8 @@ describe('the way back', () => {
     await screen.findByRole('heading', { level: 1, name });
     expect(backLinks()).toEqual(['Back to Recap']);
     await user.click(screen.getByRole('link', { name: 'Oklahoma City Thunder' }));
+    // One step at a time: the team leads to the player, and the player still to the recap.
+    await user.click(await screen.findByRole('link', { name: `Back to ${name}` }));
     await user.click(await screen.findByRole('link', { name: 'Back to Recap' }));
     expect(location()).toBe(`/recap?date=${YESTERDAY}`);
     await waitFor(() => expect(document.getElementById('game-y-wrong-away')).toHaveFocus());

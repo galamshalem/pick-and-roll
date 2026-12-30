@@ -22,7 +22,7 @@ import type {
   User,
 } from '../src/api/types';
 import { BOT_REPORTS, isBotCase, type BotCase } from './botReports.ts';
-import { allTimeOf, careerOf } from './careers.ts';
+import { allTimeOf, careerOf, nicknamesOf } from './careers.ts';
 import { MOST_LEAGUES, MOST_PEOPLE } from '../src/lib/leagueLimits.ts';
 import { DEMO_LEAGUES, friendPick, FRIENDS, FULL_CODE, inviteCode } from './leagues.ts';
 import { recapOf } from './recaps.ts';
@@ -747,14 +747,12 @@ export function createMockApi(now: () => number = Date.now): MockApi {
           : undefined;
       if (!player) return failure(404, 'not_found', 'That player does not exist.');
       const { averages, ...rest } = player;
-      const career = careerOf({ ...player, averages }, abbreviation, (key) => {
-        const { name, logo_url } = teamSummary(key);
-        return { name, logo_url };
-      });
+      const career = careerOf({ ...player, averages }, abbreviation, teamSummary);
       const career_updated_at = career && new Date(now() - 2 * HOUR).toISOString();
       const body: PlayerPage = {
         ...rest,
         team: teamSummary(abbreviation),
+        nicknames: nicknamesOf(id),
         all_time: allTimeOf(id),
         career,
         career_updated_at,

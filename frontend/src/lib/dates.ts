@@ -107,12 +107,19 @@ const fullFormat = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
 });
 
+const monthDayFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  month: 'short',
+  day: 'numeric',
+});
+
 const GAME_DATE_FORMATS = {
   long: dayFormat,
   full: fullFormat,
   short: dayWithYearFormat,
   date: dateFormat,
   button: buttonFormat,
+  day: monthDayFormat,
 };
 
 export function formatGameDate(

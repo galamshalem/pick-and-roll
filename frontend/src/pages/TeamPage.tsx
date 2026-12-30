@@ -35,15 +35,15 @@ export function TeamPage() {
   useVisibleRefresh(refresh, TEAM_REFRESH_MS);
   // Coming back from a player: return to that row.
   useReturnToPlace(data !== undefined);
-  const { fromGame } = readWayBack(useLocation().state);
+  const { fromGame, fromPlayer } = readWayBack(useLocation().state);
   const isUnknownTeam = error instanceof ApiError && error.status === 404;
 
   return (
     <>
       <title>{`${data?.team.name ?? 'Team'} | Pick & Roll`}</title>
       <div className="hero hero-team">
-        <WayBack first={fromGame ?? { path: '/teams', label: 'all teams' }} firstOnly>
-          {fromGame && (
+        <WayBack first={fromPlayer ?? fromGame ?? { path: '/teams', label: 'all teams' }} firstOnly>
+          {fromGame && !fromPlayer && (
             <Link className="quiet-link" to="/teams">
               All teams
             </Link>
@@ -116,8 +116,10 @@ function Roster({ data }: { data: TeamPageData }) {
   const isFiltered = onlyInjured || words.length > 0;
   const order = `by ${column.name}, ${direction === 'desc' ? 'highest' : 'lowest'} first`;
 
+  const { fromGame, fromPlayer } = readWayBack(location.state);
   const wayBackTo = (anchor?: string): WayBackState => ({
-    fromGame: readWayBack(location.state).fromGame,
+    fromGame,
+    fromPlayer,
     fromTeam: {
       path: location.pathname + location.search + (anchor ? `#${anchor}` : ''),
       label: data.team.name,

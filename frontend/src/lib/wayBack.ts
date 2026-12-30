@@ -9,6 +9,8 @@ export interface Place {
   label: string;
   /** For a game: the list it was opened from, which its own way back leads to. */
   from?: Place;
+  /** For a player or a team: the way back that its own page had. */
+  state?: WayBackState;
 }
 
 export interface WayBackState {
@@ -17,30 +19,41 @@ export interface WayBackState {
   /** A game, or My stats. */
   fromGame?: Place;
   fromTeam?: Place;
+  /** On a team page: the player whose team was pressed. */
+  fromPlayer?: Place;
 }
+
+/** From player to team to player every page remembers the one before, but not without an end. */
+const LONGEST_WAY = 20;
 
 export function gameAnchor(gameId: string): string {
   return `game-${gameId}`;
 }
 
 /** Router state may come from an older version of the app, so check it. */
-export function readWayBack(state: unknown): WayBackState {
+export function readWayBack(state: unknown, longest = LONGEST_WAY): WayBackState {
   const found = (typeof state === 'object' && state !== null ? state : {}) as Record<
     keyof WayBackState,
     unknown
   >;
   return {
-    fromList: readPlace(found.fromList),
-    fromGame: readPlace(found.fromGame),
-    fromTeam: readPlace(found.fromTeam),
+    fromList: readPlace(found.fromList, longest),
+    fromGame: readPlace(found.fromGame, longest),
+    fromTeam: readPlace(found.fromTeam, longest),
+    fromPlayer: readPlace(found.fromPlayer, longest),
   };
 }
 
-function readPlace(value: unknown): Place | undefined {
+function readPlace(value: unknown, longest: number): Place | undefined {
   const place = value as Partial<Place> | null | undefined;
-  return typeof place?.path === 'string' && typeof place.label === 'string'
-    ? { path: place.path, label: place.label, from: readPlace(place.from) }
-    : undefined;
+  if (typeof place?.path !== 'string' || typeof place.label !== 'string') return undefined;
+  const { path, label, from, state } = place;
+  return {
+    path,
+    label,
+    from: readPlace(from, longest),
+    state: state && longest > 1 ? readWayBack(state, longest - 1) : undefined,
+  };
 }
 
 /** The address of a game's day, for the way back. Today has the plain one. */
@@ -84,8 +97,23 @@ export function playerAnchor(playerId: string): string {
   return `player-${playerId}`;
 }
 
+export function teamPath(teamId: string): string {
+  return `/teams/${encodeURIComponent(teamId)}`;
+}
+
 export function playerPath(playerId: string): string {
   return `/players/${encodeURIComponent(playerId)}`;
+}
+
+/** Props for the links from a player to a team, which are also the places to come back to. */
+export function useLinkFromPlayer({ id: playerId, name }: { id: string; name: string }) {
+  const state = readWayBack(useLocation().state);
+  const markPlace = useMarkPlace();
+  return (id: string, teamId: string) => {
+    const fromPlayer = { path: `${playerPath(playerId)}#${id}`, label: name, state };
+    const wayBack: WayBackState = { fromPlayer };
+    return { id, to: teamPath(teamId), state: wayBack, onClick: markPlace(id) };
+  };
 }
 
 /**

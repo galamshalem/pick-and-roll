@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
-import { readWayBack, type Place, type WayBackState } from '../lib/wayBack';
+import { readWayBack, type Place } from '../lib/wayBack';
 
 interface Props {
   /** The page this one was opened from, when that isn't Vote. */
-  first?: Place & { state?: WayBackState };
+  first?: Place;
   /** Leaves out Vote when there is a `first`, so that a page has one arrow. */
   firstOnly?: boolean;
   /** The box to come back to, as #game-…, when the game is one of tonight's. */
@@ -40,9 +40,9 @@ export function WayBack({ first, firstOnly = false, tonightAnchor = '', children
 
 /** For a page that opens from a game or a team: back to that, or to Vote when opened directly. */
 export function WayBackToOrigin() {
-  const { fromGame, fromTeam } = readWayBack(useLocation().state);
-  // A team page needs its own way back to the game.
-  const first = fromTeam ? { ...fromTeam, state: { fromGame } } : fromGame;
+  const { fromGame, fromTeam, fromPlayer } = readWayBack(useLocation().state);
+  // A team page needs its own way back to the game or player.
+  const first = fromTeam ? { ...fromTeam, state: { fromGame, fromPlayer } } : fromGame;
   return <WayBack first={first} firstOnly />;
 }
 

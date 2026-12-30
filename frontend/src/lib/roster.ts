@@ -1,4 +1,5 @@
-import type { Availability, Player, PlayerAverages } from '../api/types';
+import type { Absence, Availability, Player, PlayerAverages } from '../api/types';
+import { formatGameDate } from './dates';
 
 export type Stat = keyof PlayerAverages;
 export type Direction = 'desc' | 'asc';
@@ -77,4 +78,23 @@ export function summarize(players: Player[]): string {
     .filter((status) => count(status) > 0)
     .map((status) => `${count(status)} ${status}`);
   return parts.length > 0 ? parts.join(', ') : 'Nobody listed as out or questionable';
+}
+
+/**
+ * How long a player has been out, and when he last played: "Missed 15 games since Nov 24" and
+ * "Last played Nov 22". All days are of this season, so they need no year.
+ */
+export function absenceLines({ games_missed, since, last_played }: Absence): [string, string?] {
+  const games = `Missed ${games_missed} ${games_missed === 1 ? 'game' : 'games'}`;
+  // It may be fewer than all games: he can have been on the bench before he got hurt.
+  if (last_played === null) {
+    return [
+      games_missed === 0 ? "Hasn't played this season" : `${games}, hasn't played this season`,
+    ];
+  }
+  if (games_missed === 0) return ["Hasn't missed a game yet"];
+  return [
+    since ? `${games} since ${formatGameDate(since, 'day')}` : games,
+    `Last played ${formatGameDate(last_played, 'day')}`,
+  ];
 }

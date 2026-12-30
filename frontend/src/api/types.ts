@@ -28,6 +28,7 @@ export type CareerStats = Schemas['CareerStats'];
 export type SeasonLine = Schemas['SeasonLine'];
 export type PlayerAverages = Schemas['PlayerAverages'];
 export type Availability = Schemas['Availability'];
+export type Absence = Schemas['Absence'];
 export type Points = Schemas['Points'];
 export type BotForecast = Schemas['BotForecast'];
 export type ErrorBody = Schemas['Error'];

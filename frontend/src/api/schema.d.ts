@@ -658,6 +658,8 @@ export interface components {
         PlayerPage: {
             id: string;
             name: string;
+            /** @description The best known first, from a list of our own. Empty for a player without a well-known one */
+            nicknames: string[];
             /**
              * Format: uri
              * @description As in Player
@@ -720,6 +722,8 @@ export interface components {
         CareerTeam: {
             /** @description The name then, for example Seattle SuperSonics */
             name: string;
+            /** @description The team today, for its page: Oklahoma City for Seattle. Null if we don't know it */
+            team_id: string | null;
             /**
              * Format: uri
              * @description Null for a team that is not in the league today
@@ -804,6 +808,22 @@ export interface components {
              * @description When the source last changed this player's status; null if not listed
              */
             updated_at: string | null;
+            /** @description How long he has been out. Null unless the status is out, and while we don't know the games he played */
+            absence: components["schemas"]["Absence"] | null;
+        };
+        Absence: {
+            /** @description Regular-season games of his team, this season, since his last one. Games on the bench by the coach's decision directly after it don't count. 0 if his team has not played since */
+            games_missed: number;
+            /**
+             * Format: date
+             * @description The day of the first game he missed (US Eastern). Null if games_missed is 0
+             */
+            since: string | null;
+            /**
+             * Format: date
+             * @description The day of the last game he played this season (US Eastern). Null if he has not played this season
+             */
+            last_played: string | null;
         };
         Game: {
             id: string;

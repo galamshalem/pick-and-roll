@@ -321,6 +321,36 @@ for (const width of [320, 768, 1024, 1280]) {
   });
 }
 
+test('opens the team of today from a team of the past, and comes back', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await signUp(page, 'past_teams');
+  await page.goto('/players/3202');
+  const back = page.getByRole('navigation', { name: 'Back' }).getByRole('link');
+  const player = page.getByRole('heading', { level: 1, name: 'Kevin Durant' });
+  const seattle = page.getByRole('link', { name: /Seattle SuperSonics now Oklahoma City Thunder/ });
+  await seattle.scrollIntoViewIfNeeded();
+  const { width, height } = (await seattle.boundingBox())!;
+  expect(width).toBeGreaterThan(200);
+  expect(height).toBeGreaterThanOrEqual(44);
+  // Anywhere on the row.
+  await seattle.click({ position: { x: width - 4, y: height - 4 } });
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Oklahoma City Thunder' }),
+  ).toBeVisible();
+  await expect(back).toHaveText(['Back to Kevin Durant']);
+
+  await back.click();
+  await expect(player).toBeVisible();
+  await expect(seattle).toBeFocused();
+  await expect(seattle).toBeInViewport();
+  await expect(back).toHaveCount(1);
+  await seattle.click();
+  await expect(player).toHaveCount(0);
+  await page.goBack();
+  await expect(player).toBeVisible();
+  await expect(seattle).toBeInViewport();
+});
+
 test('finds a player of any team, and comes back to the same search', async ({ page }) => {
   await signUp(page, 'player_search');
   await page.goto('/teams');
@@ -354,7 +384,8 @@ test('no page is wider than a 320px phone', async ({ page }) => {
   await card.getByRole('link', { name: `Players & injuries, ${GAME.away}` }).click();
   await expectNoOverflow(page.getByRole('table'));
   const firstPlayer = page.getByRole('row').nth(1);
-  await expect(firstPlayer.getByRole('cell').last()).toBeInViewport({ ratio: 1 });
+  // How long somebody has been out may need a little scrolling, but not the status itself.
+  await expect(firstPlayer.locator('.availability')).toBeInViewport({ ratio: 1 });
   await page.getByRole('link', { name: 'Back to MIN at GS' }).click();
   await expect(card).toBeVisible();
   await lockPick(page, GAME.away);
