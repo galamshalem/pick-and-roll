@@ -174,7 +174,7 @@ The same way, `/api/mock/trades/some` brings the Trade news window with two trad
 - `src/lib/playerSearch.ts` finds players by name, whatever the accents and punctuation. The Teams page searches the
   players of every team with it (`/teams?player=vale`), and loads their list only when somebody starts to search
 - `src/lib/roster.ts` has the stat columns, sorting and the injury summary. Phones show one group of
-  columns at a time, chosen in a select; from 1024px every column is visible
+  columns at a time, chosen in a select; from 1024px all numbers are visible. Availability stands under the player at every size
 - `src/lib/wayBack.ts` and `src/components/WayBack.tsx` are the arrow buttons. A page has one: back to the game or team
   it was opened from, from a game to My points if it was opened there or to its box on its own day, from a team to all teams, and otherwise to Vote (`TonightPage`, the current game day)
 - `src/components/PointsSummary.tsx` (My points) and `Breakdown.tsx` explain the points. Every amount comes from the server;

@@ -20,8 +20,9 @@ interface Props {
   wayBackTo: (anchor: string) => WayBackState;
 }
 
-// The roles look redundant, but phones lay the rows out with CSS grid, and some browsers then
-// stop treating the elements as a table.
+// The roles look redundant, but the rows are laid out with CSS grid, and some browsers then
+// stop treating the elements as a table. Availability is a column of its own only for screen
+// readers: everybody else sees it under the player.
 export function RosterTable(props: Props) {
   const { players, caption, group, stat, direction, onSort, statsLoaded, wayBackTo } = props;
   const markPlace = useMarkPlace();
@@ -38,8 +39,7 @@ export function RosterTable(props: Props) {
               key={key}
               role="columnheader"
               scope="col"
-              className={`stat stat-${own}`}
-              style={{ gridColumn: slot + 1 }}
+              className={`stat stat-${own} stat-slot-${slot}`}
               aria-sort={
                 key !== stat ? undefined : direction === 'desc' ? 'descending' : 'ascending'
               }
@@ -81,12 +81,7 @@ export function RosterTable(props: Props) {
             </th>
             {player.averages ? (
               STATS.map(({ key, group: own, slot }) => (
-                <td
-                  key={key}
-                  role="cell"
-                  className={`stat stat-${own}`}
-                  style={{ gridColumn: slot + 1 }}
-                >
+                <td key={key} role="cell" className={`stat stat-${own} stat-slot-${slot}`}>
                   <StatValue stat={key} value={player.averages![key]} />
                 </td>
               ))

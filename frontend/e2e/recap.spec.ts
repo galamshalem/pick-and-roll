@@ -60,6 +60,31 @@ for (const [width, height] of [
     expect(address).toMatch(/\/recap\?date=\d{4}-\d{2}-\d{2}$/);
     await fits();
 
+    // The same floor between all cards, equal heights in a row, and the numbers at the same places.
+    const measured = await cards.evaluateAll((all) =>
+      all.map((one) => {
+        const { left, right, top, bottom } = one.getBoundingClientRect();
+        const ends = [...one.querySelectorAll('thead th')].map((cell) =>
+          Math.round(cell.getBoundingClientRect().right - left),
+        );
+        return { left, right, top, bottom, ends };
+      }),
+    );
+    const columns = new Map<number, string>();
+    for (const [index, one] of measured.entries()) {
+      const places = one.ends.join(' ');
+      expect(places).toBe(columns.get(one.ends.length) ?? places);
+      columns.set(one.ends.length, places);
+      const before = measured[index - 1];
+      if (!before) continue;
+      if (one.left > before.left) {
+        expect(one.left - before.right).toBeCloseTo(16, 0);
+        expect([one.top, one.bottom]).toEqual([before.top, before.bottom]);
+      } else {
+        expect(one.top - before.bottom).toBeCloseTo(16, 0);
+      }
+    }
+
     // The periods add up to the total, for both teams.
     const card = reported.first();
     for (const row of [1, 2]) {

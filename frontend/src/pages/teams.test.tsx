@@ -224,6 +224,11 @@ describe('a team', () => {
       /Questionable.*Left hamstring tightness.*Expected back Dec 26, 2026 \(estimate\)/,
     );
     expect(await findRow('Sam Idowu')).toHaveTextContent('Out');
+    // A cell of the player's row with a heading, but no part of the link to the player.
+    const row = within(await findRow('Sam Idowu'));
+    expect(row.getAllByRole('cell').at(-1)).toHaveTextContent(/^Out/);
+    expect(row.getByRole('link')).toHaveAccessibleName(/^Sam Idowu ?#23$/);
+    expect(screen.getAllByRole('columnheader').at(-1)).toHaveTextContent('Availability');
     expect(await findRow('Owen Tran')).toHaveTextContent('Unknown');
     expect(screen.getByText(/^Injuries updated Dec 25/)).toBeInTheDocument();
     expect(screen.queryByText(/more than 24 hours old/)).not.toBeInTheDocument();

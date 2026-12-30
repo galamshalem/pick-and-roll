@@ -287,6 +287,40 @@ test("shows a player's career, and the way back to the same row", async ({ page 
   await expect(page.getByRole('heading', { name: "We don't know that player" })).toBeVisible();
 });
 
+for (const width of [320, 768, 1024, 1280]) {
+  test(`the status stands under the player at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await signUp(page, `roster_${width}`);
+    await page.goto('/teams/20');
+    await expect(page.getByRole('row').nth(1)).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const rows = await page.locator('.roster tbody tr').evaluateAll((all) =>
+      all.map((row) => {
+        const box = (selector: string) =>
+          [...row.querySelectorAll(selector)]
+            .map((one) => one.getBoundingClientRect())
+            .filter((one) => one.width > 0);
+        return {
+          link: box('.player')[0]!,
+          name: box('.player-name')[0]!,
+          status: box('.availability')[0]!,
+          numbers: box('.stat'),
+        };
+      }),
+    );
+    expect(rows.length).toBeGreaterThan(10);
+    for (const { link, name, status, numbers } of rows) {
+      expect(status.top).toBeGreaterThanOrEqual(link.bottom);
+      if (width < 1024) continue;
+      expect(status.left).toBeCloseTo(name.left, 0);
+      // All ten on one line, or the words for a player without games.
+      expect([0, 10]).toContain(numbers.length);
+      for (const { top } of numbers) expect(top).toBeCloseTo(name.top, 0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
 test('finds a player of any team, and comes back to the same search', async ({ page }) => {
   await signUp(page, 'player_search');
   await page.goto('/teams');

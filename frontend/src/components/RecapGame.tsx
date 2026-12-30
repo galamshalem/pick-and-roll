@@ -30,24 +30,24 @@ export function RecapGame({ recap: { game, details }, date, isFirst }: Props) {
         <p className="recap-note">The details are not here yet.</p>
       )}
       {details && (
-        <>
+        <div className="recap-part">
           <h3>Best players</h3>
           <ul className="recap-best">
             <Best best={details.away_best} side="away" {...{ game, date, isFirst }} />
             <Best best={details.home_best} side="home" {...{ game, date, isFirst }} />
           </ul>
-        </>
+        </div>
       )}
       {/* Without any it says nothing: a small injury may be missing. */}
       {lines.length > 0 && (
-        <>
+        <div className="recap-part">
           <h3>Unusual events</h3>
           <ul className="recap-events">
             {lines.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
-        </>
+        </div>
       )}
     </article>
   );
@@ -62,7 +62,10 @@ interface ScoresProps {
 
 function Scores({ game, periods, isFirst }: ScoresProps) {
   return (
-    <table className="recap-scores" data-long={periods.length > 5 || undefined}>
+    <table
+      className="recap-scores"
+      data-overtimes={periods.length > 5 ? 'many' : periods.length === 5 ? 'one' : undefined}
+    >
       <caption className="visually-hidden">
         {periods.length > 0 ? 'Points in each quarter' : 'Score'}
       </caption>

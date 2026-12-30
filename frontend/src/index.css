@@ -2388,6 +2388,18 @@ fieldset:disabled .team-choice {
   font-variant-numeric: tabular-nums;
 }
 
+.roster .stat-slot-1 {
+  grid-column: 2;
+}
+
+.roster .stat-slot-2 {
+  grid-column: 3;
+}
+
+.roster .stat-slot-3 {
+  grid-column: 4;
+}
+
 .roster[data-group='main'] .stat-main,
 .roster[data-group='time'] .stat-time,
 .roster[data-group='defense'] .stat-defense,
@@ -2509,81 +2521,115 @@ fieldset:disabled .team-choice {
   margin-top: 1rem;
 }
 
+/* Cards of one row are equally high, and the floor between them is the same in every direction. */
 .recap-games {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
-  align-items: start;
   gap: 1rem;
 }
 
 .recap-games > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
+  container-type: inline-size;
+}
+
+/* Two distances: one around the card and between its parts, a smaller one within a part. */
+.recap-game,
+.recap-others {
+  --part: 1rem;
+  --item: 0.6rem;
+}
+
+.board:is(.recap-game, .recap-others) {
+  padding: var(--part);
 }
 
 .recap-game {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.6rem;
-  padding: 0.75rem 1rem 1rem;
+  gap: var(--part);
+  align-content: start;
 }
 
-.recap-game h2 {
+.recap-part {
+  display: grid;
+  gap: var(--item);
+}
+
+:is(.recap-game, .recap-others) h2 {
+  margin: 0;
   font-size: 1.15rem;
   font-stretch: 85%;
   font-weight: 750;
   line-height: 1.25;
 }
 
-.recap-game h2 a,
-.recap-others a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-}
-
-.recap-game :is(h2, h3) {
-  margin: 0;
+/* Easy to press, but the room for it takes no place in the card. */
+.recap-game h2 a {
+  padding-block: 0.75rem;
 }
 
 .recap-game h3 {
-  margin-top: 0.3rem;
+  margin: 0;
   font-size: 1rem;
   font-weight: 750;
+  line-height: 1.25;
 }
 
+/* Fixed: the numbers stand at the same places in every card with as many periods. The periods share
+   what the team and the total leave. Of the total's room, 1.2rem are for its longer number, so
+   the space before it is the same as between the periods. */
 .recap-scores {
+  --team: 35%;
+  --total: calc((65cqi - 1.3rem - 1.2rem) / 5 + 1.2rem);
+
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   font-variant-numeric: tabular-nums;
 }
 
+.recap-scores[data-overtimes='one'] {
+  --total: calc((65cqi - 1.3rem - 1.2rem) / 6 + 1.2rem);
+}
+
 .recap-scores :is(th, td) {
-  padding: 0.35rem 0.1rem;
+  padding: 0.35rem 0;
   font-weight: 450;
   text-align: right;
 }
 
 .recap-scores thead th {
+  padding-top: 0;
   color: var(--ink-soft);
   font-size: 0.9rem;
   font-stretch: 80%;
+  line-height: 1.125rem;
 }
 
 .recap-scores tbody tr {
   border-top: 1px solid var(--board-edge);
 }
 
+.recap-scores tbody tr:last-child > * {
+  padding-bottom: 0;
+}
+
 .recap-scores th:first-child {
+  width: var(--team);
   text-align: left;
 }
 
 .recap-scores :is(th, td):last-child {
-  padding-left: 0.4rem;
+  width: var(--total);
   font-weight: 650;
 }
 
 .recap-scores td:last-child {
   font-size: 1.25rem;
+  line-height: 1.2;
 }
 
 .recap-scores .recap-winner :is(th, td:last-child) {
@@ -2597,25 +2643,39 @@ fieldset:disabled .team-choice {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.15rem 0.4rem;
+  /* Also with the smaller logos after many overtimes: neighbours stay in line. */
+  min-height: 2rem;
+}
+
+/* The winner's label fits beside the name on most phones. */
+@container (max-width: 24rem) {
+  .recap-team {
+    --round: 1.75rem;
+
+    gap: 0.15rem 0.25rem;
+  }
 }
 
 /* With more than one overtime every column has to give some room. */
-.recap-scores[data-long] {
+.recap-scores[data-overtimes='many'] {
+  --team: 26%;
+  --total: calc((74cqi - 1.48rem - 1rem) / 8 + 1rem);
+
   font-stretch: 75%;
 }
 
-.recap-scores[data-long] .recap-team {
+.recap-scores[data-overtimes='many'] .recap-team {
   --round: 1.6rem;
 
   gap: 0.1rem 0.25rem;
 }
 
-.recap-scores[data-long] thead th {
+.recap-scores[data-overtimes='many'] thead th {
   font-size: 0.85rem;
   font-stretch: 62%;
 }
 
-.recap-scores[data-long] td:last-child {
+.recap-scores[data-overtimes='many'] td:last-child {
   font-size: 1.1rem;
 }
 
@@ -2626,7 +2686,7 @@ fieldset:disabled .team-choice {
 .recap-best {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 0.6rem 1rem;
+  gap: var(--item) var(--part);
 }
 
 .recap-best li {
@@ -2647,8 +2707,7 @@ fieldset:disabled .team-choice {
 }
 
 .recap-best a {
-  display: inline-block;
-  padding-block: 0.2rem;
+  padding-block: 0.3rem;
 }
 
 .recap-best p span {
@@ -2662,8 +2721,9 @@ fieldset:disabled .team-choice {
 
 .recap-events {
   display: grid;
-  gap: 0.3rem;
+  gap: var(--item);
   padding-left: 1.1rem;
+  line-height: 1.35;
   list-style: disc;
 }
 
@@ -2675,16 +2735,21 @@ fieldset:disabled .team-choice {
   margin-top: 1rem;
 }
 
-.recap-others h2 {
-  margin: 0;
-  font-size: 1.15rem;
+/* The room to press a link is above and below its words. It also counts as the space at the ends. */
+.recap-others ul {
+  margin-bottom: calc(-1 * var(--item));
+}
+
+.recap-others a {
+  margin-block: calc(-1 * var(--item));
+  padding-block: var(--item);
 }
 
 .recap-others li {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 0 0.75rem;
+  padding-block: var(--item);
 }
 
 .recap-others li span {
@@ -4394,7 +4459,7 @@ fieldset:disabled .team-choice {
   }
 }
 
-/* Room for every column: an ordinary table. */
+/* Room for every number, on one line with the name. Availability has its own line under the name. */
 @media (min-width: 64rem) {
   .board {
     padding: 1.25rem;
@@ -4404,82 +4469,40 @@ fieldset:disabled .team-choice {
     display: none;
   }
 
-  /* Fixed: the numbers get the width they need, and availability gets what is left. */
-  .roster {
-    display: table;
-    table-layout: fixed;
-  }
-
-  .roster thead {
-    display: table-header-group;
-  }
-
-  .roster tbody {
-    display: table-row-group;
-  }
-
   .roster tr {
-    display: table-row;
+    grid-template-columns: minmax(15rem, 3fr) repeat(10, minmax(0, 1fr));
+    align-items: start;
+    padding: 0.5rem 0;
   }
 
-  .roster th,
-  .roster td,
-  .roster .stat,
-  .roster[data-group] .stat,
-  .roster .roster-availability,
-  .roster thead .roster-availability {
-    position: static;
-    display: table-cell;
-    width: auto;
-    height: auto;
-    padding: 0.6rem 0.25rem;
-    clip-path: none;
-    vertical-align: top;
+  .roster tbody th {
+    grid-row: 1;
+    grid-column: 1;
   }
 
-  .roster thead th {
-    padding-block: 0;
-    vertical-align: middle;
-  }
-
-  /* In line with the other headings, and with the labels below it. */
-  .roster thead .roster-availability {
-    padding: 0 0 0 1rem;
-    vertical-align: middle;
-  }
-
-  .roster thead th:first-child {
-    width: 13.5rem;
-  }
-
-  .roster .stat,
   .roster[data-group] .stat {
-    width: 3.1rem;
+    display: block;
+    grid-column: auto;
+  }
+
+  .roster tbody .stat,
+  .roster .no-stats {
+    grid-row: 1;
   }
 
   .roster .no-stats {
     text-align: center;
   }
 
-  .roster .roster-availability {
-    padding-right: 0;
-    padding-left: 1rem;
-  }
-
-  .roster-availability span:not(.availability, .availability-reason) {
-    display: block;
-  }
-
-  .availability-reason {
-    margin-left: 0.5rem;
-  }
-
   .player {
     --round: 2.5rem;
   }
 
-  .roster tbody tr {
-    border-top: 1px solid var(--board-edge);
+  /* As far in as the name: the photo and the gap beside it. */
+  .roster tbody .roster-availability {
+    grid-row: 2;
+    margin-top: 0.1rem;
+    padding-left: 3rem;
   }
 }
 
