@@ -906,3 +906,13 @@ rebounds or assists, with his number and a daily update; for All-Star selections
 | Can somebody outside the first 50 reach the top ten? | Not within a season. The list should be read again each summer, like the list of champions |
 | And All-Star selections? | ESPN has only the MVP of that game. A fixed list by season from Wikipedia, with a new line each February |
 | A trap | Gary Payton II, Tim Hardaway Jr. and Larry Nance Jr. have the names of their fathers, who were All-Stars. Players are matched by ESPN's id, never by name |
+
+Tried on a copy of the owner's data with ESPN's real totals: Stephen Curry leads in three-pointers with 4,339 and has 12 All-Star selections; LeBron James is 1st in points, 3rd in assists and 6th in
+three-pointers.
+
+| We learned | Change |
+|---|---|
+| ESPN's answer with totals doesn't say whose they are | A total is believed only if it fits the last one: not lower by more than 25, and not more than a player can add in the days between |
+| If ESPN hangs, the page of a player in the lists waited for it although a recent career was saved | It waits 2 seconds at most, then shows the saved one |
+| After "Log out" moved to the account page, the next login would have opened that page again | It opens Vote |
+| Former All-Stars on no roster now, such as Kevin Love, would come back without their selections | Accepted. To check when the line of February is added |

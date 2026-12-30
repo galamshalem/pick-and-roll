@@ -21,6 +21,10 @@ picking the better record. Friends can share a league with a code and compare po
 
 ![The Recap page with the points of each quarter and the best players](docs/pictures/recap.png)
 
+**A player:** places in the all-time top ten, titles and awards, and every season.
+
+![The page of LeBron James with his three all-time places](docs/pictures/player.png)
+
 On a phone:
 
 <img src="docs/pictures/phone.png" alt="The Vote page on a phone" width="280">

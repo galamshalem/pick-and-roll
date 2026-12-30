@@ -454,3 +454,10 @@ Both worked at the same time from the contract.
 - **frontend-dev:** the page, with the day buttons shared with Vote, and a fifth item in the menu that still fits on a small phone.
 - **reviewer:** its own calculation of all 66 games gave the same numbers. It broke the injury rules with made-up sentences, and found a tab that stayed on the old day. Both agents
   fixed their part, each with tests that failed before.
+
+## Turn 5, step 5.2: all-time places, All-Stars and the bar (2026-12-30)
+
+- **main agent:** found that ESPN's all-time list is wrong, compared three sources, made the fixed lists, and took out three sons who had been given the records of their fathers.
+- **backend-dev:** the places with a daily reading at 12:00 UTC, the rules for believing a total, and All-Star selections among the awards. It broke 35 rules on purpose; its tests missed one, so it added one.
+- **frontend-dev:** the titles under the name, the bar without "Log out", and logging out from the account page.
+- **reviewer:** compared the lists with the source and with real rosters, swapped the totals of players, and used 11 pages at 11 sizes. One small problem, fixed.
