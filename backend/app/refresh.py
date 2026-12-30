@@ -9,20 +9,22 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from datetime import time as time_of_day
 from functools import partial
 from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.all_time import TRACKED, import_totals
 from app.backup import is_due, make_backup
 from app.bot.forecaster import NoForecasts, is_complete_until, make_forecasts
 from app.bot.history import HISTORY_DIR
 from app.clock import Clock, eastern_date
-from app.espn.client import EspnClient, EspnError
+from app.espn.client import EspnClient, EspnError, UnusableAnswer
 from app.espn.saving import TRANSACTIONS, roster_name
 from app.espn.scoreboard import import_games, import_month, month_name
-from app.espn.summaries import NoDetails, import_details
+from app.espn.summaries import import_details
 from app.espn.teams import (
     AVERAGES,
     INJURIES,
@@ -31,10 +33,12 @@ from app.espn.teams import (
     import_roster,
 )
 from app.espn.transactions import import_transactions
-from app.models import Game, GameDetails, ImportRun
+from app.models import Game, GameDetails, ImportRun, PlayerTotals, RosterPlayer
 from app.nba import TEAMS, later_months, season_months, season_of
 
 logger = logging.getLogger(__name__)
+
+type _Import = Callable[[Session, EspnClient], int]
 
 NEARBY = timedelta(days=7)
 NEARBY_EVERY = timedelta(hours=6)
@@ -55,7 +59,9 @@ REPORT_EVERY = timedelta(minutes=30)
 REPORT_EVERY_LATER = timedelta(hours=3)
 DETAILS_AGAIN = timedelta(hours=8)  # once more, for corrections
 DETAILS_DONE = timedelta(hours=27)
-RETRY_DETAILS_MOST = timedelta(days=1)
+RETRY_ONE_MOST = timedelta(days=1)  # for one game or player
+# UTC, early morning in New York: the night's games are over, and ESPN's totals have them.
+TOTALS_FROM = time_of_day(12, tzinfo=UTC)
 RETRY_LATER_MONTH_MOST = timedelta(days=1)  # nobody waits for these
 BACKUP_EVERY = timedelta(days=1)
 RETRY_FIRST = timedelta(minutes=1)
@@ -101,7 +107,7 @@ class Refresher(Background):
         super().__init__(session_factory, clock)
         self._client = client
 
-    def _import(self, what: str, job: Callable[[Session, EspnClient], int]) -> bool:
+    def _import(self, what: str, job: _Import) -> bool:
         if self._stop.is_set():
             return False
         try:
@@ -348,15 +354,15 @@ class TeamRefresher(Refresher):
         return min(ready, key=lambda job: order.get(job.name, 2), default=None)
 
 
-class DetailsRefresher(Refresher):
-    """How each finished game of this season went, one game at a time and the newest first. A game
-    is read when it is over, then until ESPN has written its report, and once more some hours later.
-    An older game is read once.
+class OneByOneRefresher(Refresher):
+    """Reads one thing after another, with a pause after each. What is due is worked out from the
+    database, so a restart doesn't repeat anything.
 
-    What is due is worked out from the database, so a restart doesn't repeat anything.
+    Each has its own wait after a failure. Once ESPN gives no answer for two different ones in a row
+    it is down, and then all of them wait.
     """
 
-    name = "refresh-details"
+    what = "something"
 
     def __init__(
         self,
@@ -369,42 +375,57 @@ class DetailsRefresher(Refresher):
         super().__init__(session_factory, client, clock)
         self._pause_seconds = pause_seconds
         self._idle_seconds = idle_seconds
-        # Each game has its own wait after a failure. Once ESPN gives no answer for two different
-        # games in a row it is down, and then all of them wait.
         self._retries: dict[str, _Retry] = {}
         self._all = _Retry(RETRY_MOST)
         self._no_answer: set[str] = set()  # since the last answer
+
+    def _next(self, now: datetime) -> tuple[str, _Import] | None:
+        """The id of the one to read now, and how."""
+        raise NotImplementedError
+
+    def _may_run(self, key: str, now: datetime) -> bool:
+        return key not in self._retries or self._retries[key].may_run(now)
 
     def refresh(self) -> float:
         now = self._clock.now()
         if self._stop.is_set() or not self._all.may_run(now):
             return self._idle_seconds
         try:
-            found = self._next_game(now)
+            found = self._next(now)
         except Exception:
-            logger.exception("Could not look for games to read")
+            logger.exception("Could not look for %s to read", self.what)
             return self._idle_seconds
         if found is None:
             return self._idle_seconds
-        game_id, espn_id = found
+        key, job = found
         try:
             with self._session_factory() as db:
-                import_details(db, self._client, game_id, espn_id, now)
+                job(db, self._client)
         except Exception as error:  # the refresh must survive anything
-            logger.warning("Reading the details of game %s failed: %s", game_id, error)
-            self._retries.setdefault(game_id, _Retry(RETRY_DETAILS_MOST)).failed(now)
-            if isinstance(error, EspnError) and not isinstance(error, NoDetails):
-                self._no_answer.add(game_id)
+            logger.warning("Reading %s %s failed: %s", self.what, key, error)
+            self._retries.setdefault(key, _Retry(RETRY_ONE_MOST)).failed(now)
+            if isinstance(error, EspnError) and not isinstance(error, UnusableAnswer):
+                self._no_answer.add(key)
                 if len(self._no_answer) > 1:
                     self._all.failed(now)
                 return self._pause_seconds
         else:
-            self._retries.pop(game_id, None)
+            self._retries.pop(key, None)
         self._no_answer.clear()
         self._all.succeeded()
         return self._pause_seconds
 
-    def _next_game(self, now: datetime) -> tuple[str, str] | None:
+
+class DetailsRefresher(OneByOneRefresher):
+    """How each finished game of this season went, the newest first. A game is read when it is over,
+    then until ESPN has written its report, and once more some hours later. An older game is read
+    once.
+    """
+
+    name = "refresh-details"
+    what = "the details of game"
+
+    def _next(self, now: datetime) -> tuple[str, _Import] | None:
         query = (
             select(
                 Game.id,
@@ -425,11 +446,14 @@ class DetailsRefresher(Refresher):
             (now - tipoff_at > DETAILS_DONE, read_at is not None, game_id, espn_id)
             for game_id, espn_id, tipoff_at, read_at, has_report, fits in games
             if self._is_due(now, tipoff_at, read_at, has_report, fits)
-            and (game_id not in self._retries or self._retries[game_id].may_run(now))
+            and self._may_run(game_id, now)
         ]
         # Last night's games before the older ones, and those we know nothing of before the others.
         first = min(due, key=lambda game: game[:2], default=None)
-        return first and first[2:]
+        if first is None:
+            return None
+        _, _, game_id, espn_id = first
+        return game_id, partial(import_details, game_id=game_id, espn_id=espn_id, now=now)
 
     @staticmethod
     def _is_due(
@@ -449,6 +473,32 @@ class DetailsRefresher(Refresher):
             return False
         every = REPORT_EVERY if read_at < tipoff_at + REPORT_SOON else REPORT_EVERY_LATER
         return now >= read_at + every
+
+
+class TotalsRefresher(OneByOneRefresher):
+    """The career totals of the players in the all-time lists who are on a roster, once a day."""
+
+    name = "refresh-totals"
+    what = "the career totals of player"
+
+    def _next(self, now: datetime) -> tuple[str, _Import] | None:
+        latest = datetime.combine(now.date(), TOTALS_FROM)
+        if latest > now:
+            latest -= timedelta(days=1)
+        query = (
+            select(RosterPlayer.id, PlayerTotals.read_at)
+            .outerjoin(PlayerTotals, PlayerTotals.player_id == RosterPlayer.id)
+            .where(RosterPlayer.id.in_(TRACKED))
+            .order_by(PlayerTotals.read_at, RosterPlayer.id)
+        )
+        with self._session_factory() as db:
+            players = db.execute(query).all()
+        for player_id, read_at in players:
+            # A time in the future means the computer's clock was wrong.
+            is_due = read_at is None or not latest <= read_at <= now
+            if is_due and self._may_run(player_id, now):
+                return player_id, partial(import_totals, player_id=player_id, now=now)
+        return None
 
 
 class ForecastMaker(Background):

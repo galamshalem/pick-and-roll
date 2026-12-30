@@ -171,6 +171,7 @@ The running app keeps everything up to date:
 | The league's list of transactions, after the rosters | every hour |
 | Season averages | every 6 hours |
 | How each finished game went | when it is over, then every 30 minutes until ESPN's report is there, and once more after 8 hours. Older games once, one every 10 seconds |
+| Career totals for the all-time lists | once a day after 12:00 UTC, about 30 players, one every 10 seconds |
 
 Months are imported one at a time, 2 seconds apart. Restarting doesn't ask for months or team data
 again before they are due. After a failure the app waits 1 minute,
@@ -206,6 +207,17 @@ and kept for 12 hours in the table `player_careers`.
   still saved for the next visit.
 - **Titles:** ESPN doesn't have them. A player has one when he played for that season's champion in the playoffs. The
   champions are a fixed list in `app/champions.py`: **add a line after the Finals each June.**
+- **All-time places** (`all_time`): the top ten in three-pointers, points, rebounds and assists, regular season only.
+  ESPN's own all-time lists are wrong, so `app/leaders.py` has the first 50 of each list from Wikipedia. **Read them
+  again each summer.** Players in them who are on a roster get their newest totals from ESPN, once a day after 12:00 UTC,
+  when the night's games are over, and with every visit that fetches a career. The table `player_totals` keeps them,
+  also when a player leaves the league. ESPN's answer doesn't say whose it is, so a total that is more than 25 lower than
+  the last one, or higher than anybody can make in that time, is refused, and the older ones stay (`app/all_time.py`).
+  A saved career that is older than these totals is fetched again on the next visit, so that the page shows one number.
+  That visitor waits up to 2 seconds and then gets the saved copy.
+- **All-Star** selections are a fixed list by season in `app/all_stars.py`: **add a line each February.** They are added when
+  the page is answered and not to the saved career, so a new line counts at once.
+- Players are matched by ESPN's id in both lists, never by name: some sons have the names of their fathers.
 - `seasons_played` counts regular seasons with a game. ESPN's "10th Season" also counts years a player missed.
 - **Awards** from college are marked `college` and come last. An award of a league we don't know counts as not college,
   and is logged.

@@ -173,6 +173,12 @@ def test_page(client, on_roster, load):  # noqa: F811
     load(report=injuries(injury(LEBRON)))
     page = visit(client)
     found = page.pop("career")
+    # From the fixed lists: the clock of the tests is before their date.
+    assert page.pop("all_time") == [
+        {"stat": "points", "rank": 1, "total": 43874},
+        {"stat": "assists", "rank": 3, "total": 12172},
+        {"stat": "three_pointers", "rank": 6, "total": 2680},
+    ]
     assert page == {
         "id": LEBRON,
         "name": "Test Player",
@@ -238,8 +244,8 @@ def test_page(client, on_roster, load):  # noqa: F811
         "college": False,
         "seasons": ["2012-13", "2011-12", "2009-10", "2008-09"],
     }
-    assert [award["name"] for award in awards[1:3]] == ["Finals MVP", "All-NBA 1st Team"]
-    assert len(awards) == 12
+    assert [award["name"] for award in awards[1:3]] == ["Finals MVP", "All-Star"]
+    assert len(awards) == 13
     assert regular["averages"] == {
         "games": 1645, "minutes": 37.6, "points": 26.7, "rebounds": 7.4, "assists": 7.4,
         "steals": 1.5, "blocks": 0.7,

@@ -330,6 +330,20 @@ class PlayerCareer(Base):
     career: Mapped[dict[str, Any]] = mapped_column(JSON)
 
 
+class PlayerTotals(Base):
+    """The newest career totals of a player who is in an all-time list (all_time.py)."""
+
+    __tablename__ = "player_totals"
+
+    # Not a foreign key: his place in the lists stays when he is on no roster any more.
+    player_id: Mapped[str] = mapped_column(primary_key=True)
+    three_pointers: Mapped[int]
+    points: Mapped[int]
+    rebounds: Mapped[int]
+    assists: Mapped[int]
+    read_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+
 class ImportRun(Base):
     """When each kind of data was last imported successfully."""
 

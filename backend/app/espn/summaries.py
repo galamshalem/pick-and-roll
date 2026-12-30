@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.clock import eastern_date
 from app.database import lock_for_writing
-from app.espn.client import EspnClient, EspnError
+from app.espn.client import EspnClient, UnusableAnswer
 from app.espn.exits import exits_in_report
 from app.espn.saving import run_import
 from app.models import Game, GameDetails
@@ -25,8 +25,8 @@ Json = dict[str, Any]
 SIDES = ("home", "away")
 
 
-class NoDetails(EspnError):
-    """ESPN answered, but the game isn't complete there, or we can't read it."""
+class NoDetails(UnusableAnswer):
+    """The game isn't complete there, or we can't read it."""
 
 
 @dataclass(frozen=True)

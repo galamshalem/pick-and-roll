@@ -9,11 +9,11 @@ import math
 import re
 from collections.abc import Callable, Iterable
 from concurrent.futures import wait
-from typing import Any
+from typing import Any, TypedDict
 
 from app import images
 from app.champions import CHAMPIONS
-from app.espn.client import EspnClient, EspnError
+from app.espn.client import EspnClient, EspnError, UnusableAnswer
 from app.espn.teams import UNREADABLE
 from app.nba import TEAMS, season_label
 from app.schemas import (
@@ -34,6 +34,8 @@ logger = logging.getLogger(__name__)
 
 COLLEGE = "mens-college-basketball"  # the league of an award; the other one is "nba"
 REGULAR_SEASON, PLAYOFFS = "2", "3"  # ESPN's season types
+
+THREES = "threePointFieldGoals"
 
 TODAYS_TEAMS = {team_id: (abbreviation, name) for team_id, abbreviation, name in TEAMS}
 
@@ -63,8 +65,9 @@ AWARDS = (
 AWARD_RANKS = {name: rank for rank, name in enumerate(AWARDS)}
 
 
-def fetch_career(client: EspnClient, player_id: str) -> Career:
-    """All four answers, asked at the same time, or an EspnError."""
+def fetch_career(client: EspnClient, player_id: str) -> tuple[Career, dict[str, Any]]:
+    """From four answers, asked at the same time, or an EspnError. Also the answer with the regular
+    seasons, for what isn't in a career."""
     answers = [
         start_thread("player", client.player, player_id),
         start_thread("player", client.player_bio, player_id),
@@ -72,7 +75,8 @@ def fetch_career(client: EspnClient, player_id: str) -> Career:
         start_thread("player", client.player_stats, player_id, PLAYOFFS),
     ]
     wait(answers)  # also after a failure, so the requests of one player never pile up
-    return parse_career(player_id, *(answer.result() for answer in answers))
+    player, bio, regular, playoffs = (answer.result() for answer in answers)
+    return parse_career(player_id, player, bio, regular, playoffs), regular
 
 
 def parse_career(
@@ -207,15 +211,15 @@ class _Stats:
             return None
         return TODAYS_TEAMS[team_id][0] if team_id in TODAYS_TEAMS else slug
 
-    def _career(self, category: str) -> dict[str, str]:
+    def career(self, category: str) -> dict[str, str]:
         found = self._categories.get(category)
         return dict(zip(found["names"], found["totals"], strict=True)) if found else {}
 
     def read(self) -> CareerStats:
         if not self._lines:
             return CareerStats(averages=None, totals=None, seasons=[])
-        per_game, totals = self._career("averages"), self._career("totals")
-        more = self._career("miscellaneous")  # some players don't have it
+        per_game, totals = self.career("averages"), self.career("totals")
+        more = self.career("miscellaneous")  # some players don't have it
         newest_first = sorted(
             enumerate(self._lines),
             # The whole season before its teams, and the last team of the season first.
@@ -236,6 +240,32 @@ class _Stats:
             ),
             seasons=[line for _, line in newest_first],
         )
+
+
+class LeaderTotals(TypedDict):
+    """A career's regular seasons in the stats that have an all-time list (leaders.py)."""
+
+    three_pointers: int
+    points: int
+    rebounds: int
+    assists: int
+
+
+def parse_leader_totals(player_id: str, regular: dict[str, Any]) -> LeaderTotals:
+    try:
+        filters = {item["name"]: item.get("value") for item in regular["filters"]}
+        if (filters.get("league"), filters.get("seasontype")) != ("nba", REGULAR_SEASON):
+            raise ValueError("not the regular seasons of the NBA")
+        totals = _Stats(regular).career("totals")
+        made, _ = totals[f"{THREES}Made-{THREES}Attempted"].split("-")
+        return LeaderTotals(
+            three_pointers=int(_number(made)),
+            points=int(_number(totals["points"])),
+            rebounds=int(_number(totals["totalRebounds"])),
+            assists=int(_number(totals["assists"])),
+        )
+    except UNREADABLE as error:
+        raise UnusableAnswer(f"Can't read the totals of player {player_id}: {error!r}") from error
 
 
 def _titles(playoffs: Iterable[tuple[int, str | None]]) -> list[Title]:

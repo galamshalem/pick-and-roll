@@ -22,6 +22,7 @@ from app.refresh import (
     ForecastMaker,
     GameRefresher,
     TeamRefresher,
+    TotalsRefresher,
     stop_all,
 )
 from app.sample import load_sample
@@ -50,6 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 GameRefresher(*source, settings.refresh_seconds),
                 TeamRefresher(*source),
                 DetailsRefresher(*source),
+                TotalsRefresher(*source),
                 ForecastMaker(app.state.session_factory, app.state.clock),
                 BackupMaker(app.state.session_factory, app.state.clock, settings.database_path),
             ]

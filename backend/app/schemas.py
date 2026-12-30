@@ -391,6 +391,12 @@ class Career(BaseModel):
     playoffs: CareerStats
 
 
+class AllTimePlace(BaseModel):
+    stat: Literal["three_pointers", "points", "rebounds", "assists"]
+    rank: Annotated[int, Field(ge=1, le=10)]
+    total: Annotated[int, Field(ge=1)]
+
+
 class PlayerPage(BaseModel):
     id: str
     name: str
@@ -398,6 +404,7 @@ class PlayerPage(BaseModel):
     position: str | None
     team: TeamSummary
     availability: Availability
+    all_time: list[AllTimePlace]
     career: Career | None
     career_updated_at: datetime | None
 

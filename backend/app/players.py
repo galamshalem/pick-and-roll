@@ -8,6 +8,8 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.all_stars import with_all_stars
+from app.all_time import all_time_places
 from app.auth import ClockDep, CurrentUser
 from app.careers import Careers, SavedCareer
 from app.database import Db, without_database
@@ -64,6 +66,7 @@ def _page(db: Session, player_id: str, saved: SavedCareer | None, now: datetime)
         availability=availability(
             db.get(Injury, player.id), report_loaded, next_game_day(db, player.team_id, now)
         ),
-        career=saved.career if saved else None,
+        all_time=all_time_places(db, player.id),
+        career=with_all_stars(player.id, saved.career) if saved else None,
         career_updated_at=saved.fetched_at if saved else None,
     )

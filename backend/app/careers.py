@@ -10,16 +10,19 @@ import threading
 from concurrent.futures import CancelledError, Future
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Any
 
 from pydantic import ValidationError
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.all_time import TRACKED, save_totals
 from app.clock import Clock
 from app.espn import EspnClient
-from app.espn.players import fetch_career
+from app.espn.client import UnusableAnswer
+from app.espn.players import fetch_career, parse_leader_totals
 from app.espn.saving import holds_sample_data
-from app.models import PlayerCareer
+from app.models import PlayerCareer, PlayerTotals
 from app.schemas import Career
 from app.threads import start_thread
 
@@ -32,12 +35,15 @@ MOST_FETCHES = 8  # running and in line
 # Each waiting visitor holds one of the server's 40 threads, and the rest of the app needs them too.
 MOST_VISITORS = 15
 WAIT_SECONDS = 12
+UPDATE_WAIT_SECONDS = 2  # when the saved copy only misses the newest game
 
 
 @dataclass(frozen=True)
 class SavedCareer:
     career: Career
     fetched_at: datetime
+    # Read since for the all-time lists, so a game may be missing in this career.
+    has_newer_totals: bool = False
 
 
 def save_career(db: Session, player_id: str, career: Career, now: datetime) -> None:
@@ -46,14 +52,27 @@ def save_career(db: Session, player_id: str, career: Career, now: datetime) -> N
     db.execute(statement.on_conflict_do_update(index_elements=["player_id"], set_=values))
 
 
+def _save_all_time(db: Session, player_id: str, regular: dict[str, Any], now: datetime) -> None:
+    """From the same answer as the career, so that the page doesn't contradict itself."""
+    if player_id in TRACKED:
+        try:
+            save_totals(db, player_id, parse_leader_totals(player_id, regular), now)
+        except UnusableAnswer as error:  # the career itself was fine
+            logger.warning("Kept the older totals: %s", error)
+
+
 def _saved(db: Session, player_id: str) -> SavedCareer | None:
     row = db.get(PlayerCareer, player_id)
     if row is None:
         return None
     try:
-        return SavedCareer(Career.model_validate(row.career), row.fetched_at)
+        career = Career.model_validate(row.career)
     except ValidationError:  # saved by another version of the app
         return None
+    totals = db.get(PlayerTotals, player_id)
+    return SavedCareer(
+        career, row.fetched_at, totals is not None and row.fetched_at < totals.read_at
+    )
 
 
 class Careers:
@@ -85,17 +104,22 @@ class Careers:
             is_sample = holds_sample_data(db)
         if is_sample or self._is_fresh(saved):
             return saved
-        return self._fetched(player_id) or saved
+        is_young = saved is not None and self._is_young(saved)
+        seconds = UPDATE_WAIT_SECONDS if is_young else WAIT_SECONDS
+        return self._fetched(player_id, seconds) or saved
 
     def _is_fresh(self, saved: SavedCareer | None) -> bool:
-        return saved is not None and self._clock.now() < saved.fetched_at + KEEP
+        return saved is not None and not saved.has_newer_totals and self._is_young(saved)
 
-    def _fetched(self, player_id: str) -> SavedCareer | None:
+    def _is_young(self, saved: SavedCareer) -> bool:
+        return self._clock.now() < saved.fetched_at + KEEP
+
+    def _fetched(self, player_id: str, seconds: float) -> SavedCareer | None:
         if not self._visitors.acquire(blocking=False):
             return None
         try:
             fetch = self._start(player_id)
-            return fetch.result(timeout=WAIT_SECONDS) if fetch else None
+            return fetch.result(timeout=seconds) if fetch else None
         except (TimeoutError, CancelledError):
             return None  # a late answer is still saved, for the next visit
         finally:
@@ -126,12 +150,14 @@ class Careers:
                     saved = _saved(db, player_id)
                 if self._is_fresh(saved):  # another visit fetched it just before
                     return saved
-                career = fetch_career(self._client, player_id)  # no session is open meanwhile
+                # No session is open meanwhile.
+                career, regular = fetch_career(self._client, player_id)
             if self._stopped:
                 return None
             now = self._clock.now()
             with self._session_factory() as db:
                 save_career(db, player_id, career, now)
+                _save_all_time(db, player_id, regular, now)
                 db.commit()
         except Exception as error:  # whatever it was, the page still works without a career
             logger.warning("Fetching the career of player %s failed: %s", player_id, error)

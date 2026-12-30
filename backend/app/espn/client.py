@@ -21,6 +21,10 @@ class EspnError(Exception):
     """ESPN could not be reached, or its answer made no sense."""
 
 
+class UnusableAnswer(EspnError):
+    """ESPN answered, but not with what we need. So it isn't down."""
+
+
 class EspnClient:
     def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
         self._transport = transport
