@@ -858,7 +858,7 @@ components:
         team_id: { type: string, description: The id of a team in listTeams }
     PlayerPage:
       type: object
-      required: [id, name, photo_url, jersey, position, team, availability, career, career_updated_at]
+      required: [id, name, photo_url, jersey, position, team, availability, all_time, career, career_updated_at]
       properties:
         id: { type: string }
         name: { type: string }
@@ -867,6 +867,12 @@ components:
         position: { type: [string, "null"], examples: [G] }
         team: { $ref: "#/components/schemas/TeamSummary" }
         availability: { $ref: "#/components/schemas/Availability" }
+        all_time:
+          type: array
+          description: >-
+            His places in the top ten of all time, the best place first, then in the order of the enum. Usually an empty list. Regular season only, as the NBA counts;
+            ABA games are not in it. Updated once a day
+          items: { $ref: "#/components/schemas/AllTimePlace" }
         career:
           description: Null if our data source did not answer and we have no saved copy. Trying again later may work
           oneOf:
@@ -876,6 +882,13 @@ components:
           type: [string, "null"]
           format: date-time
           description: When the career was fetched; null if career is null
+    AllTimePlace:
+      type: object
+      required: [stat, rank, total]
+      properties:
+        stat: { type: string, enum: [three_pointers, points, rebounds, assists] }
+        rank: { type: integer, minimum: 1, maximum: 10, description: 1 is the all-time leader. Players with the same total share a place }
+        total: { type: integer, minimum: 1, description: "Career total, for example three-pointers made" }
     Career:
       type: object
       required: [age, height_inches, weight_pounds, birthplace, draft, joined, seasons_played, teams, titles, awards, regular_season, playoffs]
@@ -901,7 +914,7 @@ components:
           items: { $ref: "#/components/schemas/Title" }
         awards:
           type: array
-          description: The source's list, the most important first. All-Star selections are not in it
+          description: "The source's list, the most important first. All-Star selections come from a list of our own, as an award called All-Star, also for a game he then missed"
           items: { $ref: "#/components/schemas/Award" }
         regular_season: { $ref: "#/components/schemas/CareerStats" }
         playoffs: { $ref: "#/components/schemas/CareerStats" }

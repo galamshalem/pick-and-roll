@@ -895,3 +895,14 @@ Tried on a copy of the owner's data with ESPN's real answers: the owner's line f
 | Made-up sentences could make the page say that a healthy player was hurt, for example "he scored 24 after the center left the game with a sprained ankle" | The rule was turned around: a sentence must fit one narrow pattern, where it first had to avoid a list of exceptions. The 9 real injuries are still found |
 | So more injuries are missed: Cooper Flagg's arm on 29 December, told over two sentences | Accepted. A wrong name is worse than a missing one |
 | A tab left open overnight stayed on the old day | It asks again every 10 minutes |
+
+**5.2 All-time places, All-Stars, and a calmer bar (2026-12-30).** The owner asked for a title on the page of a player who is in the top ten of all time in three-pointers, points,
+rebounds or assists, with his number and a daily update; for All-Star selections among the awards; and for "Log out" to move from the bar to the account page.
+
+| Question | Answer |
+|---|---|
+| Does ESPN have the all-time lists? | It has one, but it is wrong: LeBron James and Kevin Durant are missing, points from the ABA are mixed in, and there are no three-pointers |
+| What do we use? | The first 50 of each list from Wikipedia, read once (accurate as of 27 December 2026), because the totals of retired players never change. Active players in it get their total from ESPN once a day. The number for Stephen Curry's three-pointers was the same in both, and in a third list |
+| Can somebody outside the first 50 reach the top ten? | Not within a season. The list should be read again each summer, like the list of champions |
+| And All-Star selections? | ESPN has only the MVP of that game. A fixed list by season from Wikipedia, with a new line each February |
+| A trap | Gary Payton II, Tim Hardaway Jr. and Larry Nance Jr. have the names of their fathers, who were All-Stars. Players are matched by ESPN's id, never by name |
