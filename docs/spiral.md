@@ -943,3 +943,13 @@ Tried on a fresh database filled from ESPN, and compared with ESPN's game logs o
 | ESPN writes "coach's decision" for injured players too. De'Anthony Melton had missed 8 games with his knee, and we said 0 | The bench only delays the beginning. After the first game he misses for another reason, only playing ends it |
 | A healthy player outside the squad is not listed at all, like an injured one. If he is hurt today, "out since Nov 27" would be wrong | The page says "Missed 16 games since Nov 27", which is true in both cases |
 | "Missed all games this season" was wrong for a player who first sat on the bench | "Missed 5 games, hasn't played this season" |
+
+**5.4 Pages that stay (2026-12-30).** The owner chose to keep the page and the search result of a player who retires or has no team, marked "Retired" or "Not on a team".
+
+| Question | Answer |
+|---|---|
+| How do we know that he retired? | ESPN says "Free Agent" for Russell Westbrook and Chris Paul, also for players in other leagues (Evan Fournier), and "Inactive" for Dirk Nowitzki and Kobe Bryant. Only "Inactive" is shown as retired |
+| Who has such a page? | Everybody who leaves a roster from now on, everybody who played this season and has no team now, and the players of our all-time and All-Star lists whose id we know, when they are on no roster. Not every player in history |
+| What is on it? | Everything but a team and an availability: nicknames, all-time places, titles and awards, teams, stats |
+| How often is it checked? | When somebody opens the page (with the career, so without another request), and once a week. A player who signs again is on a roster within the hour, and the sign goes away |
+| And between two teams, in a trade? | For up to an hour he can be on no roster, and the page says "Not on a team". Before, there was no page |

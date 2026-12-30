@@ -246,7 +246,7 @@ paths:
     get:
       tags: [teams]
       operationId: listPlayers
-      summary: Every player on a current roster, ordered by name, for the search on the Teams page
+      summary: Every player who has a page, ordered by name, for the search on the Teams page. Also players without a team, and retired ones
       responses:
         "200":
           description: The players. Empty before the first roster import
@@ -848,17 +848,24 @@ components:
         availability: { $ref: "#/components/schemas/Availability" }
     PlayerSummary:
       type: object
-      required: [id, name, photo_url, jersey, position, team_id]
+      required: [id, name, photo_url, jersey, position, roster_status, team_id]
       properties:
         id: { type: string }
         name: { type: string }
         photo_url: { type: string, format: uri, description: As in Player }
         jersey: { type: [string, "null"] }
         position: { type: [string, "null"], examples: [G] }
-        team_id: { type: string, description: The id of a team in listTeams }
+        roster_status: { $ref: "#/components/schemas/RosterStatus" }
+        team_id: { type: [string, "null"], description: The id of a team in listTeams. Null unless roster_status is on_team }
+
+    RosterStatus:
+      type: string
+      enum: [on_team, no_team, retired]
+      description: >-
+        no_team also for a player who now plays in another league. Retired only when our data source no longer lists him as a free agent
     PlayerPage:
       type: object
-      required: [id, name, nicknames, photo_url, jersey, position, team, availability, all_time, career, career_updated_at]
+      required: [id, name, nicknames, photo_url, jersey, position, roster_status, team, availability, all_time, career, career_updated_at]
       properties:
         id: { type: string }
         name: { type: string }
@@ -869,8 +876,17 @@ components:
         photo_url: { type: string, format: uri, description: As in Player, but larger }
         jersey: { type: [string, "null"] }
         position: { type: [string, "null"], examples: [G] }
-        team: { $ref: "#/components/schemas/TeamSummary" }
-        availability: { $ref: "#/components/schemas/Availability" }
+        roster_status: { $ref: "#/components/schemas/RosterStatus" }
+        team:
+          description: Null unless roster_status is on_team. His former teams are in the career
+          oneOf:
+            - $ref: "#/components/schemas/TeamSummary"
+            - type: "null"
+        availability:
+          description: Null unless roster_status is on_team
+          oneOf:
+            - $ref: "#/components/schemas/Availability"
+            - type: "null"
         all_time:
           type: array
           description: >-
