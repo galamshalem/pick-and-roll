@@ -6,6 +6,7 @@
 !app/**/*.py
 !data/bot-report.json
 !data/history/*.csv
+!data/sample/details.json
 !data/sample/forecasts.json
 !data/sample/demo/*.json
 !data/sample/players/*.json

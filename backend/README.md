@@ -170,6 +170,7 @@ The running app keeps everything up to date:
 | The 30 rosters, so that a trade shows soon | every hour, 2 seconds between requests |
 | The league's list of transactions, after the rosters | every hour |
 | Season averages | every 6 hours |
+| How each finished game went | when it is over, then every 30 minutes until ESPN's report is there, and once more after 8 hours. Older games once, one every 10 seconds |
 
 Months are imported one at a time, 2 seconds apart. Restarting doesn't ask for months or team data
 again before they are due. After a failure the app waits 1 minute,
@@ -280,6 +281,7 @@ the database file.
 - `data/sample/forecasts.json`: the bot's forecasts for all 53 games, calculated from the real games on
   their real dates (`scripts/make_sample_forecasts.py`). The sample moves games closer together, so a
   team can look as if it played yesterday when it really had a day off.
+- `data/sample/details.json`: how the 28 finished games went, made by `scripts/make_sample_details.py`. Only our own result, without ESPN's text.
 - `data/sample/teams/`: rosters, season averages and the injury list, without ESPN's comments.
 - `data/sample/players/`: the careers of 9 players, such as LeBron James (1966). The sample shows them and never
   contacts ESPN, so every other player page has `career: null`.
@@ -365,6 +367,12 @@ After this season, its results must be added to `data/history/` before the bot c
   From July to September, when many players are released and signed within a day, a move counts only when the list confirms it.
   From the list we only keep whether it was a trade, with draft picks or with cash, never its text. A signing that the list doesn't have yet can show as a trade until it does.
   What a user closed is saved in `trades_closed`, so it is closed on every device.
+- **The recap** (`GET /api/recap`) shows what was saved from ESPN's summary of each finished game (`app/espn/summaries.py`).
+  The best player is the one with the highest Game Score. If the periods don't add up to the result, there are no details
+  until they do. A comeback or a late winner is left out if a play is missing, because then we can't be sure.
+- **Hurt and left the game** (`app/espn/exits.py`): the plays don't say it. We look in two of ESPN's texts, its report of the
+  game and the injury list, and keep only the player and the body part. When it isn't clear who left, or whether it was this game,
+  nothing is saved, so an injury can be missing. What the injury list said stays in `exit_reports` after the list has changed.
 - **Records before a game** (`app/records.py`) are counted from earlier regular-season games. Where
   our history is incomplete, ESPN's record without the game's own result is used. The NBA Cup final
   doesn't count.

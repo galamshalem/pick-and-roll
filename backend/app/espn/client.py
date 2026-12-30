@@ -74,6 +74,11 @@ class EspnClient:
         """The whole league's injury list."""
         return self._get("injuries", f"{SITE_URL}/injuries", {}, "injuries")
 
+    def summary(self, event_id: str) -> dict[str, Any]:
+        """Everything about one game: periods, box score, plays and the report."""
+        url = f"{SITE_URL}/summary"
+        return self._ask(f"the summary of game {event_id}", url, {"event": event_id})
+
     def transactions(self) -> dict[str, Any]:
         """The newest 100 of the whole league, which is several weeks."""
         url = f"{SITE_URL}/transactions"

@@ -19,9 +19,10 @@ from app.backup import is_due, make_backup
 from app.bot.forecaster import NoForecasts, is_complete_until, make_forecasts
 from app.bot.history import HISTORY_DIR
 from app.clock import Clock, eastern_date
-from app.espn.client import EspnClient
+from app.espn.client import EspnClient, EspnError
 from app.espn.saving import TRANSACTIONS, roster_name
 from app.espn.scoreboard import import_games, import_month, month_name
+from app.espn.summaries import NoDetails, import_details
 from app.espn.teams import (
     AVERAGES,
     INJURIES,
@@ -30,8 +31,8 @@ from app.espn.teams import (
     import_roster,
 )
 from app.espn.transactions import import_transactions
-from app.models import Game, ImportRun
-from app.nba import TEAMS, later_months, season_months
+from app.models import Game, GameDetails, ImportRun
+from app.nba import TEAMS, later_months, season_months, season_of
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +49,13 @@ INJURIES_EVERY_BEFORE_GAME = timedelta(minutes=5)
 AVERAGES_EVERY = timedelta(hours=6)
 ROSTERS_EVERY = timedelta(hours=1)  # so that a trade shows soon
 TRANSACTIONS_EVERY = timedelta(hours=1)
+# A game takes about two and a half hours, and ESPN's report comes 10 minutes to 3 hours later.
+REPORT_SOON = timedelta(hours=6)  # after the tip-off; until then we often look for it
+REPORT_EVERY = timedelta(minutes=30)
+REPORT_EVERY_LATER = timedelta(hours=3)
+DETAILS_AGAIN = timedelta(hours=8)  # once more, for corrections
+DETAILS_DONE = timedelta(hours=27)
+RETRY_DETAILS_MOST = timedelta(days=1)
 RETRY_LATER_MONTH_MOST = timedelta(days=1)  # nobody waits for these
 BACKUP_EVERY = timedelta(days=1)
 RETRY_FIRST = timedelta(minutes=1)
@@ -338,6 +346,109 @@ class TeamRefresher(Refresher):
         order = {INJURIES: 0, AVERAGES: 1, TRANSACTIONS: 3}
         ready = [job for job in self._jobs if is_ready(job)]
         return min(ready, key=lambda job: order.get(job.name, 2), default=None)
+
+
+class DetailsRefresher(Refresher):
+    """How each finished game of this season went, one game at a time and the newest first. A game
+    is read when it is over, then until ESPN has written its report, and once more some hours later.
+    An older game is read once.
+
+    What is due is worked out from the database, so a restart doesn't repeat anything.
+    """
+
+    name = "refresh-details"
+
+    def __init__(
+        self,
+        session_factory: sessionmaker[Session],
+        client: EspnClient,
+        clock: Clock,
+        pause_seconds: float = 10,
+        idle_seconds: float = 30,
+    ) -> None:
+        super().__init__(session_factory, client, clock)
+        self._pause_seconds = pause_seconds
+        self._idle_seconds = idle_seconds
+        # Each game has its own wait after a failure. Once ESPN gives no answer for two different
+        # games in a row it is down, and then all of them wait.
+        self._retries: dict[str, _Retry] = {}
+        self._all = _Retry(RETRY_MOST)
+        self._no_answer: set[str] = set()  # since the last answer
+
+    def refresh(self) -> float:
+        now = self._clock.now()
+        if self._stop.is_set() or not self._all.may_run(now):
+            return self._idle_seconds
+        try:
+            found = self._next_game(now)
+        except Exception:
+            logger.exception("Could not look for games to read")
+            return self._idle_seconds
+        if found is None:
+            return self._idle_seconds
+        game_id, espn_id = found
+        try:
+            with self._session_factory() as db:
+                import_details(db, self._client, game_id, espn_id, now)
+        except Exception as error:  # the refresh must survive anything
+            logger.warning("Reading the details of game %s failed: %s", game_id, error)
+            self._retries.setdefault(game_id, _Retry(RETRY_DETAILS_MOST)).failed(now)
+            if isinstance(error, EspnError) and not isinstance(error, NoDetails):
+                self._no_answer.add(game_id)
+                if len(self._no_answer) > 1:
+                    self._all.failed(now)
+                return self._pause_seconds
+        else:
+            self._retries.pop(game_id, None)
+        self._no_answer.clear()
+        self._all.succeeded()
+        return self._pause_seconds
+
+    def _next_game(self, now: datetime) -> tuple[str, str] | None:
+        query = (
+            select(
+                Game.id,
+                Game.espn_id,
+                Game.tipoff_at,
+                GameDetails.read_at,
+                GameDetails.has_report,
+                (GameDetails.home_score == Game.home_score)
+                & (GameDetails.away_score == Game.away_score),
+            )
+            .outerjoin(GameDetails, GameDetails.game_id == Game.id)
+            .where(Game.status == "final", Game.season == season_of(eastern_date(now)))
+            .order_by(Game.tipoff_at.desc(), Game.id)
+        )
+        with self._session_factory() as db:
+            games = db.execute(query).all()
+        due = [
+            (now - tipoff_at > DETAILS_DONE, read_at is not None, game_id, espn_id)
+            for game_id, espn_id, tipoff_at, read_at, has_report, fits in games
+            if self._is_due(now, tipoff_at, read_at, has_report, fits)
+            and (game_id not in self._retries or self._retries[game_id].may_run(now))
+        ]
+        # Last night's games before the older ones, and those we know nothing of before the others.
+        first = min(due, key=lambda game: game[:2], default=None)
+        return first and first[2:]
+
+    @staticmethod
+    def _is_due(
+        now: datetime,
+        tipoff_at: datetime,
+        read_at: datetime | None,
+        has_report: bool | None,
+        fits: bool | None,
+    ) -> bool:
+        # A time in the future means the computer's clock was wrong. A score that doesn't fit was
+        # corrected since.
+        if read_at is None or read_at > now or not fits:
+            return True
+        if has_report:
+            return read_at < tipoff_at + DETAILS_AGAIN <= now
+        if read_at >= tipoff_at + DETAILS_DONE:
+            return False
+        every = REPORT_EVERY if read_at < tipoff_at + REPORT_SOON else REPORT_EVERY_LATER
+        return now >= read_at + every
 
 
 class ForecastMaker(Background):

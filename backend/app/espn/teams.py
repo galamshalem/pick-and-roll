@@ -6,6 +6,7 @@ available, and leaving out a line of averages as someone who hasn't played.
 """
 
 import re
+from contextlib import suppress
 from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from typing import Any
@@ -16,8 +17,9 @@ from sqlalchemy.orm import Session
 from app.clock import eastern_date
 from app.database import lock_for_writing
 from app.espn.client import EspnClient, EspnError
+from app.espn.exits import Exit, exit_in_comment
 from app.espn.saving import mark_done, roster_name, run_import
-from app.models import Game, Injury, RosterPlayer, SeasonAverages
+from app.models import ExitReport, Game, Injury, RosterPlayer, SeasonAverages
 from app.moves import Player, record_moves, settle
 from app.nba import season_of
 
@@ -271,6 +273,35 @@ def _age_key(injury: InjuryData) -> float:
     return injury.updated_at.timestamp() if injury.updated_at else 0
 
 
+def parse_exits(payload: dict[str, Any]) -> list[Exit]:
+    """Who the list says had to leave a game. Nothing depends on a single one, so a broken entry is
+    only left out."""
+    found = []
+    for entry in (entry for team in payload["injuries"] for entry in team["injuries"]):
+        with suppress(*UNREADABLE):
+            details = entry.get("details") or {}
+            comment, kind = entry.get("shortComment") or "", details.get("type") or ""
+            has_left, weekday = exit_in_comment(str(comment), str(kind))
+            reported_at = _moment(entry.get("date"))
+            if has_left and reported_at is not None:
+                part = _reason(details)
+                found.append(
+                    Exit(
+                        player_id=_linked_player_id(entry["athlete"]),
+                        reported_at=reported_at,
+                        weekday=weekday,
+                        body_part=part and part.lower(),
+                    )
+                )
+    return found
+
+
+def save_exits(db: Session, exits: list[Exit]) -> None:
+    """Only adds. The list forgets them, and we don't."""
+    for found in exits:
+        db.merge(ExitReport(**asdict(found)))
+
+
 def save_injuries(db: Session, injuries: list[InjuryData], now: datetime) -> int:
     db.execute(delete(Injury))
     db.execute(insert(Injury), [asdict(injury) for injury in injuries])
@@ -279,8 +310,9 @@ def save_injuries(db: Session, injuries: list[InjuryData], now: datetime) -> int
 
 
 def import_injuries(db: Session, client: EspnClient, now: datetime) -> int:
-    return run_import(
-        db,
-        client.injuries,
-        lambda payload: save_injuries(db, parse_injuries(payload), now),
-    )
+    def save(payload: dict[str, Any]) -> int:
+        saved = save_injuries(db, parse_injuries(payload), now)
+        save_exits(db, parse_exits(payload))
+        return saved
+
+    return run_import(db, client.injuries, save)

@@ -22,6 +22,7 @@ IMPLEMENTED = {
     ("get", "/teams"),
     ("get", "/teams/{team_id}"),
     ("get", "/teams/{team_id}/games"),
+    ("get", "/recap"),
     ("get", "/trades/news"),
     ("post", "/trades/news/close"),
     ("get", "/players"),

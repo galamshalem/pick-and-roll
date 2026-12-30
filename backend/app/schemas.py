@@ -219,6 +219,60 @@ class PlayerSummary(BaseModel):
         return images.photo_url(self.id)
 
 
+class GamePlayer(BaseModel):
+    id: str
+    name: str
+    has_page: bool
+
+    @computed_field
+    @property
+    def photo_url(self) -> str:
+        return images.photo_url(self.id)
+
+
+class Period(BaseModel):
+    home: int
+    away: int
+
+
+class BestPlayer(BaseModel):
+    player: GamePlayer
+    points: int
+    rebounds: int
+    assists: int
+
+
+class GameEvent(BaseModel):
+    kind: Literal["overtime", "comeback", "late_winner", "injury", "ejection", "flagrant_foul"]
+    side: Side | None
+    player: GamePlayer | None
+    period: int | None
+    clock: str | None
+    body_part: str | None
+    points: int | None
+    overtimes: int | None
+
+
+class GameDetailsRead(BaseModel):
+    periods: list[Period]
+    home_best: BestPlayer
+    away_best: BestPlayer
+    events: list[GameEvent]
+
+
+class GameRecap(BaseModel):
+    game: GameRead
+    details: GameDetailsRead | None
+
+
+class Recap(BaseModel):
+    date: date
+    previous_date: date | None
+    next_date: date | None
+    has_schedule: bool
+    games: list[GameRecap]
+
+
 class TradeMove(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

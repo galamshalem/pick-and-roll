@@ -167,6 +167,40 @@ class LeaguePicture(Base):
     picture: Mapped[bytes] = mapped_column(LargeBinary)  # WebP
 
 
+class GameDetails(Base):
+    """How a finished game went, worked out from ESPN's summary (espn/summaries.py). Players are
+    kept with their names, because they can leave the league."""
+
+    __tablename__ = "game_details"
+
+    game_id: Mapped[str] = mapped_column(
+        ForeignKey("games.id", ondelete="CASCADE"), primary_key=True
+    )
+    read_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    has_report: Mapped[bool]  # whether ESPN had written about the game by then
+    # What the periods add up to. If the game's score was corrected since, read it again.
+    home_score: Mapped[int]
+    away_score: Mapped[int]
+    periods: Mapped[list[dict[str, int]]] = mapped_column(JSON)
+    home_best: Mapped[dict[str, Any]] = mapped_column(JSON)
+    away_best: Mapped[dict[str, Any]] = mapped_column(JSON)
+    events: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
+    players: Mapped[dict[str, dict[str, str]]] = mapped_column(JSON)  # all who played, by id
+
+
+class ExitReport(Base):
+    """The injury list said that a player had to leave a game. That line is soon replaced by the
+    next news, so it is kept here. recap.py finds the game it was about."""
+
+    __tablename__ = "exit_reports"
+
+    # Not a foreign key: players leave rosters.
+    player_id: Mapped[str] = mapped_column(primary_key=True)
+    reported_at: Mapped[datetime] = mapped_column(UtcDateTime, primary_key=True, index=True)
+    weekday: Mapped[int | None]  # of the game, 0 for Monday, if it was named
+    body_part: Mapped[str | None]
+
+
 class Meta(Base):
     """Facts about the database itself, such as whether it holds sample data."""
 

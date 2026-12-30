@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app import auth, games, leagues, players, stats, teams, trades
+from app import auth, games, leagues, players, recap, stats, teams, trades
 from app.bot import routes as bot
 from app.careers import Careers
 from app.clock import Clock, SystemClock
@@ -16,7 +16,14 @@ from app.errors import add_error_handlers
 from app.espn import EspnClient
 from app.espn.saving import holds_sample_data
 from app.limits import Attempts, OpenRequests, WaitingLine
-from app.refresh import BackupMaker, ForecastMaker, GameRefresher, TeamRefresher, stop_all
+from app.refresh import (
+    BackupMaker,
+    DetailsRefresher,
+    ForecastMaker,
+    GameRefresher,
+    TeamRefresher,
+    stop_all,
+)
 from app.sample import load_sample
 from app.schemas import Health
 
@@ -42,6 +49,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             refreshers = [
                 GameRefresher(*source, settings.refresh_seconds),
                 TeamRefresher(*source),
+                DetailsRefresher(*source),
                 ForecastMaker(app.state.session_factory, app.state.clock),
                 BackupMaker(app.state.session_factory, app.state.clock, settings.database_path),
             ]
@@ -90,6 +98,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
 
     api.include_router(auth.router)
     api.include_router(games.router)
+    api.include_router(recap.router)
     api.include_router(stats.router)
     api.include_router(teams.router)
     api.include_router(players.router)

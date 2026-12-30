@@ -48,7 +48,7 @@ def picks_of(db: Session, user: User) -> list[Pick]:
     return list(db.scalars(query))
 
 
-def _has_schedule(db: Session, day: date, today: date) -> bool:
+def has_schedule(db: Session, day: date, today: date) -> bool:
     """Whether a day without games really has none, or we just don't know."""
     before = select(Game.id).where(Game.date <= day).limit(1)
     after = select(Game.id).where(Game.date >= day).limit(1)
@@ -146,7 +146,7 @@ def list_games(
     games = list(db.scalars(select(Game).where(Game.date == day).order_by(Game.tipoff_at, Game.id)))
     return GameDay(
         date=day,
-        has_schedule=bool(games) or _has_schedule(db, day, today),
+        has_schedule=bool(games) or has_schedule(db, day, today),
         games=present(db, games, picks_of(db, user), now),
     )
 

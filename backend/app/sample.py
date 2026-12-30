@@ -22,6 +22,9 @@ none, because the sample never contacts ESPN.
 data/sample/forecasts.json holds the bot's forecasts for all the sample games. They were calculated
 from the real games on their real dates (scripts/make_sample_forecasts.py), so a team can look as if
 it played yesterday in the sample when it really had a day off.
+
+data/sample/details.json holds how the finished sample games went: our own short results, worked out
+from ESPN's summaries by scripts/make_sample_details.py.
 """
 
 import argparse
@@ -63,7 +66,7 @@ from app.espn.teams import (
     save_injuries,
     save_roster,
 )
-from app.models import Forecast, Game, Meta
+from app.models import Forecast, Game, GameDetails, Meta
 from app.reveal import is_revealed
 
 logger = logging.getLogger(__name__)
@@ -72,6 +75,7 @@ DEMO_DIR = DATA_DIR / "sample" / "demo"
 TEAMS_DIR = DATA_DIR / "sample" / "teams"
 PLAYERS_DIR = DATA_DIR / "sample" / "players"
 FORECASTS_PATH = DATA_DIR / "sample" / "forecasts.json"
+DETAILS_PATH = DATA_DIR / "sample" / "details.json"
 DAY_ZERO = date(2026, 12, 25)  # the real date of the games in day+0.json
 
 
@@ -133,6 +137,22 @@ def _load_forecasts(db: Session) -> None:
             db.add(Forecast(game_id=game_id, created_at=tipoff_at - timedelta(hours=1), **forecast))
 
 
+def _load_details(db: Session, now: datetime) -> None:
+    for game_id, details in json.loads(DETAILS_PATH.read_text()).items():
+        periods = details["periods"]
+        db.merge(
+            GameDetails(
+                game_id=game_id,
+                read_at=now,
+                has_report=True,
+                home_score=sum(period["home"] for period in periods),
+                away_score=sum(period["away"] for period in periods),
+                players={},  # only for matching the injury list, which the sample doesn't read
+                **details,
+            )
+        )
+
+
 def load_sample(db: Session, clock: Clock) -> int:
     if not holds_sample_data(db):
         if db.scalar(select(Game.id).limit(1)):
@@ -144,6 +164,7 @@ def load_sample(db: Session, clock: Clock) -> int:
         game.revealed = False
         game.revealed = is_revealed(game, clock.now())
     _load_forecasts(db)
+    _load_details(db, clock.now())
     _load_teams(db, clock.now())
     _load_careers(db, clock.now())
     db.commit()

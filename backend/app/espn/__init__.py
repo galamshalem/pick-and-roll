@@ -4,6 +4,8 @@
 - scoreboard.py: games
 - teams.py: rosters, season averages and injuries
 - transactions.py: what the league's list says about trades
+- summaries.py: how a finished game went
+- exits.py: who was hurt and left a game
 - players.py: the career of one player
 - saving.py: how an import is saved
 - __main__.py: the command, `python -m app.espn`
