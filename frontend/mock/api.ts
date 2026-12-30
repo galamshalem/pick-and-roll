@@ -8,10 +8,13 @@ import type {
   Pick,
   PickRecord,
   PicksPage,
+  Player,
   PlayerPage,
+  PlayerSummary,
   Points,
   Recap,
   Registration,
+  RosterStatus,
   Side,
   StandingRow,
   Stats,
@@ -26,7 +29,7 @@ import { allTimeOf, careerOf, nicknamesOf } from './careers.ts';
 import { MOST_LEAGUES, MOST_PEOPLE } from '../src/lib/leagueLimits.ts';
 import { DEMO_LEAGUES, friendPick, FRIENDS, FULL_CODE, inviteCode } from './leagues.ts';
 import { recapOf } from './recaps.ts';
-import { rosterOf } from './rosters.ts';
+import { FREE_PLAYERS, rosterOf } from './rosters.ts';
 import { tradesOf } from './trades.ts';
 
 export interface MockRequest {
@@ -728,11 +731,17 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     }
 
     if (route === 'GET /players') {
-      const players = Object.keys(TEAMS).flatMap((key) =>
-        rosterOf(key, now()).players.map(({ id, name, photo_url, jersey, position }) => {
-          return { id, name, photo_url, jersey, position, team_id: TEAMS[key]![0] };
-        }),
-      );
+      const summary = (
+        { id, name, photo_url, jersey, position }: Player,
+        roster_status: RosterStatus,
+        team_id: string | null,
+      ): PlayerSummary => ({ id, name, photo_url, jersey, position, roster_status, team_id });
+      const players = [
+        ...Object.keys(TEAMS).flatMap((key) =>
+          rosterOf(key, now()).players.map((one) => summary(one, 'on_team', TEAMS[key]![0])),
+        ),
+        ...FREE_PLAYERS.map(({ player, roster_status }) => summary(player, roster_status, null)),
+      ];
       players.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
       return { status: 200, body: players };
     }
@@ -741,17 +750,24 @@ export function createMockApi(now: () => number = Date.now): MockApi {
     if (playerId !== undefined && method === 'GET') {
       const id = decodeURIComponent(playerId);
       const abbreviation = id.split('-')[0]!;
+      const free = FREE_PLAYERS.find(({ player }) => player.id === id);
       const player =
         abbreviation in TEAMS
           ? rosterOf(abbreviation, now()).players.find((one) => one.id === id)
-          : undefined;
+          : free?.player;
       if (!player) return failure(404, 'not_found', 'That player does not exist.');
-      const { averages, ...rest } = player;
-      const career = careerOf({ ...player, averages }, abbreviation, teamSummary);
+      const { name, photo_url, jersey, position, availability } = player;
+      const career = careerOf(player, free ? null : abbreviation, teamSummary);
       const career_updated_at = career && new Date(now() - 2 * HOUR).toISOString();
       const body: PlayerPage = {
-        ...rest,
-        team: teamSummary(abbreviation),
+        id,
+        name,
+        photo_url,
+        jersey,
+        position,
+        roster_status: free?.roster_status ?? 'on_team',
+        team: free ? null : teamSummary(abbreviation),
+        availability: free ? null : availability,
         nicknames: nicknamesOf(id),
         all_time: allTimeOf(id),
         career,

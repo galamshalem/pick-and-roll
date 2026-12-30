@@ -5,8 +5,8 @@ import { STATS } from '../lib/roster';
 import { StatValue } from './StatValue';
 
 const KINDS = [
-  { value: 'regular_season', label: 'Regular season', empty: 'No regular-season games yet.' },
-  { value: 'playoffs', label: 'Playoffs', empty: 'No playoff games yet.' },
+  { value: 'regular_season', label: 'Regular season', empty: 'No regular-season games.' },
+  { value: 'playoffs', label: 'Playoffs', empty: 'No playoff games.' },
 ] as const;
 
 const BOTH = [

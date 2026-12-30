@@ -68,6 +68,7 @@ const ALL_TIME: Record<string, AllTimePlace[]> = {
   // These two share a place.
   'GS-2': [{ stat: 'three_pointers', rank: 2, total: 3480 }],
   'GS-4': [{ stat: 'three_pointers', rank: 2, total: 3480 }],
+  'FREE-1': [{ stat: 'rebounds', rank: 1, total: 17012 }],
   // His career can't be fetched, but this is known.
   'GS-10': [{ stat: 'three_pointers', rank: 1, total: 4339 }],
 };
@@ -76,6 +77,7 @@ const ALL_TIME: Record<string, AllTimePlace[]> = {
 const NICKNAMES: Record<string, string[]> = {
   'GS-1': ['The Conductor', 'Showtime Vale'],
   'GS-4': ['Turbo'],
+  'FREE-1': ['The Lighthouse'],
 };
 
 export const nicknamesOf = (id: string): string[] => NICKNAMES[id] ?? [];
@@ -83,13 +85,19 @@ export const nicknamesOf = (id: string): string[] => NICKNAMES[id] ?? [];
 export const allTimeOf = (id: string): AllTimePlace[] => ALL_TIME[id] ?? [];
 
 /** Null for Pavel Zima, whose career can't be fetched. */
-export function careerOf(player: Player, team: string, findTeam: FindTeam): Career | null {
+export function careerOf(
+  player: Player,
+  /** Null for somebody without one. His averages are then only what his past is made of. */
+  team: string | null,
+  findTeam: FindTeam,
+): Career | null {
   const { id, averages } = player;
-  const now: SeasonLine[] = averages ? [{ season: seasonName(THIS_YEAR), team, averages }] : [];
+  const now: SeasonLine[] =
+    averages && team ? [{ season: seasonName(THIS_YEAR), team, averages }] : [];
   const build = (past: Line[], playoffs: Line[] = []) => ({
     joined: past.at(-1)?.[0] ?? (averages ? THIS_YEAR : null),
     seasons_played: new Set(past.map(([year]) => year)).size + now.length,
-    teams: teamsOf(averages ? [[THIS_YEAR, team], ...past] : past, team, findTeam),
+    teams: teamsOf(averages && team ? [[THIS_YEAR, team], ...past] : past, team, findTeam),
     regular_season: statsOf([...now, ...linesOf(past, averages)]),
     playoffs: statsOf(linesOf(playoffs, averages)),
   });
@@ -159,9 +167,49 @@ export function careerOf(player: Player, team: string, findTeam: FindTeam): Care
         titles: [],
         awards: [],
       };
+    case 'FREE-1': // Retired.
+      return {
+        ...build(
+          Array.from({ length: 19 }, (_, index): Line => {
+            const year = 2019 - index;
+            return [year, year > 2016 ? 'SA' : year > 2007 ? 'CHI' : 'SEA', 78, 14 + (index % 9)];
+          }),
+          [[2018, 'SA', 24, 17.2]],
+        ),
+        age: 47,
+        height_inches: 83,
+        weight_pounds: 265,
+        birthplace: 'Split, Croatia',
+        draft: { year: 2001, round: 1, pick: 5, team: 'SEA' },
+        titles: [{ season: '2018-19', team: 'San Antonio Spurs' }],
+        awards: [
+          {
+            name: 'All-Star',
+            seasons: Array.from({ length: 11 }, (_, index) => seasonName(2016 - index)),
+            college: false,
+          },
+          { name: 'Defensive Player of the Year', seasons: ['2011-12'], college: false },
+        ],
+      };
+    case 'FREE-3': // Without a team since last season.
+      return {
+        ...build([
+          [2025, 'CHA', 41, 6.2],
+          [2024, 'CHA', 66, 8.9],
+        ]),
+        age: 29,
+        height_inches: 80,
+        weight_pounds: 215,
+        birthplace: 'Turin, Italy',
+        draft: null,
+        titles: [],
+        awards: [],
+      };
     case 'GS-10':
+    case 'FREE-2':
       return null;
   }
+  if (team === null) return null;
 
   // Everybody else: up to six seasons with one team. Without averages, a rookie without games.
   const n = [...id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
@@ -261,7 +309,7 @@ function statsOf(seasons: SeasonLine[]): CareerStats {
 /** Newest first. A team he came back to is listed once, with a period for each stay. */
 function teamsOf(
   lines: [year: number, team: string, ...unknown[]][],
-  current: string,
+  current: string | null,
   findTeam: FindTeam,
 ): Career['teams'] {
   const stays: { team: string; from: number; to: number | null }[] = [];

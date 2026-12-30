@@ -20,7 +20,7 @@ export function CareerTeams({ player, teams }: { player: PlayerPage; teams: Care
     <section className="board" aria-labelledby="career-teams">
       <h2 id="career-teams">Teams</h2>
       {teams.length === 0 ? (
-        <p className="quiet">No NBA games for a team yet.</p>
+        <p className="quiet">No NBA games for a team.</p>
       ) : (
         <ul className="career-teams">
           {teams.map((team, index) => {

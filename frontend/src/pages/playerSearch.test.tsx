@@ -125,6 +125,28 @@ it('shows a player whose team is not in the list', async () => {
   expect((await findResults()).getByRole('link')).toHaveAccessibleName(/^Al Moved #3 \w$/);
 });
 
+it('finds players without a team, with a sign in its place', async () => {
+  const { user } = openApp('/teams?player=brask');
+  expect((await findResults()).getByRole('link')).toHaveAccessibleName('Anton Brask C Retired');
+  await user.clear(await playerBox());
+  await user.type(await playerBox(), 'castelbianco');
+  expect((await findResults()).getByRole('link')).toHaveAccessibleName(
+    'Massimiliano Castelbianco-Montefeltro #30 F Not on a team',
+  );
+});
+
+it('never shows the sign for a team that is missing, or with a server that knows no sign', async () => {
+  const { roster_status, ...old } = { ...everybody()[0]!, name: 'Al Moved', team_id: '999' };
+  expect(roster_status).toBe('on_team');
+  answerWith([
+    { ...old, id: '1', roster_status },
+    { ...old, id: '2' },
+  ]);
+  openApp('/teams?player=moved');
+  expect((await findResults()).getAllByRole('link')).toHaveLength(2);
+  expect(document.body).not.toHaveTextContent(/Not on a team|Retired/);
+});
+
 it('says so while the players load', async () => {
   let answer: (response: { status: number; body: unknown }) => void = () => {};
   const body = everybody();

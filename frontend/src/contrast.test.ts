@@ -39,6 +39,7 @@ it.each([
   ["ink on the bot's orange", token('ink'), token('bot')],
   ['ink on the sample sign', token('ink'), token('sign')],
   ['ink on Questionable', token('ink'), token('maybe')],
+  ['ink on Retired', token('ink'), token('line')],
   ['ink on gold', token('ink'), token('gold')],
   ['gold on the deep green', token('gold'), token('court-deep')],
   ['white on a problem', WHITE, token('bad')],

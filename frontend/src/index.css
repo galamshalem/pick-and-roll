@@ -3558,6 +3558,16 @@ fieldset:disabled .team-choice {
   font-weight: 400;
 }
 
+/* Not a label of availability: round, pale and without a warning color. */
+.roster-sign {
+  padding: 0.15rem 0.8rem;
+  border-radius: 99px;
+  background: var(--line);
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 /* Plates of honour, as under a retired jersey. The leader of all time gets solid gold. */
 .all-time {
   grid-column: 1 / -1;

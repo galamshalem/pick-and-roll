@@ -240,7 +240,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every player on a current roster, ordered by name, for the search on the Teams page */
+        /** Every player who has a page, ordered by name, for the search on the Teams page. Also players without a team, and retired ones */
         get: operations["listPlayers"];
         put?: never;
         post?: never;
@@ -259,7 +259,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** One player on a current roster, with his career, teams, titles and awards */
+        /** One player with his career, teams, titles and awards, also without a team or retired */
         get: operations["getPlayer"];
         put?: never;
         post?: never;
@@ -652,9 +652,15 @@ export interface components {
             jersey: string | null;
             /** @example G */
             position: string | null;
-            /** @description The id of a team in listTeams */
-            team_id: string;
+            roster_status: components["schemas"]["RosterStatus"];
+            /** @description The id of a team in listTeams. Null unless roster_status is on_team */
+            team_id: string | null;
         };
+        /**
+         * @description no_team also for a player who now plays in another league. Retired only when our data source no longer lists him as a free agent
+         * @enum {string}
+         */
+        RosterStatus: "on_team" | "no_team" | "retired";
         PlayerPage: {
             id: string;
             name: string;
@@ -668,8 +674,11 @@ export interface components {
             jersey: string | null;
             /** @example G */
             position: string | null;
-            team: components["schemas"]["TeamSummary"];
-            availability: components["schemas"]["Availability"];
+            roster_status: components["schemas"]["RosterStatus"];
+            /** @description Null unless roster_status is on_team. His former teams are in the career */
+            team: components["schemas"]["TeamSummary"] | null;
+            /** @description Null unless roster_status is on_team */
+            availability: components["schemas"]["Availability"] | null;
             /** @description His places in the top ten of all time, the best place first, then in the order of the enum. Usually an empty list. Regular season only, as the NBA counts; ABA games are not in it. Updated once a day */
             all_time: components["schemas"]["AllTimePlace"][];
             /** @description Null if our data source did not answer and we have no saved copy. Trying again later may work */
@@ -899,7 +908,7 @@ export interface components {
              * @description As in Player
              */
             photo_url: string;
-            /** @description Whether getPlayer knows him. False when he is on no roster now */
+            /** @description Whether getPlayer knows him */
             has_page: boolean;
         };
         /** @description Fields that don't belong to the kind are null */

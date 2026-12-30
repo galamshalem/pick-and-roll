@@ -1,4 +1,4 @@
-import type { Absence, Availability, Player, PlayerAverages } from '../api/types';
+import type { Absence, Availability, Player, PlayerAverages, RosterStatus } from '../api/types';
 import { formatGameDate } from './dates';
 
 export type Stat = keyof PlayerAverages;
@@ -48,6 +48,12 @@ export const STATUS_LABEL: Record<Availability['status'], string> = {
   questionable: 'Questionable',
   out: 'Out',
   unknown: 'Unknown',
+};
+
+/** The only place with these words. Nothing for a player with a team. */
+export const ROSTER_SIGN: Partial<Record<RosterStatus, string>> = {
+  no_team: 'Not on a team',
+  retired: 'Retired',
 };
 
 /** Missing percentages come after every number, and players without stats after those. */

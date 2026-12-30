@@ -37,7 +37,7 @@ export function TeamsPage() {
   const query = playerQuery === '' ? (params.get('q') ?? '') : '';
   const found = teams && findTeams<TeamStanding | TeamSummary>(teams, query);
 
-  // About 500 players, so only for somebody who starts to look for one.
+  // More than 500 players, so only for somebody who starts to look for one.
   const [wantsPlayers, setWantsPlayers] = useState(playerQuery !== '');
   const {
     data: players,

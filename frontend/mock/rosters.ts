@@ -1,5 +1,12 @@
 // Made-up players: real people must not get invented injuries.
-import type { Absence, Availability, Player, PlayerAverages, TeamPage } from '../src/api/types';
+import type {
+  Absence,
+  RosterStatus,
+  Availability,
+  Player,
+  PlayerAverages,
+  TeamPage,
+} from '../src/api/types';
 
 type Roster = Pick<TeamPage, 'players' | 'stats_updated_at' | 'injuries_updated_at'>;
 
@@ -180,4 +187,35 @@ function varied(now: number): Player[] {
     player('10', 'Pavel Zima', '31', 'F', null, listed(now, 'out', 'Illness', 3, [30, 65, null])),
     player('11', 'Desmond Bright', '18', 'G', null),
   ];
+}
+
+/** Players without a team. They have a page and are found in the search. */
+export const FREE_PLAYERS: { player: Player; roster_status: RosterStatus }[] = [
+  {
+    roster_status: 'retired',
+    player: free('1', 'Anton Brask', null, 'C', averages(17.4, 12)),
+  },
+  { roster_status: 'no_team', player: free('2', 'Milo Ferrand', null, null, null) },
+  {
+    roster_status: 'no_team',
+    player: free('3', 'Massimiliano Castelbianco-Montefeltro', '30', 'F', averages(8.1, 8)),
+  },
+];
+
+function free(
+  id: string,
+  name: string,
+  jersey: string | null,
+  position: string | null,
+  stats: PlayerAverages | null,
+): Player {
+  return {
+    id: `FREE-${id}`,
+    name,
+    photo_url: portrait(Number(id) + 20),
+    jersey,
+    position,
+    averages: stats,
+    availability: AVAILABLE,
+  };
 }

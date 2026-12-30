@@ -265,7 +265,7 @@ paths:
     get:
       tags: [teams]
       operationId: getPlayer
-      summary: One player on a current roster, with his career, teams, titles and awards
+      summary: One player with his career, teams, titles and awards, also without a team or retired
       responses:
         "200":
           description: The player. The first visit may take a few seconds, because his career is fetched then
@@ -1159,7 +1159,7 @@ components:
         id: { type: string }
         name: { type: string }
         photo_url: { type: string, format: uri, description: As in Player }
-        has_page: { type: boolean, description: Whether getPlayer knows him. False when he is on no roster now }
+        has_page: { type: boolean, description: Whether getPlayer knows him }
     GameEvent:
       type: object
       required: [kind, side, player, period, clock, body_part, points, overtimes]

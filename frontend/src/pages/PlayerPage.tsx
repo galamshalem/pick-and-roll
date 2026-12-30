@@ -2,7 +2,7 @@ import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { getPlayer } from '../api/client';
 import { ApiError, describeError } from '../api/errors';
-import type { Career, PlayerPage as PlayerPageData } from '../api/types';
+import type { Career, PlayerPage as PlayerPageData, TeamSummary } from '../api/types';
 import { AllTimePlaces } from '../components/AllTimePlaces';
 import { AvailabilityLabel } from '../components/AvailabilityLabel';
 import { CareerStats } from '../components/CareerStats';
@@ -10,6 +10,7 @@ import { ErrorNotice } from '../components/ErrorNotice';
 import { Loading } from '../components/Loading';
 import { CareerTeams } from '../components/CareerTeams';
 import { Nicknames } from '../components/Nicknames';
+import { RosterSign } from '../components/RosterSign';
 import { PlayerPhoto } from '../components/RoundImage';
 import { WayBack } from '../components/WayBack';
 import { formatDraft, formatHeight, formatWeight, joinSeasons, times } from '../lib/career';
@@ -47,15 +48,20 @@ export function PlayerPage() {
   const first = fromTeam
     ? { ...fromTeam, state: { fromGame, fromPlayer } }
     : (fromList ??
-      (player && {
-        path: `${teamPath(player.team.id)}#${playerAnchor(player.id)}`,
-        label: player.team.name,
-      }));
+      (player &&
+        (player.team
+          ? {
+              path: `${teamPath(player.team.id)}#${playerAnchor(player.id)}`,
+              label: player.team.name,
+            }
+          : { path: '/teams', label: 'all teams' })));
+
+  const position = player && [player.jersey !== null && `#${player.jersey}`, player.position];
 
   return (
     <>
       <title>{`${player?.name ?? 'Player'} | Pick & Roll`}</title>
-      {/* Opened directly, the way back is the player's team, which the answer names. */}
+      {/* Opened directly, the way back is the player's team, if any, which the answer names. */}
       {(first || error !== null) && (
         <div className="hero hero-team">
           <WayBack first={first} firstOnly />
@@ -68,16 +74,18 @@ export function PlayerPage() {
               <AllTimePlaces places={player.all_time} />
               <PlayerPhoto player={player} lazy={false} />
               <div className="player-now">
-                <p>
-                  {[player.jersey !== null && `#${player.jersey}`, player.position]
-                    .filter(Boolean)
-                    .join(' ')}
-                </p>
-                <TeamLink player={player} />
+                {position?.some(Boolean) && <p>{position.filter(Boolean).join(' ')}</p>}
+                {player.team ? (
+                  <TeamLink player={player} team={player.team} />
+                ) : (
+                  <RosterSign status={player.roster_status} />
+                )}
               </div>
-              <p className="player-status">
-                <AvailabilityLabel availability={player.availability} />
-              </p>
+              {player.availability && (
+                <p className="player-status">
+                  <AvailabilityLabel availability={player.availability} />
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -89,7 +97,7 @@ export function PlayerPage() {
       {!player && isUnknownPlayer && (
         <div className="notice">
           <h1>We don't know that player</h1>
-          <p>Nobody on a current NBA roster has this address.</p>
+          <p>No player has a page at this address.</p>
         </div>
       )}
       {!player && error !== null && !isUnknownPlayer && (
@@ -108,11 +116,11 @@ export function PlayerPage() {
   );
 }
 
-function TeamLink({ player }: { player: PlayerPageData }) {
+function TeamLink({ player, team }: { player: PlayerPageData; team: TeamSummary }) {
   const link = useLinkFromPlayer(player);
   return (
-    <Link className="quiet-link" {...link('team-today', player.team.id)}>
-      {player.team.name}
+    <Link className="quiet-link" {...link('team-today', team.id)}>
+      {team.name}
     </Link>
   );
 }
@@ -166,7 +174,7 @@ function CareerPart({ player, refresh }: { player: PlayerPageData; refresh: () =
 function Facts({ career }: { career: Career }) {
   const { joined, seasons_played, draft, age, height_inches, weight_pounds, birthplace } = career;
   const facts: [string, ReactNode][] = [
-    ['Joined the NBA', joined ?? 'No NBA game yet'],
+    ['Joined the NBA', joined ?? 'No NBA game'],
     ['Seasons played', seasons_played],
     ['Draft', draft ? formatDraft(draft) : 'None listed'],
     ['Age', age ?? 'Not known'],
@@ -207,9 +215,7 @@ function Honours({ career: { titles, awards } }: { career: Career }) {
         </div>
       )}
       {titles.length === 0 && (
-        <p className="quiet">
-          {nba.length === 0 ? 'No NBA titles or awards yet.' : 'No NBA titles yet.'}
-        </p>
+        <p className="quiet">{nba.length === 0 ? 'No NBA titles or awards.' : 'No NBA titles.'}</p>
       )}
       {nba.length > 0 && <AwardList awards={nba} />}
       {college.length > 0 && (

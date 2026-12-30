@@ -369,6 +369,27 @@ test('finds a player of any team, and comes back to the same search', async ({ p
   await expect(page.getByLabel('Find a player')).toHaveValue('james lebron');
 });
 
+test('finds players without a team, and keeps their pages', async ({ page }) => {
+  await signUp(page, 'no_team');
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const [name, sign] of [
+    ['Kyle Lowry', 'Retired'],
+    ['Russell Westbrook', 'Not on a team'],
+  ] as const) {
+    await page.goto('/teams');
+    await page.getByLabel('Find a player').fill(name);
+    const link = page.getByRole('link', { name: new RegExp(`^${name} .*${sign}$`) });
+    await link.click();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    await expect(page.locator('.player-title').getByText(sign, { exact: true })).toBeVisible();
+    await expect(page.locator('.player-title .availability')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Season by season' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.getByRole('link', { name: 'Back to all teams' }).click();
+    await expect(link).toBeFocused();
+  }
+});
+
 test('no page is wider than a 320px phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   // As long as a username can be.

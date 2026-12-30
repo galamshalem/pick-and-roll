@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { PlayerPage } from '../api/types';
+import type { Availability, PlayerPage } from '../api/types';
 import {
   backLinks,
   findCard,
@@ -151,7 +151,8 @@ describe('the page', () => {
       if (name !== `GET ${STAR}`) return undefined;
       const page = server.send({ method: 'GET', url: STAR }).body as Partial<PlayerPage>;
       delete page.nicknames;
-      delete (page.availability as Partial<PlayerPage['availability']>).absence;
+      delete (page.availability as Partial<Availability>).absence;
+      delete page.roster_status;
       for (const team of page.career!.teams) delete (team as Partial<typeof team>).team_id;
       return { status: 200, body: page };
     };
@@ -160,6 +161,36 @@ describe('the page', () => {
     expect(region('Teams').getAllByRole('listitem')).toHaveLength(4);
     expect(region('Teams').queryByRole('link')).not.toBeInTheDocument();
     expect(server.count('GET /teams')).toBe(0);
+  });
+
+  it('keeps the page of a retired player, with a sign for the team and the availability', async () => {
+    openApp('/players/FREE-1');
+    await title('Anton Brask');
+    const top = within(document.querySelector<HTMLElement>('.player-title')!);
+    expect(top.getByText('Retired')).toBeInTheDocument();
+    expect(top.getByText('C', { exact: true })).toBeInTheDocument();
+    expect(top.queryByRole('link')).not.toBeInTheDocument();
+    expect(document.querySelector('.availability')).toBeNull();
+    expect(top.getByText('“The Lighthouse”')).toBeInTheDocument();
+    expect(top.getByRole('listitem')).toHaveTextContent('All-time leader in rebounds 17,012');
+    expect(region('Titles and awards').getByText('11x All-Star')).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/-now|null/);
+    const teams = region('Teams').getAllByRole('link');
+    expect(teams.map((link) => link.getAttribute('href'))).toEqual([
+      '/teams/24',
+      '/teams/4',
+      '/teams/25',
+    ]);
+    expect(backLinks()).toEqual(['Back to all teams']);
+  });
+
+  it('shows somebody without a team, a number and a career', async () => {
+    openApp('/players/FREE-2');
+    const heading = await title('Milo Ferrand');
+    const now = document.querySelector('.player-now')!;
+    expect(heading.closest('.player-title')).toContainElement(now as HTMLElement);
+    expect(now.textContent).toBe('Not on a team');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
   it('says nothing about all time for everybody else', async () => {
@@ -210,7 +241,7 @@ describe('the page', () => {
       ['2025-26 Played in Sacramento', 'SAC', '10.6'],
       ['2024-25', 'SAC', '9.9'],
     ]);
-    expect(screen.getByText('No NBA titles yet.')).toBeInTheDocument();
+    expect(screen.getByText('No NBA titles.')).toBeInTheDocument();
     expect(seasonTable().getByRole('columnheader', { name: 'points' })).toBeInTheDocument();
     expect(seasonTable().getAllByRole('rowheader')).toHaveLength(6);
     // The keyboard can reach the box that scrolls.
@@ -238,7 +269,7 @@ describe('the page', () => {
       name === `GET ${TRADED}` ? { status: 200, body: page } : undefined;
     openApp(TRADED);
     await title('Jalen Okafor-Reyes');
-    expect(screen.getByText('No NBA titles or awards yet.')).toBeInTheDocument();
+    expect(screen.getByText('No NBA titles or awards.')).toBeInTheDocument();
     expect(lists()).toEqual(['Wooden Award 2022-23']);
   });
 
@@ -269,14 +300,14 @@ describe('the page', () => {
   it('shows a rookie without games in words, not zeros', async () => {
     const { user } = openApp(ROOKIE);
     await title('Desmond Bright');
-    expect(fact('Joined the NBA')).toBe('No NBA game yet');
+    expect(fact('Joined the NBA')).toBe('No NBA game');
     expect(fact('Seasons played')).toBe('0');
-    expect(screen.getByText('No NBA titles or awards yet.')).toBeInTheDocument();
-    expect(screen.getByText('No NBA games for a team yet.')).toBeInTheDocument();
-    expect(screen.getByText('No regular-season games yet.')).toBeInTheDocument();
+    expect(screen.getByText('No NBA titles or awards.')).toBeInTheDocument();
+    expect(screen.getByText('No NBA games for a team.')).toBeInTheDocument();
+    expect(screen.getByText('No regular-season games.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: 'Playoffs' }));
-    expect(screen.getByText('No playoff games yet.')).toBeInTheDocument();
+    expect(screen.getByText('No playoff games.')).toBeInTheDocument();
   });
 });
 
@@ -411,6 +442,21 @@ describe('the way there and back', () => {
     await waitFor(() =>
       expect(screen.getByRole('link', { name: /Seattle SuperSonics/ })).toHaveFocus(),
     );
+  });
+
+  it('goes from a team of a retired player back to him, and on to the search', async () => {
+    const { user } = openApp('/teams?player=brask');
+    await user.click(await playerLink('Anton Brask'));
+    await title('Anton Brask');
+    await user.click(screen.getByRole('link', { name: /Chicago Bulls/ }));
+    await title('Chicago Bulls');
+    expect(backLinks()).toEqual(['Back to Anton Brask']);
+    await user.click(screen.getByRole('link', { name: 'Back to Anton Brask' }));
+    await title('Anton Brask');
+    expect(backLinks()).toEqual(['Back to all teams']);
+    await user.click(screen.getByRole('link', { name: 'Back to all teams' }));
+    await waitFor(async () => expect(await playerLink('Anton Brask')).toHaveFocus());
+    expect(location()).toBe('/teams?player=brask');
   });
 
   it('leads to the team when it was opened directly', async () => {

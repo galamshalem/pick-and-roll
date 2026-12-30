@@ -175,7 +175,7 @@ export function closeTradeNews(shown: Trade[]): Promise<void> {
   return request('/trades/news/close', { method: 'POST', body, isQuiet: true });
 }
 
-/** Everybody on a current roster, by name. */
+/** Everybody with a page, by name: also players who retired or have no team. */
 export function listPlayers(signal?: AbortSignal): Promise<PlayerSummary[]> {
   return request('/players', { signal });
 }
