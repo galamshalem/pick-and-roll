@@ -9,6 +9,39 @@ const PLUS = 'Create or join a league';
 const CREATOR = 'creator_WWWWWWWWWWWW';
 const FRIEND = 'friend_of_a_creator_';
 
+// Chromium refuses the newer clipboard here, so this is the other way to copy.
+test('copies the code of a league, to paste it where friends join', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await signUp(page, 'copy_and_paste');
+  await page.getByRole('link', { name: 'Leagues' }).click();
+  await page.getByRole('button', { name: PLUS }).click();
+  await page.getByLabel('League name').fill('Copy league');
+  await page.getByRole('button', { name: 'Create league' }).click();
+  const invite = page.getByRole('region', { name: 'Invite friends' });
+  const code = await invite.locator('code').innerText();
+  const button = invite.getByRole('button', { name: 'Copy code' });
+  await button.scrollIntoViewIfNeeded();
+  const place = () =>
+    button.evaluate((one) => [one.getBoundingClientRect().toJSON() as DOMRect, window.scrollY]);
+  const before = await place();
+
+  await button.click();
+  await expect(invite.getByRole('status')).toHaveText('Copied. Send it to a friend.');
+  await expect(invite.getByText('Copied', { exact: true })).toHaveCSS('opacity', '1');
+  await expect(button).toBeFocused();
+  expect(await place()).toEqual(before);
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('');
+  await expectNoOverflow(page);
+  await expect(invite.getByText('Copied', { exact: true })).toHaveCSS('opacity', '0');
+
+  await page.getByRole('link', { name: 'Back to Leagues' }).click();
+  await page.getByRole('button', { name: PLUS }).click();
+  await page.getByText('Join a league', { exact: true }).click();
+  await page.getByLabel('Code').focus();
+  await page.keyboard.press('ControlOrMeta+V');
+  await expect(page.getByLabel('Code')).toHaveValue(code);
+});
+
 test('two friends share a league and see the same table', async ({ page, otherBrowser }) => {
   for (const one of [page, otherBrowser]) await one.setViewportSize({ width: 320, height: 720 });
   await signUp(page, CREATOR);

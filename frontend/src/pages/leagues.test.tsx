@@ -319,7 +319,8 @@ describe('a league', () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await user.click(screen.getByRole('button', { name: 'Copy code' }));
     expect(writeText).toHaveBeenCalledWith('FRDAYHPS');
-    expect(await screen.findByText(/^Copied\./)).toHaveAttribute('role', 'status');
+    const copied = await screen.findByText(/^Copied\./);
+    expect(copied.closest('[role="status"]')).toBeInTheDocument();
 
     writeText.mockRejectedValue(new DOMException('No', 'NotAllowedError'));
     await user.click(screen.getByRole('button', { name: 'Copy code' }));

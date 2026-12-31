@@ -3232,6 +3232,20 @@ fieldset:disabled .team-choice {
   user-select: all;
 }
 
+.copy-words {
+  display: grid;
+}
+
+.copy-words > * {
+  grid-area: 1 / 1;
+}
+
+/* Not "visibility": the button keeps its name for screen readers. */
+.copy-words[data-copied='false'] > :last-child,
+.copy-words[data-copied='true'] > :first-child {
+  opacity: 0;
+}
+
 .invite-answer {
   min-height: 1.5em;
 }
