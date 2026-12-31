@@ -15,42 +15,48 @@ def why(gap, court=40, rest=0):
     ("parts", "expected"),
     [
         # The favourite at home
-        ((100,), ["Boston Celtics have a higher rating.", "Boston Celtics are at home."]),
+        ((100,), ["Boston Celtics have a higher Sixth Man rating.", "Boston Celtics are at home."]),
         # The home team wins only because it is at home
         (
             (-30,),
             [
                 "Boston Celtics are at home.",
-                "Against this pick: Miami Heat have a slightly higher rating.",
+                "Against this pick: Miami Heat have a slightly higher Sixth Man rating.",
             ],
         ),
         # The underdog at home
         (
             (-200,),
             [
-                "Miami Heat have a much higher rating.",
+                "Miami Heat have a much higher Sixth Man rating.",
                 "Against this pick: Boston Celtics are at home.",
             ],
         ),
         # Nearly equal ratings, in both directions
         (
             (5,),
-            ["Boston Celtics are at home.", "Ratings are almost equal, Boston Celtics just ahead."],
+            [
+                "Boston Celtics are at home.",
+                "Sixth Man ratings are almost equal, Boston Celtics just ahead.",
+            ],
         ),
         (
             (-5,),
-            ["Boston Celtics are at home.", "Ratings are almost equal, Miami Heat just ahead."],
+            [
+                "Boston Celtics are at home.",
+                "Sixth Man ratings are almost equal, Miami Heat just ahead.",
+            ],
         ),
-        ((0,), ["Boston Celtics are at home.", "The teams have equal ratings."]),
+        ((0,), ["Boston Celtics are at home.", "The teams have equal Sixth Man ratings."]),
         # Neutral court
         (
             (-70, 0),
-            ["Miami Heat have a higher rating.", "Neutral court: nobody is at home."],
+            ["Miami Heat have a higher Sixth Man rating.", "Neutral court: nobody is at home."],
         ),
         (
             (-5, 0),
             [
-                "Ratings are almost equal, Miami Heat just ahead.",
+                "Sixth Man ratings are almost equal, Miami Heat just ahead.",
                 "Neutral court: nobody is at home.",
             ],
         ),
@@ -60,13 +66,13 @@ def why(gap, court=40, rest=0):
             [
                 "Miami Heat also played the day before.",
                 "Boston Celtics are at home.",
-                "Boston Celtics have a slightly higher rating.",
+                "Boston Celtics have a slightly higher Sixth Man rating.",
             ],
         ),
         (
             (100, 40, -80),
             [
-                "Boston Celtics have a higher rating.",
+                "Boston Celtics have a higher Sixth Man rating.",
                 "Against this pick: Boston Celtics also played the day before.",
                 "Boston Celtics are at home.",
             ],
@@ -75,7 +81,7 @@ def why(gap, court=40, rest=0):
         (
             (-100, 40, 80),
             [
-                "Against this pick: Miami Heat have a higher rating.",
+                "Against this pick: Miami Heat have a higher Sixth Man rating.",
                 "Miami Heat also played the day before.",
                 "Boston Celtics are at home.",
             ],
@@ -85,7 +91,7 @@ def why(gap, court=40, rest=0):
             [
                 "Boston Celtics also played the day before.",
                 "Against this pick: Boston Celtics are at home.",
-                "Against this pick: Boston Celtics have a slightly higher rating.",
+                "Against this pick: Boston Celtics have a slightly higher Sixth Man rating.",
             ],
         ),
     ],
@@ -127,5 +133,5 @@ def test_reasons_are_short_for_every_team():
         for gap, rest in ((-300, 80), (-30, 80), (30, -80), (5, 0), (300, -80)):
             forecast = Forecast(win_probability(gap + 40 + rest), gap, 40, rest)
             for sentence in reasons(forecast, home, home):
-                assert len(sentence) <= 72
+                assert len(sentence) <= 82
                 assert "point" not in sentence

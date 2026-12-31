@@ -15,11 +15,11 @@ def picks_home(probability: float) -> bool:
 
 def _rating(gap: float, better: str) -> str:
     if gap == 0:
-        return "The teams have equal ratings."
+        return "The teams have equal Sixth Man ratings."
     if abs(gap) < ABOUT_EQUAL:
-        return f"Ratings are almost equal, {better} just ahead."
+        return f"Sixth Man ratings are almost equal, {better} just ahead."
     how = "a slightly" if abs(gap) < SLIGHTLY else "a" if abs(gap) < CLEARLY else "a much"
-    return f"{better} have {how} higher rating."
+    return f"{better} have {how} higher Sixth Man rating."
 
 
 def reasons(forecast: Forecast, home: str, away: str) -> list[str]:

@@ -404,7 +404,7 @@ def test_picking_before_the_forecast_exists(
     bot = client.get(f"/api/games/{game.id}").json()["bot"]
     assert bot["side"] == "away"
     assert bot["home_win_probability"] < 0.4
-    assert bot["reasons"][0] == "San Antonio Spurs have a much higher rating."
+    assert bot["reasons"][0] == "San Antonio Spurs have a much higher Sixth Man rating."
     assert other.get(f"/api/games/{game.id}").json()["bot"] is None  # no pick yet
     clock.time = game.tipoff_at
     assert other.get(f"/api/games/{game.id}").json()["bot"] == bot
