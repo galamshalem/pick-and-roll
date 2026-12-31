@@ -241,8 +241,9 @@ and kept for 12 hours in the table `player_careers`.
 `app/leagues.py`. Anyone can create a league and gets an invite code. The rules are in `docs/spiral.md`, steps 3.1
 and 3.3.
 
-- **Table:** all of a member's picks are scored first, so streaks and points are the same as in My picks. Picks from
-  before the league, or before somebody joined it, count too.
+- **Table:** all of a member's picks are scored first, so a game gives the same points as in My picks. Only then are the
+  games left out that tipped off before the league was created, so everybody starts at 0, the Sixth Man too (step 5.8).
+  When a pick was made and when somebody joined don't matter. A postponed game counts by its new tip-off.
 - **The Sixth Man** picks every game it has a forecast for, and is scored by the same code.
 - **Friends' picks** appear when the game is `revealed` (`app/reveal.py`), like the bot's forecast: once it has reached its
   tip-off, and also if it is postponed or cancelled after that. Until then the answer is 409 `not_started`, also for a

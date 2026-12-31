@@ -299,24 +299,72 @@ def test_points_and_accuracy(client, make_client, add_game, finish):
     assert [row["is_me"] for row in table(omer, league)] == [False, False, True]
 
 
-def test_picks_from_before_the_league_count(client, add_game, finish, clock):
-    games = [add_game(hours=n, forecast=0.6) for n in range(1, 5)]
-    for game in games:
+def test_everybody_starts_at_zero(client, make_client, add_game, finish, clock):
+    omer = make_client("omer")
+    for number in range(1, 5):
+        game = add_game(hours=number, forecast=0.6)
         pick(client, game)
-    for game in games[:3]:
+        pick(omer, game)
         finish(game, "home")
     clock.time = NOW + timedelta(days=2)
     league = create(client)
-    row = records(client, league)
-    assert (row["dana"][1:], row[BOT][1:]) == ((3, 0, 32), (3, 0, 32))  # with a Heat Check
-    finish(games[3], "home")  # started before the league, and ends later
-    assert records(client, league)["dana"][1:] == (4, 0, 44)
-    assert client.get("/api/me/picks").json()["points"] == 44  # the same as in My picks
-    finish(games[0], "away")  # a corrected result
-    assert records(client, league)["dana"][1:] == (3, 1, 32)
+    join(omer, league["invite_code"])
+    nothing = {"correct": 0, "wrong": 0, "points": 0, "accuracy": None}
+    assert [(row["username"], row["rank"], row["record"]) for row in table(client, league)] == [
+        ("dana", 1, nothing),
+        ("omer", 1, nothing),
+        (BOT, 1, nothing),
+    ]
+    assert client.get("/api/me/picks").json()["points"] == 44  # they stay in My picks
 
 
-def test_a_late_joiner_brings_all_their_picks(client, make_client, add_game, finish, clock):
+def test_only_games_from_the_creation_on_count(client, add_game, finish, clock):
+    """The tip-off decides, not when the pick was made or when the game ended."""
+    running, same, later = (add_game(hours=n, forecast=0.6) for n in (2, 3, 4))
+    for game in (running, same, later):
+        pick(client, game)
+    clock.time = same.tipoff_at
+    league = create(client)
+    finish(running, "home")
+    assert records(client, league) == {"dana": (1, 0, 0, 0), BOT: (1, 0, 0, 0)}
+    finish(same, "home")
+    assert records(client, league) == {"dana": (1, 1, 0, 10), BOT: (1, 1, 0, 10)}
+    finish(later, "home")  # with a Heat Check
+    assert records(client, league) == {"dana": (1, 2, 0, 22), BOT: (1, 2, 0, 22)}
+
+
+def test_a_streak_from_before_the_league_counts(client, add_game, finish, clock):
+    games = [add_game(hours=n, forecast=0.6) for n in range(1, 5)]
+    for game in games:
+        pick(client, game)
+        finish(game, "home")
+    clock.time = NOW + timedelta(hours=2, minutes=30)
+    league = create(client)
+    assert records(client, league) == {"dana": (1, 2, 0, 24), BOT: (1, 2, 0, 24)}
+    mine = {
+        game["id"]: game["pick"]["points"]["total"]
+        for game in client.get("/api/me/picks").json()["games"]
+    }
+    assert mine[games[2].id] + mine[games[3].id] == 24
+    finish(games[0], "away")  # a corrected result from before the league
+    assert records(client, league) == {"dana": (1, 2, 0, 22), BOT: (1, 2, 0, 22)}
+
+
+def test_each_league_counts_from_its_own_creation(client, add_game, finish, clock):
+    games = [add_game(hours=n, forecast=0.6) for n in (1, 3)]
+    for game in games:
+        pick(client, game)
+        finish(game, "home")
+    first = create(client)
+    clock.time = NOW + timedelta(hours=2)
+    second = create(client)
+    assert records(client, first) == {"dana": (1, 2, 0, 20), BOT: (1, 2, 0, 20)}
+    assert records(client, second) == {"dana": (1, 1, 0, 10), BOT: (1, 1, 0, 10)}
+
+
+def test_a_late_joiner_brings_the_picks_since_the_league_began(
+    client, make_client, add_game, finish, clock
+):
     omer = make_client("omer")
     old, new = add_game(hours=1), add_game(hours=3)
     pick(omer, old)
@@ -327,7 +375,7 @@ def test_a_late_joiner_brings_all_their_picks(client, make_client, add_game, fin
     finish(new, "home")
     clock.time = NOW + timedelta(days=3)
     join(omer, league["invite_code"])
-    assert records(client, league)["omer"] == (1, 2, 0, 20)
+    assert records(client, league)["omer"] == (1, 1, 0, 10)
 
 
 def test_void_and_waiting_games_are_not_in_the_record(client, add_game, finish, db):
