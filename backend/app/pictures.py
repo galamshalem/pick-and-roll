@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 MOST_BYTES = 2 * 1024 * 1024
 MOST_PIXELS = 12_000_000
-SIZE = 256  # pixels, both ways
+SIZE = 640  # pixels, both ways. A smaller picture keeps its own size
 FORMATS = ("JPEG", "PNG", "WEBP")
 MOST_SCANS = 100  # in a JPEG. A normal one has at most about 12
 STRIP = 16
@@ -77,7 +77,8 @@ def _make(data: bytes) -> bytes:
         image.load()  # the first frame
         small = _middle_square(image)
         turned = _orientation(image)
-    small = small.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
+    side = min(SIZE, small.width)
+    small = small.resize((side, side), Image.Resampling.LANCZOS)
     if turned is not None:
         small = small.transpose(turned)
     result = BytesIO()

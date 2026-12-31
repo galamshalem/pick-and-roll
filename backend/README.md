@@ -255,11 +255,12 @@ and 3.3.
 - **Leaving** deletes the league when nobody is left. Every change checks its rules after taking the write lock, so two
   requests together can't leave a league without members. Picks are never changed.
 - Someone who isn't a member gets the same 404 as for a league that doesn't exist.
-- **Picture** (`app/pictures.py`, step 4.6): Pillow makes a new 256 by 256 WebP from the middle of the upload, so the
-  file itself and what is hidden in it, like the place of a photo, are never kept. The content decides what is a
+- **Picture** (`app/pictures.py`, step 4.6): Pillow makes a new WebP from the middle of the upload, so the file itself and
+  what is hidden in it, like the place of a photo, are never kept. It is 640 by 640 (step 5.9), or as large as the
+  upload's shorter side if that is less. Pictures from before step 5.9 are 256 by 256. The content decides what is a
   picture, not the name or type that was sent. It is in its own table, `league_pictures`, and is deleted with the league.
-  Only one picture is decoded at a time, because one of 12 million pixels can take some 200 MB of memory. With a limit
-  of 40 million, one WebP took 700 MB.
+  Only one picture is decoded at a time, because one of 12 million pixels can take some 240 MB of memory. With a limit
+  of 40 million, one WebP took 700 MB (at 256 by 256).
 
 ## My stats
 

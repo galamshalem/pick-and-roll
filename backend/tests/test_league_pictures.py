@@ -68,9 +68,10 @@ def remove(client, league):
 
 def made(data):
     """The picture that the server makes, opened."""
+    side = min(640, *Image.open(BytesIO(data)).size)
     image = Image.open(BytesIO(pictures.make_picture(data)))
     image.load()
-    assert (image.format, image.size) == ("WEBP", (256, 256))
+    assert (image.format, image.size) == ("WEBP", (side, side))
     return image
 
 
@@ -78,7 +79,7 @@ def looks(image, *points):
     """The nearest pure colour at each point, in quarters of the picture."""
     colors = []
     for x, y in points:
-        pixel = image.convert("RGB").getpixel((x * 64, y * 64))
+        pixel = image.convert("RGB").getpixel((x * image.width // 4, y * image.height // 4))
         colors.append(tuple(round(part / 255) * 255 for part in pixel))
     return colors
 
@@ -495,6 +496,25 @@ def test_turned_photos(kind, value):
     assert looks(made(encode(photo, kind, exif=exif)), *FOUR) == [RED, GREEN, BLUE, WHITE]
 
 
+@pytest.mark.filterwarnings("ignore::PIL.Image.DecompressionBombWarning")  # as in the app
+@pytest.mark.parametrize("kind", ["JPEG", "PNG", "WEBP"])
+@pytest.mark.parametrize(
+    ("size", "side"),
+    [
+        ((4000, 3000), 640),
+        ((1300, 700), 640),
+        ((640, 640), 640),
+        ((641, 639), 639),  # a smaller one is not blown up
+        ((300, 2000), 300),
+        ((2, 3), 2),
+        ((1, 1), 1),
+    ],
+)
+def test_the_size(kind, size, side):
+    saved = Image.open(BytesIO(pictures.make_picture(plain(size=size, kind=kind))))
+    assert saved.size == (side, side)
+
+
 def test_the_middle_square():
     for size, box in (((600, 200), (200, 0, 400, 200)), ((200, 600), (0, 200, 200, 400))):
         image = Image.new("RGB", size, RED)
@@ -502,7 +522,8 @@ def test_the_middle_square():
         for kind in ("PNG", "JPEG"):
             edges = ((0.1, 0.1), (3.9, 0.1), (0.1, 3.9), (3.9, 3.9), (2, 2))
             picture = made(encode(image, kind))
-            pixels = [picture.getpixel((int(x * 64), int(y * 64))) for x, y in edges]
+            quarter = picture.width / 4
+            pixels = [picture.getpixel((int(x * quarter), int(y * quarter))) for x, y in edges]
             assert all(blue > 200 and red < 60 for red, _, blue in pixels)
 
 
@@ -532,7 +553,7 @@ def test_other_kinds_of_colours():
     assert looks(made(encode(ink, "JPEG")), (2, 2)) == [RED]
     assert looks(made(encode(Image.new("L", (40, 40), 255), "JPEG")), (2, 2)) == [WHITE]
     for value in (0, 100, 200):  # 16 bits
-        red, *_ = made(encode(Image.new("I;16", (40, 40), value * 256))).getpixel((128, 128))
+        red, *_ = made(encode(Image.new("I;16", (40, 40), value * 256))).getpixel((20, 20))
         assert abs(red - value) <= 3
 
 
