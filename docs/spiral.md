@@ -988,3 +988,9 @@ for the owner, and changed the decision of step 4.5: everybody starts at 0, the 
 - **What counts:** games that tip off after the league was created, as in step 3.1. When a pick was made and when somebody joined don't matter.
 - **One game gives the same points as in My picks.** So a Heat Check that began before the league still counts.
 - It holds for leagues that exist already. My picks keeps every point.
+
+**5.9 The picture of a league, large (2026-12-31).** The owner asked for it: pressing the picture on the league's page shows it large, for everybody in the league.
+The small + or pencil on it stays for the manager.
+
+- Pictures were kept at 256 pixels, too few to look sharp when large. New ones are kept at up to 640. Older ones stay as they are and look softer until they are uploaded again.
+- Making a picture may now need up to 354 MB for a moment in the worst case, before 309. The server has about 440 MB free, and 1 GB of swap.

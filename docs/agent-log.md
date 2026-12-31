@@ -499,3 +499,9 @@ After the owner's look: **frontend-dev** moved the availability under the player
 - **main agent:** the rule in the contract, the checks and the update of the live site.
 - **backend-dev:** all picks are scored first and only then the earlier games left out. It broke the rule in four ways, and the tests noticed each.
 - **frontend-dev:** the text on the page, and a browser test that starts at 0 and then finishes a game.
+
+## Turn 5, step 5.9: the picture of a league, large (2026-12-31)
+
+- **main agent:** noticed that the saved pictures were too small for it, compared the memory with what the server has, ran the checks and updated the site.
+- **backend-dev:** larger pictures, and the memory they need, for seven kinds of files.
+- **frontend-dev:** the window, tested at three screen sizes with the longest name.
