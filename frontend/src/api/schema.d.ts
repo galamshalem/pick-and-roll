@@ -406,7 +406,7 @@ export interface paths {
         get: operations["getLeaguePicture"];
         /**
          * Add or replace the picture. Only for the manager
-         * @description The body is the file itself. The server reads it, cuts out the middle square, makes it 256 by 256 pixels and saves it again, so nothing hidden in the file (like the place where a photo was taken) is kept.
+         * @description The body is the file itself. The server reads it, cuts out the middle square, makes it at most 640 by 640 pixels and saves it again, so nothing hidden in the file (like the place where a photo was taken) is kept.
          */
         put: operations["setLeaguePicture"];
         post?: never;
