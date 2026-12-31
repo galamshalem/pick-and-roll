@@ -959,3 +959,13 @@ Tried on a fresh database with ESPN's real answers: DeMar DeRozan (released on 2
 | We learned | Change |
 |---|---|
 | A player released during a season got an end year in the future: "Denver Nuggets 2026-2027" in December 2026 | His last team ends in the year in which that season began, as ESPN writes it for players who were traded |
+
+**5.5 Which rating? (2026-12-31).** On the card of Miami at Oklahoma City the owner read "Oklahoma City Thunder have a higher rating", and objected: Miami had the better record, 20-13 against 19-14.
+
+The season was calculated again on a fresh database. The forecast was right: the bot's own rating had Oklahoma City at 1592 and Miami at 1501. Miami had just lost by 33 and by 46, and Oklahoma City had begun the season with a higher rating.
+
+| We learned | Change |
+|---|---|
+| "Rating" was a word of ours. A reader takes it for the win-loss record | The reasons say "a higher Sixth Man rating". The owner chose the name without numbers |
+| A name alone does not say what it is | One line under the reasons: its own score, not the win-loss record; bigger wins and stronger opponents count for more |
+| Saved forecasts are never rewritten, so they keep the old words | The line is on every card with reasons, so on theirs too |

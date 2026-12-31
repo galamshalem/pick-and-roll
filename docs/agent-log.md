@@ -477,3 +477,9 @@ After the owner's look: **frontend-dev** moved the availability under the player
 - **backend-dev:** a table of players without a team, filled when a roster loses somebody and once an hour for those already gone, and a weekly look at ESPN's word.
 - **frontend-dev:** one sign for both cases, on the page and in the search.
 - **reviewer:** 1,500 made-up roster readings with and without the new code (the trades stayed the same), and the end year in the future.
+
+## Turn 5, step 5.5: which rating? (2026-12-31)
+
+- **main agent:** calculated both teams' ratings again from ESPN's results, to see whether the bot or only its words were wrong (only the words), ran all checks and retook the README picture of the game page.
+- **backend-dev:** the new words in the reasons and in the sample forecasts.
+- **frontend-dev:** the explanation on the card and on the bot's page, also for forecasts with the old words.
