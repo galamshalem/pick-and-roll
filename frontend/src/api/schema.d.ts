@@ -445,7 +445,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Points from all finished picks of the members, also from before the league was created or joined */
+        /** Points from finished games that tipped off after the league was created, so everybody starts at 0, the bot too */
         get: operations["getStandings"];
         put?: never;
         post?: never;

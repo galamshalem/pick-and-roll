@@ -24,7 +24,7 @@ Points only: no money, no betting odds.
 - Cancelled games are void: no points and no effect on streaks. A postponed game keeps its
   picks and is scored when it is played, but takes no new picks until it has a new date (and none at all under rule 5).
 - **You vs. the bot** compares only games you picked, so skipping games is fair.
-- League tables count every pick, also those from before the league was created. The bot has its own row.
+- A league starts at 0 for everybody, the bot too: its table counts games that tip off after the league was created. The bot has its own row.
 - A league table ranks by points. Beside them it shows how many finished picks they came from and the percentage correct.
 
 ## Team pages
