@@ -493,3 +493,9 @@ After the owner's look: **frontend-dev** moved the availability under the player
 
 - **main agent:** pressed the button in real browsers with the clipboard refused, missing and silent, and found the two cases that fail.
 - **frontend-dev:** the second way to copy, the word on the button, 18 unit tests and a browser test that really pastes.
+
+## Turn 5, step 5.8: a league starts at 0 (2026-12-31)
+
+- **main agent:** the rule in the contract, the checks and the update of the live site.
+- **backend-dev:** all picks are scored first and only then the earlier games left out. It broke the rule in four ways, and the tests noticed each.
+- **frontend-dev:** the text on the page, and a browser test that starts at 0 and then finishes a game.

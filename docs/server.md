@@ -54,7 +54,7 @@ Done in step 4.14: one address can have 100 requests open, so one person can't k
 
 ## Moving the owner's account
 
-The owner's account, picks and league move to the server, so the points so far are kept. Friends start with none, because a league counts all earlier picks.
+The owner's account, picks and league move to the server, so the points so far are kept.
 Do it once, before anybody else registers: a restore replaces everything on the server.
 
 1. Choose a time with no game about to start. Stop the app on the owner's computer, and from then on pick only on the server.

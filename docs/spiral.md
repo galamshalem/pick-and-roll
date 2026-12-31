@@ -634,6 +634,8 @@ totals went 10, 20, 30, 40, 52, 64, 76, 88.
 
 The owner wants picks from before the league to count. This replaces a rule of step 3.1.
 
+**Taken back in step 5.8 (2026-12-31):** a league starts at 0 again.
+
 - **The table counts all finished picks** of every member and of the Sixth Man, also from before the league was created or joined. The points
   in a league are then always the same as in My picks.
 - **What this costs:** somebody who started playing weeks earlier begins with a lead, and two leagues with the same people have the same
@@ -979,3 +981,10 @@ is in [server.md](server.md), under "The day it went online".
 |---|---|
 | The button knew one way to copy. A browser can refuse it, and then only the code was selected; or never answer, and then nothing happened at all | An older way is tried first, and the newer one second, with a limit of 1.5 seconds. The button itself says "Copied" |
 | Our test replaced the clipboard with a false one, so it could not notice | A browser test presses the button and pastes the code where friends join |
+
+**5.8 A league starts at 0 (2026-12-31).** The owner created the first league on the live site, saw it begin with 364 points for the Sixth Man and 310
+for the owner, and changed the decision of step 4.5: everybody starts at 0, the Sixth Man too. That was the open question of 4.5, answered before the first friend joined.
+
+- **What counts:** games that tip off after the league was created, as in step 3.1. When a pick was made and when somebody joined don't matter.
+- **One game gives the same points as in My picks.** So a Heat Check that began before the league still counts.
+- It holds for leagues that exist already. My picks keeps every point.
