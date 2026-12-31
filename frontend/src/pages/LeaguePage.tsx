@@ -143,8 +143,8 @@ function Table({ standings }: { standings: Standings }) {
         </tbody>
       </table>
       <p className="small-print">
-        Ranked by points. All picks of finished games count, also those from before the league was
-        created.
+        Ranked by points. Everybody starts at 0, the Sixth Man too: only games that start after the
+        league was created count.
       </p>
     </section>
   );

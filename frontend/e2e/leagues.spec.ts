@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, signUp, test } from './helpers.ts';
+import { expect, sampleGame, signUp, test, type Matchup } from './helpers.ts';
 
 const LEAGUE = 'Friends who really like basketball a lot, season 1'; // 50 characters
 const RENAMED = 'WWWWWWWWWW basketball championship of the neighbor'; // 50 characters too
@@ -8,6 +8,12 @@ const PLUS = 'Create or join a league';
 // As long as usernames can be.
 const CREATOR = 'creator_WWWWWWWWWWWW';
 const FRIEND = 'friend_of_a_creator_';
+// The day after tomorrow, and not used by another test: this one finishes it.
+const GAME: Matchup = {
+  id: '401910203',
+  away: 'Indiana Pacers',
+  home: 'Denver Nuggets',
+};
 
 // Chromium refuses the newer clipboard here, so this is the other way to copy.
 test('copies the code of a league, to paste it where friends join', async ({ page }) => {
@@ -45,6 +51,9 @@ test('copies the code of a league, to paste it where friends join', async ({ pag
 test('two friends share a league and see the same table', async ({ page, otherBrowser }) => {
   for (const one of [page, otherBrowser]) await one.setViewportSize({ width: 320, height: 720 });
   await signUp(page, CREATOR);
+  // Before the league is there. It counts, because the game starts later.
+  const picked = await page.request.post(`/api/games/${GAME.id}/pick`, { data: { side: 'away' } });
+  expect(picked.ok()).toBe(true);
   await page.getByRole('link', { name: 'Leagues' }).click();
   await expect(page.getByRole('heading', { name: "You aren't in a league yet" })).toBeVisible();
   await expectNoOverflow(page);
@@ -97,11 +106,25 @@ test('two friends share a league and see the same table', async ({ page, otherBr
       await expect(table.getByRole('rowheader', { name })).toBeVisible();
     }
     await expect(table.getByRole('rowheader', { name: `${me} You` })).toBeVisible();
-    // The Sixth Man's games from before the league count too.
-    await expect(one.getByText('No finished picks yet.')).toHaveCount(0);
+    // The Sixth Man has finished games already, but from before the league.
+    await expect(one.getByText('No finished picks yet.')).toBeVisible();
+    for (const name of [CREATOR, FRIEND, 'Sixth Man']) {
+      expect(await cellsOf(one, name)).toEqual(['1', '0', '0', '–No finished picks']);
+    }
     await expect(one.getByText('2 of 20 people and the Sixth Man')).toBeVisible();
     await expectNoOverflow(one);
   }
+
+  await test.step('a game that is finished later gives points', async () => {
+    // The Sixth Man picked Denver, so it gets nothing, and the creator the upset bonus too.
+    await sampleGame('finish', GAME, 104, 99);
+    await page.reload();
+    await expect(page.getByText('No finished picks yet.')).toHaveCount(0);
+    expect(await cellsOf(page, CREATOR)).toEqual(['1', '15', '1', '100%']);
+    expect(await cellsOf(page, 'Sixth Man')).toEqual(['2', '0', '1', '0%']);
+    expect(await cellsOf(page, FRIEND)).toEqual(['2', '0', '0', '–No finished picks']);
+    await expectNoOverflow(page);
+  });
 
   await page.getByRole('link', { name: 'Back to Leagues' }).click();
   const row = page.getByRole('link', { name: `${LEAGUE} 2 people` });
@@ -278,6 +301,13 @@ test('two friends share a league and see the same table', async ({ page, otherBr
     }
   });
 });
+
+/** Place, points, picks and percentage of one person in the table. */
+async function cellsOf(page: Page, name: string) {
+  const row = page.getByRole('table', { name: 'Table' }).getByRole('row', { name });
+  await expect(row).toHaveCount(1);
+  return row.getByRole('cell').evaluateAll((all) => all.map((cell) => cell.textContent));
+}
 
 /** On the line of the way back, at the right end of the green box. */
 async function expectTopRight(page: Page, button: Locator) {

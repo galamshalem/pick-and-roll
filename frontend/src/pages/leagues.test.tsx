@@ -150,8 +150,10 @@ describe('creating a league', () => {
     expect(location()).toBe('/leagues/3');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('1 of 20 people and the Sixth Man')).toBeInTheDocument();
-    // The Sixth Man brings its points from before the league.
-    expect(rows().map(([, name]) => name)).toEqual(['Sixth Man', 'rookie You']);
+    expect(rows().map(([place, name, points]) => [place, name, points])).toEqual([
+      ['1', 'rookie You', '0'],
+      ['1', 'Sixth Man', '0'],
+    ]);
     expect(document.querySelector('code')?.textContent).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
   });
 
@@ -273,7 +275,7 @@ describe('a league', () => {
     expect(within(table).getByRole('row', { name: /demo You/ })).toHaveClass('row-me');
     expect(within(table).getByRole('row', { name: /Sixth Man/ })).toHaveClass('row-bot');
     expect(screen.getByText(/^Ranked by points\./)).toHaveTextContent(
-      'All picks of finished games count, also those from before the league was created.',
+      'Everybody starts at 0, the Sixth Man too: only games that start after the league was created count.',
     );
     expect(screen.getByText(/^Created Dec 13, 2026, /)).toBeInTheDocument();
     expect(screen.queryByText(/No finished picks yet/)).not.toBeInTheDocument();
@@ -293,24 +295,35 @@ describe('a league', () => {
     expect(rows()[4]!.slice(2)).toEqual(['0', '0', '–No finished picks']);
   });
 
-  it('counts picks from before a new league, as in My picks', async () => {
-    openApp(NEW_LEAGUE);
-    await title(LONG_NAME);
+  it('starts at 0 for everybody, whatever was picked and won before', async () => {
     const { points } = server.send({ method: 'GET', url: '/me/picks' }).body as PicksPage;
     expect(points).toBeGreaterThan(0);
-    const mine = rows().find(([, name]) => name === 'demo You');
-    expect(mine![2]).toBe(`${points}`);
-  });
-
-  it('explains a table without results', async () => {
-    const body = standings(NEW_LEAGUE);
-    const none = { correct: 0, wrong: 0, points: 0, accuracy: null };
-    body.rows = body.rows.map((row) => ({ ...row, rank: 1, record: none }));
-    server.intercept = (name) => (name.endsWith('/standings') ? { status: 200, body } : undefined);
     openApp(NEW_LEAGUE);
     await title(LONG_NAME);
     expect(screen.getByText(/No finished picks yet/)).toBeInTheDocument();
-    expect(rows()).toHaveLength(3);
+    expect(rows()).toEqual(
+      ['BuzzerBeater_Tamir99', 'demo You', 'Sixth Man'].map((name) => [
+        '1',
+        name,
+        '0',
+        '0',
+        '–No finished picks',
+      ]),
+    );
+  });
+
+  it('counts a game that starts after the league was created, also when picked before', async () => {
+    server.signUp();
+    server.send({ method: 'POST', url: '/games/t-soon/pick', body: { side: 'away' } });
+    server.send({ method: 'POST', url: '/leagues', body: { name: 'Dunk club' } });
+    vi.setSystemTime(Date.now() + 10 * 60_000);
+    openApp('/leagues/3');
+    await title('Dunk club');
+    expect(rows()).toEqual([
+      ['1', 'rookie You', '15', '1', '100%'],
+      ['2', 'Sixth Man', '0', '1', '0%'],
+    ]);
+    expect(screen.queryByText(/No finished picks yet/)).not.toBeInTheDocument();
   });
 
   it('copies the code, and helps by hand when the clipboard is refused', async () => {
