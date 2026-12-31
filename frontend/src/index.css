@@ -2908,8 +2908,9 @@ fieldset:disabled .team-choice {
   flex: 1 1 9rem;
 }
 
+/* Large enough for a finger on the picture, and one on the pencil. */
 .league-title .league-badge {
-  --size: min(4rem, 22vw);
+  --size: min(4.5rem, 22vw);
 
   border: 3px solid #fff;
 }
@@ -2918,6 +2919,25 @@ fieldset:disabled .team-choice {
   position: relative;
   display: grid;
   flex: none;
+}
+
+.badge-look {
+  display: grid;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.badge-look:hover {
+  box-shadow: 0 0 0 3px var(--neon);
+}
+
+.badge-look:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
 }
 
 /* Larger than what is drawn, for fingers. It ends before the name, which is 12px away. */
@@ -3016,6 +3036,27 @@ fieldset:disabled .team-choice {
 
 .picture-large .league-badge {
   --size: min(12rem, 55vw);
+}
+
+/* The picture gives way to a long name and a low screen, so nothing has to be scrolled. */
+.modal.picture-window[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(25rem + 2 * min(1.25rem, 6.25vw), 100vw - 2rem);
+}
+
+.picture-whole {
+  flex: 0 1 min(25rem, 100vw - 2rem - 2 * min(1.25rem, 6.25vw));
+  display: grid;
+  min-height: 0;
+  place-items: center;
+  container-type: size;
+}
+
+.picture-whole .league-badge {
+  --size: min(100cqw, 100cqh);
+
+  border-radius: 10px;
 }
 
 /* The + is in the bottom right corner of the green box, beside the title. */

@@ -195,7 +195,7 @@ test('two friends share a league and see the same table', async ({ page, otherBr
     ).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Save picture' })).toBeFocused();
     const preview = dialog.locator('.league-badge img');
-    expect(await look(preview)).toEqual({ width: 512, height: 512, top: 'red', bottom: 'blue' });
+    expect(await look(preview)).toEqual({ width: 640, height: 640, top: 'red', bottom: 'blue' });
     // Nothing of what the camera wrote into the file is left.
     const sent = Buffer.from((await preview.getAttribute('src'))!.split(',')[1]!, 'base64');
     expect(sent.includes('Exif')).toBe(false);
@@ -205,7 +205,7 @@ test('two friends share a league and see the same table', async ({ page, otherBr
     await expect(page.getByText('Saved. Everybody in the league')).toBeVisible();
     await expect(edit).toBeFocused();
     await expectOnCircle(page, edit);
-    const saved = { width: 256, height: 256, top: 'red', bottom: 'blue' };
+    const saved = { width: 640, height: 640, top: 'red', bottom: 'blue' };
     expect(await look(page.locator('.hero .league-badge img'))).toEqual(saved);
     await expectNoOverflow(page);
 
@@ -213,9 +213,11 @@ test('two friends share a league and see the same table', async ({ page, otherBr
     expect(await look(otherBrowser.locator('.hero .league-badge img'))).toEqual(saved);
     await expect(otherBrowser.getByRole('button', { name: 'Leave league' })).toBeVisible();
     await expect(otherBrowser.getByRole('button', { name: /league picture/ })).toHaveCount(0);
+    for (const one of [page, otherBrowser]) await expectLargePicture(one, saved);
     await expect(otherBrowser.locator('input[type=file]')).toHaveCount(0);
     await otherBrowser.getByRole('link', { name: 'Back to Leagues' }).click();
     const inList = otherBrowser.getByRole('list', { name: 'My leagues' });
+    await expect(inList.getByRole('button')).toHaveCount(0);
     expect(await look(inList.locator('.league-badge img'))).toEqual(saved);
 
     await edit.click();
@@ -364,6 +366,35 @@ async function photoOnItsSide(page: Page): Promise<Buffer> {
     'hex',
   );
   return Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]);
+}
+
+/** Presses the middle of the picture. The window has all of it, and closes in every way. */
+async function expectLargePicture(page: Page, saved: Awaited<ReturnType<typeof look>>) {
+  const picture = page.getByRole('button', { name: `Show the picture of ${RENAMED}` });
+  const window = page.getByRole('dialog', { name: RENAMED });
+  const before = page.viewportSize()!;
+  for (const [width, height, atLeast] of [
+    [320, 568, 240],
+    [568, 320, 150],
+    [1280, 800, 400],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await picture.click();
+    const image = window.locator('img');
+    expect(await look(image)).toEqual(saved);
+    const box = (await image.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(atLeast);
+    expect(box.height).toBeCloseTo(box.width, 0);
+    await expect(image).toBeInViewport({ ratio: 1 });
+    expect(await window.evaluate((one) => one.scrollHeight - one.clientHeight)).toBe(0);
+    await expectNoOverflow(page);
+    if (width === 320) await window.getByRole('button', { name: 'Close' }).click();
+    else if (width === 568) await page.keyboard.press('Escape');
+    else await page.mouse.click(5, 400);
+    await expect(window).toHaveCount(0);
+    await expect(picture).toBeFocused();
+  }
+  await page.setViewportSize(before);
 }
 
 /** The size of a loaded picture, and its colors near the top and the bottom. */

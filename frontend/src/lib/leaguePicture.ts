@@ -1,5 +1,5 @@
-/** Side in pixels of what is sent. The server makes its own, smaller square from it. */
-const MOST_PIXELS = 512;
+/** Side in pixels of what is sent. The server keeps its own square, of at most the same size. */
+const MOST_PIXELS = 640;
 const MOST_MEGABYTES = 25;
 
 /** No `image/*`, so that an iPhone turns its own HEIC photos into JPEG. */

@@ -120,6 +120,63 @@ describe('the picture', () => {
   });
 });
 
+describe('looking at the picture', () => {
+  const SHOW = 'Show the picture of Friday night hoops';
+  const large = () => screen.getByRole('dialog', { name: 'Friday night hoops' });
+
+  it('shows it large, and closes with the X, with the focus on the picture again', async () => {
+    const { user } = await openWithPicture();
+    await user.click(onCircle(SHOW));
+    expect(large().querySelector('img')).toHaveAttribute('src', SMALL);
+    expect(within(large()).getByRole('heading')).toHaveFocus();
+    await user.click(within(large()).getByRole('button', { name: 'Close' }));
+    isClosed();
+    expect(onCircle(SHOW)).toHaveFocus();
+  });
+
+  it('works with the keyboard alone', async () => {
+    const { user } = await openWithPicture();
+    onCircle(SHOW).focus();
+    await user.keyboard('{Enter}');
+    expect(large()).toBeInTheDocument();
+    await user.tab();
+    await user.keyboard('{Enter}');
+    isClosed();
+    expect(onCircle(SHOW)).toHaveFocus();
+  });
+
+  it('shows the letters when it does not load', async () => {
+    const { user } = await openWithPicture();
+    await user.click(onCircle(SHOW));
+    fireEvent.error(large().querySelector('img')!);
+    expect(large().querySelector('img')).toBeNull();
+    expect(large().querySelector('.league-badge')).toHaveTextContent('FN');
+  });
+
+  it('is for everybody in the league', async () => {
+    answerWith((league) => ({ ...league, is_manager: false, picture_url: PATH }));
+    const { user } = await openLeague();
+    expect(screen.queryByRole('button', { name: EDIT })).not.toBeInTheDocument();
+    await user.click(onCircle(SHOW));
+    expect(large().querySelector('img')).toHaveAttribute('src', PATH);
+  });
+
+  it('is apart from the pencil', async () => {
+    const { user } = await openWithPicture();
+    expect(onCircle(SHOW)).not.toContainElement(onCircle(EDIT));
+    expect(onCircle(EDIT)).not.toContainElement(onCircle(SHOW));
+    await user.click(onCircle(EDIT));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(button('Change picture')).toBeInTheDocument();
+  });
+
+  it('has no button for letters', async () => {
+    await openLeague();
+    expect(onCircle(ADD)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Show the picture/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('changing the picture', () => {
   it('+ shows the photo first, then saves it, and becomes a pencil', async () => {
     const { user } = await openWithChosen();
@@ -274,7 +331,7 @@ describe('changing the picture', () => {
 });
 
 it.each([
-  [4000, 3000, [500, 0, 3000, 3000, 0, 0, 512, 512]],
+  [4000, 3000, [500, 0, 3000, 3000, 0, 0, 640, 640]],
   [300, 500, [0, 100, 300, 300, 0, 0, 300, 300]],
 ])(
   'takes the middle of %i by %i pixels, and never makes it larger',

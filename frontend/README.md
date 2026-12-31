@@ -201,7 +201,7 @@ The same way, `/api/mock/trades/some` brings the Trade news window with two trad
 - `src/components/DayLinks.tsx` is the line under the title of a day: one day back, Today or Latest, one day on, and `Calendar.tsx`. `DayNav.tsx` is the one on Vote.
   All dates are plain text from `src/lib/dates.ts`, years 1 to 9999, and weeks start on Sunday
 - `src/pages/LeaguesPage.tsx` and `LeaguePage.tsx` are the leagues. The server ranks the table. `src/components/LeagueTitle.tsx` has
-  what only the manager sees: "Manage the league" (`ManageDialog.tsx`: rename, picture, delete) and the + or pencil on the picture (`PictureDialog.tsx`).
+  what only the manager sees: "Manage the league" (`ManageDialog.tsx`: rename, picture, delete) and the + or pencil on the picture (`PictureDialog.tsx`). Everybody can press the picture to see it large (`PictureWindow.tsx`).
   One window is open at a time. `LeaveLeague.tsx` is for everybody, and `ConfirmDialog.tsx` asks before leaving and deleting.
   `src/lib/leaguePicture.ts` makes it a small square before it is sent, which drops what is hidden in a photo. `AddLeague.tsx` is the + button and its
   window, and `LeagueBadge.tsx` the picture. `src/components/FriendsPicks.tsx`

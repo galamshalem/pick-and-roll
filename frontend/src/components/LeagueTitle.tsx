@@ -7,6 +7,7 @@ import { LeagueBadge } from './LeagueBadge';
 import { DeleteLeagueDialog, ManageDialog } from './ManageDialog';
 import { PhotoInput } from './PhotoInput';
 import { PictureDialog } from './PictureDialog';
+import { PictureWindow } from './PictureWindow';
 
 interface Props {
   league: League;
@@ -18,10 +19,10 @@ interface Props {
 
 /** One at a time: a window that opens another one makes room for it. */
 type OpenWindow =
-  { name: 'manage' | 'delete' } | { name: 'picture'; photo: Promise<SmallPicture> | null };
+  { name: 'manage' | 'delete' | 'look' } | { name: 'picture'; photo: Promise<SmallPicture> | null };
 
 /**
- * The picture and the name of a league. Its manager also has a + or a pencil on the picture, and the
+ * The picture and the name of a league. Pressing the picture shows it large. The manager also has a + or a pencil on the picture, and the
  * button to everything else they can do.
  */
 export function LeagueTitle({ league, onChanged, onGone, onReload }: Props) {
@@ -31,6 +32,7 @@ export function LeagueTitle({ league, onChanged, onGone, onReload }: Props) {
   const [message, setMessage] = useState('');
   const manageRef = useRef<HTMLButtonElement>(null);
   const badgeRef = useRef<HTMLButtonElement>(null);
+  const lookRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLParagraphElement>(null);
   /** What gets the focus when the last window has closed. */
@@ -86,7 +88,20 @@ export function LeagueTitle({ league, onChanged, onGone, onReload }: Props) {
       )}
       <div className="league-title">
         <div className="badge-spot">
-          <LeagueBadge league={league} />
+          {picture_url ? (
+            <button
+              ref={lookRef}
+              type="button"
+              className="badge-look"
+              aria-label={`Show the picture of ${league.name}`}
+              aria-haspopup="dialog"
+              onClick={() => start(lookRef, { name: 'look' })}
+            >
+              <LeagueBadge league={league} />
+            </button>
+          ) : (
+            <LeagueBadge league={league} />
+          )}
           {league.is_manager && picture_url !== undefined && (
             <>
               <button
@@ -123,6 +138,7 @@ export function LeagueTitle({ league, onChanged, onGone, onReload }: Props) {
       <p ref={messageRef} className="league-message" role="status" tabIndex={-1}>
         {message}
       </p>
+      {open?.name === 'look' && <PictureWindow league={league} onClose={close} />}
       {open?.name === 'manage' && (
         <ManageDialog
           league={league}
