@@ -488,3 +488,8 @@ After the owner's look: **frontend-dev** moved the availability under the player
 
 - **owner:** created the server in Azure.
 - **main agent:** installed the app, checked it on the real server, and moved the owner's account from a backup.
+
+## Turn 5, step 5.7: the copy button (2026-12-31)
+
+- **main agent:** pressed the button in real browsers with the clipboard refused, missing and silent, and found the two cases that fail.
+- **frontend-dev:** the second way to copy, the word on the button, 18 unit tests and a browser test that really pastes.

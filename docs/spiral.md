@@ -972,3 +972,10 @@ The season was calculated again on a fresh database. The forecast was right: the
 
 **5.6 Online (2026-12-31).** The app runs on its own server with HTTPS, and the owner's account moved there. What was checked and what we learned
 is in [server.md](server.md), under "The day it went online".
+
+**5.7 The copy button (2026-12-31).** Soon after the app went online, the owner reported that "Copy code" does not work.
+
+| We learned | Change |
+|---|---|
+| The button knew one way to copy. A browser can refuse it, and then only the code was selected; or never answer, and then nothing happened at all | An older way is tried first, and the newer one second, with a limit of 1.5 seconds. The button itself says "Copied" |
+| Our test replaced the clipboard with a false one, so it could not notice | A browser test presses the button and pastes the code where friends join |
