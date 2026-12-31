@@ -29,11 +29,20 @@ it('shows every reason in the order the server gave', () => {
   expect(screen.getByText('You are going against the Sixth Man.')).toBeInTheDocument();
 });
 
+it.each(['higher Sixth Man rating', 'higher rating'])('explains a "%s"', (words) => {
+  show({ reasons: [`Boston Celtics have a ${words}.`] });
+  const note = screen.getByText(
+    'The Sixth Man rating is its own score for each team, not the win-loss record. Bigger wins and stronger opponents count for more.',
+  );
+  expect(screen.getByRole('list', { name: 'Reasons' }).nextElementSibling).toBe(note);
+});
+
 it('follows the side the server gave, also in an even game', () => {
   show({ side: 'away', home_win_probability: 0.5, reasons: [] });
   expect(screen.getByRole('region')).toHaveTextContent('picks New York Knicks50%');
   expect(screen.getByText('You and the Sixth Man agree.')).toBeInTheDocument();
   expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  expect(screen.queryByText(/The Sixth Man rating is/)).not.toBeInTheDocument();
 });
 
 it('leaves room for the smallest chance in the bar', () => {

@@ -1379,6 +1379,11 @@ fieldset:disabled .team-choice {
   list-style: disc;
 }
 
+.rating-note {
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+}
+
 .bot-link {
   display: inline-flex;
   align-items: center;

@@ -123,9 +123,9 @@ function HowItPicks() {
       <h2 id="how-title">How it picks</h2>
       <ul className="how">
         <li>
-          <b>Team ratings.</b> A win moves a team's rating up and a loss moves it down. Bigger wins
-          move it more, and so does beating a strong team. Between seasons, ratings move partly back
-          to average.
+          <b>The Sixth Man rating.</b> Its own score for each team, not the win-loss record. A win
+          moves it up and a loss moves it down. Bigger wins move it more, and so does beating a
+          strong team. Between seasons, ratings move partly back to average.
         </li>
         <li>
           <b>Home court.</b> The home team gets a bonus, except on a neutral court.

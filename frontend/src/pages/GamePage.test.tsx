@@ -162,7 +162,9 @@ describe('locking a pick', () => {
     const verdict = await card.findByText('You locked in Los Angeles Lakers');
     expect(server.game('t-scheduled').pick?.side).toBe('away');
     expect(card.queryByRole('radio')).not.toBeInTheDocument();
-    expect(card.getByRole('list', { name: 'Reasons' })).toHaveTextContent('higher rating');
+    expect(card.getByRole('list', { name: 'Reasons' })).toHaveTextContent(
+      'have a higher Sixth Man rating.',
+    );
     expect(card.getByText('You are going against the Sixth Man.')).toBeInTheDocument();
     // The button is gone, so focus moves to the result.
     expect(verdict.closest('[tabindex="-1"]')).toHaveFocus();

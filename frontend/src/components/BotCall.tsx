@@ -55,11 +55,18 @@ export function BotCall({ game }: { game: Game }) {
         </div>
       </div>
       {bot.reasons.length > 0 && (
-        <ul className="reasons" aria-label="Reasons">
-          {bot.reasons.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
+        <>
+          <ul className="reasons" aria-label="Reasons">
+            {bot.reasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+          {/* Whatever the reasons say: saved forecasts keep their old words, "higher rating". */}
+          <p className="rating-note">
+            The Sixth Man rating is its own score for each team, not the win-loss record. Bigger
+            wins and stronger opponents count for more.
+          </p>
+        </>
       )}
       <p className="bot-versus">
         {winner

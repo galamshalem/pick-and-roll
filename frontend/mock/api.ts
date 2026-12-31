@@ -930,7 +930,7 @@ function buildSchedule(now: number): MockGame[] {
   return games.sort((a, b) => a.tipoff - b.tipoff || a.id.localeCompare(b.id));
 }
 
-/** Reasons as long as the real ones, up to about 110 characters. */
+/** Reasons in the words of the server (backend/app/bot/reasons.py), the most important first. */
 function forecast(
   home: string,
   away: string,
@@ -942,23 +942,13 @@ function forecast(
   const nameOf = (abbreviation: string) => TEAMS[abbreviation]![1];
   const favourite = nameOf(side === 'home' ? home : away);
   const other = nameOf(side === 'home' ? away : home);
-  const reasons = [
-    highRated
-      ? `The ${other} have the higher rating, but they also played yesterday and that costs them more.`
-      : `The ${favourite} have the higher rating, from winning more often and against stronger teams.`,
-  ];
-  if (!neutral) {
-    reasons.push(
-      side === 'home'
-        ? `The ${favourite} play at home, and home teams win more often than not.`
-        : `The ${other} play at home, but that doesn't make up for the difference between the teams.`,
-    );
-  }
-  if (!highRated) {
-    reasons.push(
-      `The ${other} also played yesterday, and tired teams usually play a little worse.`,
-    );
-  }
+  const court = neutral
+    ? 'Neutral court: nobody is at home.'
+    : `${side === 'away' ? 'Against this pick: ' : ''}${nameOf(home)} are at home.`;
+  const tired = `${other} also played the day before.`;
+  const reasons = highRated
+    ? [tired, `Against this pick: ${other} have a higher Sixth Man rating.`, court]
+    : [`${favourite} have a higher Sixth Man rating.`, tired, court];
   return { side, home_win_probability: homeChance, reasons };
 }
 
