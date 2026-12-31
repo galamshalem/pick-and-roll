@@ -969,3 +969,6 @@ The season was calculated again on a fresh database. The forecast was right: the
 | "Rating" was a word of ours. A reader takes it for the win-loss record | The reasons say "a higher Sixth Man rating". The owner chose the name without numbers |
 | A name alone does not say what it is | One line under the reasons: its own score, not the win-loss record; bigger wins and stronger opponents count for more |
 | Saved forecasts are never rewritten, so they keep the old words | The line is on every card with reasons, so on theirs too |
+
+**5.6 Online (2026-12-31).** The app runs on its own server with HTTPS, and the owner's account moved there. What was checked and what we learned
+is in [server.md](server.md), under "The day it went online".

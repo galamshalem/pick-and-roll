@@ -483,3 +483,8 @@ After the owner's look: **frontend-dev** moved the availability under the player
 - **main agent:** calculated both teams' ratings again from ESPN's results, to see whether the bot or only its words were wrong (only the words), ran all checks and retook the README picture of the game page.
 - **backend-dev:** the new words in the reasons and in the sample forecasts.
 - **frontend-dev:** the explanation on the card and on the bot's page, also for forecasts with the old words.
+
+## Turn 5, step 5.6: online (2026-12-31)
+
+- **owner:** created the server in Azure.
+- **main agent:** installed the app, checked it on the real server, and moved the owner's account from a backup.

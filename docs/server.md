@@ -1,6 +1,6 @@
-# The server: plan
+# The server
 
-Nothing here has been created yet (2026-12-29). Prices are from Azure's public price list on that day, for Linux in Israel Central, in US dollars, for a month of
+**Online since 2026-12-31.** What happened is under "The day it went online"; the rest is the plan it followed. Prices are from Azure's public price list on that day, for Linux in Israel Central, in US dollars, for a month of
 730 hours. Other regions in Europe differ by about a dollar.
 
 ## Which size
@@ -64,3 +64,33 @@ Do it once, before anybody else registers: a restore replaces everything on the 
 
 Rehearsed on 2026-12-29 with a backup of the real data and an empty copy of the app in Docker: account, picks, league, membership and picture were the same
 afterwards, and so were the points. The old database stays on the owner's computer.
+
+## The day it went online (2026-12-31)
+
+| We learned | Change |
+|---|---|
+| Israel Central offers this student account none of the small sizes, as with the owner's other project | The server is in Austria East, for about the same price |
+| Some networks block port 22 completely, and the rule for it follows the owner's address | On another network, first set the rule's source to "My IP address" again. The site itself opens from everywhere |
+
+Checked on the real server: the certificate came within ten seconds; HTTP leads to HTTPS; the backend's own port is closed; after ten wrong
+passwords one address has to wait, also when it claims to be another one, while a second address can still try; after a restart of the
+whole server the site was back in 27 seconds. All 400 requests from the server itself, 100 at once, were answered. Of 700 from the owner's network
+12 never got a connection; the server had dropped none, so that network is the likely cause.
+
+The owner's account moved the same evening. Accounts, picks, league, picture and forecasts were the same on both sides, and the
+first backup of the server is on the owner's computer.
+
+**Not checked yet:** a real phone.
+
+## A new version
+
+On the owner's computer, build for the server's processor and send the images:
+
+```bash
+docker build --platform linux/amd64 -t pick-and-roll-backend:latest backend
+docker build --platform linux/amd64 -t pick-and-roll-web:latest frontend
+docker save pick-and-roll-backend:latest pick-and-roll-web:latest | gzip | ssh azureuser@SERVER 'docker load'
+ssh azureuser@SERVER 'cd pick-and-roll && docker compose up -d --no-build'
+```
+
+Make a backup first (`scripts/copy-backup.sh`), and send `compose.yaml` and `compose.online.yaml` again if they changed.
